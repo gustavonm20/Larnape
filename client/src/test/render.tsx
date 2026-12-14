@@ -10,12 +10,12 @@ import { vi } from 'vitest';
 import { routes } from '../app/router.tsx';
 import { generateMilestones, planSeasons } from '../../../shared/domain/plan.ts';
 import { DEFAULT_SETTINGS, type Profile, type Settings } from '../../../shared/schemas/profile.ts';
-import type { MilestoneRule, SeasonMeta } from '../../../shared/schemas/content.ts';
-import type { Milestone } from '../../../shared/schemas/api.ts';
+import type { MilestoneRule, SeasonContent } from '../../../shared/schemas/content.ts';
+import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
 
 export const TODAY = '2026-12-14';
 
-const SEASONS: SeasonMeta[] = (['s0', 's1', 's2', 's3', 's4', 'bridge'] as const).map((id) => ({
+const SEASONS: SeasonContent[] = (['s0', 's1', 's2', 's3', 's4', 'bridge'] as const).map((id) => ({
   id,
   number: id === 'bridge' ? null : Number(id.slice(1)),
   title: `Teste ${id}`,
@@ -34,34 +34,46 @@ const RULES: MilestoneRule[] = [
     source: 'CS50x FAQ, citado no relatório',
     reportStatus: 'verified',
     isEstimate: false,
+    when: { tech: true },
     rule: { type: 'fixed', date: '2027-06-30', precision: 'day' },
   },
 ];
 
 function buildPlan(profile: Profile) {
-  const input = {
-    today: TODAY,
-    graduationMonth: profile.graduationMonth,
-    internshipStart: profile.internshipStart,
-  };
+  const input = { today: TODAY, profile };
   const plan = planSeasons(SEASONS, input);
   return { plan, milestones: generateMilestones(RULES, input, plan) };
 }
 
-interface FakeState {
-  profile: Profile | null;
+export interface FakePerson {
+  id: number;
+  name: string;
+  profile: Profile;
   settings: Settings;
+  onboardedAt: string;
+}
+
+interface FakeState {
+  people: FakePerson[];
+  /** While true, every request fails as if the server window were closed. */
+  down: boolean;
 }
 
 export interface ApiCall {
   method: string;
   path: string;
   body: unknown;
+  person: string | undefined;
+}
+
+/** A person as the fake server stores it. */
+export function fakePerson(id: number, profile: Profile, settings = DEFAULT_SETTINGS): FakePerson {
+  return { id, name: profile.displayName, profile, settings, onboardedAt: `${TODAY}T15:00:00Z` };
 }
 
 /** Replaces fetch with a tiny in-memory version of the local API. */
 export function installFakeApi(initial: Partial<FakeState> = {}) {
-  const state: FakeState = { profile: null, settings: DEFAULT_SETTINGS, ...initial };
+  const state: FakeState = { people: [], down: false, ...initial };
   const calls: ApiCall[] = [];
   const json = (status: number, data: unknown) =>
     new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -72,20 +84,36 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
       const path = String(input);
       const method = init?.method ?? 'GET';
       const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
-      calls.push({ method, path, body });
+      const header = (init?.headers as Record<string, string> | undefined)?.[PERSON_HEADER];
+      calls.push({ method, path, body, person: header });
+      if (state.down) throw new TypeError('Failed to fetch');
 
+      const active = header
+        ? (state.people.find((p) => p.id === Number(header)) ?? null)
+        : state.people.length === 1
+          ? state.people[0]!
+          : null;
+
+      if (method === 'GET' && path === '/api/health') return json(200, { ok: true });
       if (method === 'GET' && path === '/api/state') {
-        return json(200, { onboarded: !!state.profile, today: TODAY, ...state });
+        const appState: AppState = {
+          today: TODAY,
+          people: state.people.map(({ id, name }) => ({ id, name })),
+          person: active,
+        };
+        return json(200, appState);
       }
       if (method === 'POST' && path === '/api/plan/preview') {
         return json(200, { today: TODAY, ...buildPlan((body as { profile: Profile }).profile) });
       }
-      if (method === 'POST' && path === '/api/onboarding') {
-        Object.assign(state, body);
-        return json(201, { ok: true });
+      if (method === 'POST' && path === '/api/people') {
+        const { profile, settings } = body as { profile: Profile; settings: Settings };
+        const id = Math.max(0, ...state.people.map((p) => p.id)) + 1;
+        state.people.push(fakePerson(id, profile, settings));
+        return json(201, { id });
       }
-      if (method === 'GET' && path === '/api/plan' && state.profile) {
-        const { plan, milestones } = buildPlan(state.profile);
+      if (method === 'GET' && path === '/api/plan' && active) {
+        const { plan, milestones } = buildPlan(active.profile);
         const stored: Milestone[] = milestones.map((m) => ({
           ...m,
           linkVerified: false,
@@ -95,9 +123,9 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
         }));
         return json(200, { today: TODAY, planStart: TODAY, plan, milestones: stored });
       }
-      if (method === 'PUT' && path === '/api/settings') {
-        state.settings = body as Settings;
-        return json(200, state.settings);
+      if (method === 'PUT' && path === '/api/settings' && active) {
+        active.settings = body as Settings;
+        return json(200, active.settings);
       }
       return json(404, { error: 'not-found', message: `Sem rota falsa para ${method} ${path}` });
     }),
@@ -128,5 +156,5 @@ export function renderApp(path: string) {
       </Tooltip.Provider>
     </QueryClientProvider>,
   );
-  return { router, ...view };
+  return { router, client, ...view };
 }

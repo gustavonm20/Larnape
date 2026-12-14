@@ -1,6 +1,6 @@
 # Larnape: instruções para o Claude
 
-Larnape é um app local de estudo em formato de série, que executa o plano de carreira 2027 do usuário (estagiário de HelpDesk numa equipe de Infra, ADS 4º semestre). Tagline: "Sua carreira é uma série. Aprenda para subir, um episódio por vez."
+Larnape é um app local de estudo em formato de série. Nasceu do plano de carreira 2027 do primeiro usuário (estagiário de HelpDesk numa equipe de Infra, ADS 4º semestre) e serve a **qualquer pessoa nova**: o onboarding e o plano se adaptam à situação, ao objetivo, aos interesses, ao nível e às particularidades de cada um (ADRs 0011 e 0012). Tagline: "Sua carreira é uma série. Aprenda para subir, um episódio por vez."
 
 ## Como retomar
 
@@ -22,6 +22,10 @@ Larnape é um app local de estudo em formato de série, que executa o plano de c
 - Navegadores do Playwright só com autorização. Para o Mentor IA (Fase 6), perguntar o provedor antes.
 - **GitHub: só local.** Commits locais, nenhum push. Perguntar antes de publicar.
 - Autor dos commits é provisório (`Larnape Local <larnape@localhost>`, só no repositório). Reescrever antes do primeiro push. Nunca mexer no `git config --global`.
+- **Para qualquer pessoa:** nada de dados de uma pessoa específica no código ou no formulário em branco. Conteúdo que só vale para algumas situações leva `when` no YAML. Sugestões do app (pesos, ritmo, margens) aparecem marcadas como sugestão. Um tema fora de tecnologia tem roteiro, mas o app avisa que não tem catálogo.
+- **Pessoas:** todo dado pessoal pertence a uma pessoa (`person_id`). A API recebe quem é pelo cabeçalho `X-Larnape-Person`. Não há senha entre pessoas (ADR 0011).
+- **Celular:** o app tem que rodar no celular. Toda tela nova é conferida em 375 px, com toque e alvos de pelo menos 44 × 44 px. O acesso do celular ao app (plano §12.1) só é ligado com o "sim" do usuário, pelo protocolo §11.
+- **Modo Trabalho (documento vivo):** ao final de **cada tarefa**, revisar e melhorar a ideia em `docs/ideias/modo-trabalho.md` e registrar uma entrada nova em "Evolução" (o que mudou e por quê). Dados do modo Trabalho nunca saem dos aparelhos do usuário, e o app não se conecta ao sistema de chamados da empresa.
 - O "relatório anterior" não está disponível: Cloud, o catálogo de cursos de redes e o roteiro Azure ficam como "Aguardando relatório anterior".
 
 ## Stack
@@ -55,14 +59,14 @@ npm run content:validate
 ```
 client/src/
   app/            rotas, Root (estado e redirecionamento), AppShell, atalhos, navegação
-  features/       onboarding, roteiro, settings, styleguide, home, profile (campos e validação compartilhados), ...
+  features/       onboarding, people, roteiro, settings, styleguide, home, profile (campos e validação compartilhados), ...
   components/ui/  primitivas sobre Radix (Button, Card, Badge, Callout, Field, Choices, Dialog, Icon)
   lib/            api (TanStack Query), audio (Web Audio), preferences (tema e movimento), labels
   styles/         tokens.css (temas escuro e claro) e index.css
   test/           renderApp + API falsa em memória para os testes de interface
 server/           Hono: app.ts, api.ts, config.ts, main.ts, db/, repositories/, services/, content/
-shared/domain/    regras puras: calendar, plan, catalog, contrast (ADR 0003)
-shared/schemas/   Zod: perfil, configurações, conteúdo, API e o locale pt-BR
+shared/domain/    regras puras: calendar, plan, personalize (prioridades, ritmo, condições), catalog, contrast (ADR 0003)
+shared/schemas/   Zod: perfil (documento v2 + profileRules), configurações, conteúdo (when), API e o locale pt-BR
 content/          YAML validado por Zod: temporadas.yaml, marcos.yaml (ADR 0004)
 docs/             plano, progresso, pendências, ADRs e contexto
 scripts/          validate-content.ts e abrir-navegador.cmd
@@ -73,6 +77,8 @@ scripts/          validate-content.ts e abrir-navegador.cmd
 - Imports relativos com extensão `.ts`/`.tsx` e `import type` para tipos. Nada de `enum`, `namespace` ou propriedades de parâmetro.
 - Regras de negócio novas vão para `shared/domain`, puras, com o "hoje" passado como parâmetro e testes nas bordas.
 - Mudou o schema do banco? Nova migração `NNNN_nome.sql` **e** `server/db/schema.ts`. O `database.test.ts` confere os dois.
+- Mudou o perfil? É um documento JSON (`person.profile`): campo novo entra no `profileBaseSchema`, regra que depende da situação entra em `profileRules`, e uma mudança incompatível sobe a versão e ganha conversão em `upgradeProfile`.
+- Testes do domínio usam os perfis de `server/test-helpers.ts` (estagiário, transição de carreira, tema fora de tecnologia); os de interface usam `client/src/test/sample.ts`.
 - Testes de `shared/` que importam código do servidor ficam no `tsconfig.node.json`, não no do cliente.
 - Testes de interface: `// @vitest-environment jsdom` no topo e `renderApp`/`installFakeApi` de `client/src/test/render.tsx`.
 - React Compiler (react-hooks 7): não ler `ref` durante a renderização nem chamar `setState` direto no corpo de um efeito. Para rascunho de formulário que acompanha dados salvos, ajustar o estado durante a renderização comparando uma chave.

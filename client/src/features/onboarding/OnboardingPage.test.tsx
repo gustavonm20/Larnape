@@ -1,85 +1,216 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { installFakeApi, renderApp } from '../../test/render.tsx';
+import { fakePerson, installFakeApi, renderApp } from '../../test/render.tsx';
+import { OTHER_PROFILE, SAMPLE_PROFILE } from '../../test/sample.ts';
+import { DEFAULT_RHYTHM } from '../../../../shared/domain/catalog.ts';
 import type { OnboardingInput } from '../../../../shared/schemas/profile.ts';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  delete document.documentElement.dataset.textSize;
+});
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+const next = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'Continuar' }));
 
 describe('onboarding', () => {
-  it('sends you to the onboarding while it is not done', async () => {
+  it('opens for the first person, with nothing pre-filled', async () => {
     installFakeApi();
     const { router } = renderApp('/roteiro');
-    await heading('Sobre você');
+    await heading('Quem é você');
     expect(router.state.location.pathname).toBe('/onboarding');
+    expect((screen.getByLabelText('Como você quer ser chamado') as HTMLInputElement).value).toBe(
+      '',
+    );
+    expect((screen.getByLabelText('Curso') as HTMLInputElement).value).toBe('');
   });
 
   it('does not move on while a step has errors, and says what to fix', async () => {
     installFakeApi();
     const user = userEvent.setup();
     renderApp('/onboarding');
-    await heading('Sobre você');
+    await heading('Quem é você');
 
-    await user.clear(screen.getByLabelText('Curso'));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-
+    await next(user);
     const summary = screen.getByRole('alert');
+    expect(summary.textContent).toContain('Diga como você quer ser chamado.');
     expect(summary.textContent).toContain('Informe o curso.');
     expect(document.activeElement).toBe(summary);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sobre você');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Quem é você');
   });
 
-  it('can be completed with the keyboard and generates the plan', async () => {
+  it('adapts to an intern and generates the plan, using the keyboard', async () => {
     const { calls } = installFakeApi();
     const user = userEvent.setup();
     renderApp('/onboarding');
-    await heading('Sobre você');
+    await heading('Quem é você');
 
-    // Step 1 is already filled with the Phase 0 answers: Enter moves on.
-    await user.click(screen.getByLabelText(/Como quer ser chamado/));
-    await user.keyboard('Gus{Enter}');
-    await heading('Seu estágio');
-
-    // Focus is on the step heading; Tab reaches the first field. The start date is required.
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
-    await user.tab();
-    expect(document.activeElement).toBe(screen.getByLabelText('Início do estágio'));
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('alert').textContent).toContain('Início do estágio');
+    await user.click(screen.getByLabelText('Como você quer ser chamado'));
+    await user.keyboard('Gus');
+    await user.type(screen.getByLabelText('Curso'), 'ADS');
+    fireEvent.change(screen.getByLabelText('Formatura prevista'), {
+      target: { value: '2027-12' },
+    });
+    // The internship fields only appear for an intern.
+    expect(screen.queryByLabelText('Início do estágio')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: /^Estágio/ }));
     // While the year is being typed, the browser sends dates like "0204-08-03": no crash.
     fireEvent.change(screen.getByLabelText('Início do estágio'), {
       target: { value: '0204-08-03' },
     });
-    expect(screen.queryByText(/Seu prazo para a efetivação/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Início do estágio'), {
       target: { value: '2026-08-03' },
     });
-    // The deadline rule appears with your own dates.
-    expect(screen.getByText(/Seu prazo para a efetivação/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.type(screen.getByLabelText('Horas de estágio por semana'), '30');
+    await user.selectOptions(screen.getByLabelText('Área do estágio'), 'helpdesk');
+    // The deadline rule appears with the person's own dates.
+    expect(screen.getByText(/limite de 2 anos/)).toBeTruthy();
+    // Enter in a text field moves on (a select does not submit forms).
+    await user.click(screen.getByLabelText('Horas de estágio por semana'));
+    await user.keyboard('{Enter}');
 
-    for (const next of ['Tempo de estudo', 'Inglês', 'Objetivos', 'Nivelamento']) {
-      await heading(next);
-      await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    }
+    await heading('Para onde você quer ir');
+    await user.click(screen.getByRole('radio', { name: 'Ser efetivado no estágio' }));
+    await user.click(screen.getByRole('checkbox', { name: 'HelpDesk e suporte' }));
+    await next(user);
+
+    await heading('Seu ponto de partida');
+    await user.selectOptions(screen.getByLabelText('Redes (TCP/IP, DNS, sub-redes)'), '1');
+    await next(user);
+
+    await heading('Do seu jeito');
+    // Asking for larger text changes the app right away.
+    await user.click(screen.getByRole('checkbox', { name: /Texto maior/ }));
+    expect(document.documentElement.dataset.textSize).toBe('large');
+    await next(user);
+
+    await heading('Seu tempo');
+    await next(user);
 
     await heading('Seu roteiro');
     expect(await screen.findByText('Temporada 1 · Teste s1')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Seu foco, em ordem' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Confirmar e começar' }));
 
-    // After saving, the app opens the generated roteiro.
-    expect(await screen.findByText(/Plano por temporada até a efetivação/)).toBeTruthy();
-    const saved = calls.find((c) => c.method === 'POST' && c.path === '/api/onboarding');
+    // After saving, the app opens the generated roteiro of the new person.
+    expect(await screen.findByText(/Plano por temporada até o seu prazo/)).toBeTruthy();
+    const saved = calls.find((c) => c.method === 'POST' && c.path === '/api/people');
     const body = saved?.body as OnboardingInput;
     expect(body.profile).toMatchObject({
       displayName: 'Gus',
-      classGroup: '4/MA',
+      workStatus: 'internship',
       internshipStart: '2026-08-03',
-      internshipArea: 'helpdesk',
+      workArea: 'helpdesk',
+      mainGoal: 'get-hired',
+      skills: { networking: 1 },
     });
-    expect(body.settings.episodeMinutes).toBe(40);
+    expect(body.settings.textSize).toBe('large');
+    expect(body.settings.rhythm).not.toEqual(DEFAULT_RHYTHM);
+    expect(localStorage.getItem('larnape:person')).toBe('1');
+    expect(localStorage.getItem('larnape:onboarding-draft')).toBeNull();
+  });
+
+  it('works for someone with a theme outside tech, without asking about internships', async () => {
+    installFakeApi();
+    const user = userEvent.setup();
+    renderApp('/onboarding');
+    await heading('Quem é você');
+
+    await user.type(screen.getByLabelText('Como você quer ser chamado'), 'Bia');
+    await user.click(screen.getByRole('radio', { name: /Não estou estudando agora/ }));
+    expect(screen.queryByLabelText('Curso')).toBeNull();
+    await next(user);
+
+    await heading('Para onde você quer ir');
+    expect(screen.queryByRole('radio', { name: 'Ser efetivado no estágio' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'Outro tema' }));
+    await next(user);
+    expect(screen.getByRole('alert').textContent).toContain('Conte qual é o seu tema.');
+    await user.type(screen.getByLabelText('Qual é o seu tema?'), 'design de interfaces');
+    await next(user);
+
+    await heading('Seu ponto de partida');
+    expect(screen.getByText('Seu tema, suas fontes')).toBeTruthy();
+    for (const step of ['Do seu jeito', 'Seu tempo']) {
+      await next(user);
+      await heading(step);
+    }
+    await next(user);
+    await heading('Seu roteiro');
+    expect(await screen.findByText(/cobre carreiras em tecnologia/)).toBeTruthy();
+    expect(screen.getByText('Fundamentos de design de interfaces')).toBeTruthy();
+  });
+
+  it('keeps the answers when the server is down and lets you try again', async () => {
+    const api = installFakeApi();
+    const user = userEvent.setup();
+    const first = renderApp('/onboarding');
+    await heading('Quem é você');
+    await user.type(screen.getByLabelText('Como você quer ser chamado'), 'Bia');
+    await user.click(screen.getByRole('radio', { name: /Não estou estudando agora/ }));
+    await next(user);
+    await heading('Para onde você quer ir');
+    await user.click(screen.getByRole('checkbox', { name: 'Dados e BI' }));
+    for (const step of ['Seu ponto de partida', 'Do seu jeito', 'Seu tempo']) {
+      await next(user);
+      await heading(step);
+    }
+
+    api.state.down = true;
+    await next(user);
+    await heading('Seu roteiro');
+    const failure = await screen.findByRole('alert');
+    expect(failure.textContent).toContain('O servidor local não respondeu');
+    expect(failure.textContent).toContain('Suas respostas estão guardadas neste aparelho.');
+
+    api.state.down = false;
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Temporada 1 · Teste s1')).toBeTruthy();
+
+    // Closing the tab and coming back resumes the same step with the same answers.
+    first.unmount();
+    renderApp('/onboarding');
+    await heading('Seu roteiro');
+    expect(screen.getByText('Continuando de onde você parou')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await heading('Para onde você quer ir');
+    expect((screen.getByRole('checkbox', { name: 'Dados e BI' }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+  });
+});
+
+describe('people', () => {
+  it('asks who is studying when there are several people, then opens their space', async () => {
+    installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE), fakePerson(2, OTHER_PROFILE)] });
+    const user = userEvent.setup();
+    const { router } = renderApp('/');
+    await heading('Pessoas neste Larnape');
+    expect(router.state.location.pathname).toBe('/pessoas');
+
+    const list = screen.getByRole('list', { name: 'Pessoas' });
+    await user.click(within(list).getByRole('button', { name: /Bia/ }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Bia.' }),
+    ).toBeTruthy();
+    expect(localStorage.getItem('larnape:person')).toBe('2');
+  });
+
+  it('adds a person from the list, starting a blank onboarding', async () => {
+    installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE)] });
+    const user = userEvent.setup();
+    renderApp('/pessoas');
+    await heading('Pessoas neste Larnape');
+    await user.click(screen.getByRole('link', { name: /Adicionar uma pessoa/ }));
+    await heading('Quem é você');
+    expect(screen.getByText('Uma nova pessoa no elenco.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cancelar' })).toBeTruthy();
   });
 });

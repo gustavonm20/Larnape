@@ -116,6 +116,7 @@ O conteúdo fica nos arquivos e o banco guarda só o progresso. As chaves de dia
 | | `case_run` | case_id, caminho de escolhas, data |
 | Inglês | `writing_entry` | prompt, texto, autoavaliação por rubrica (JSON) |
 | | `studio_take` | prompt, duração, rubrica, transcrição opcional, `audio_path` opcional (em `data/audio/`) |
+| Trabalho (Fase 2B) | `work_note`, `ticket`, `ticket_event`, `work_link` | anotações em árvore, chamados, histórico e ligações; rascunho em `docs/ideias/modo-trabalho.md` §8 |
 | IA (Fase 6) | `ai_usage` | provedor, modelo, tokens, custo estimado, finalidade, data |
 
 **Backup.** JSON com `schema_version` e todas as tabelas. A importação valida com Zod e roda numa transação, e um teste de ida e volta garante que exportar → apagar → importar → exportar produz o mesmo resultado.
@@ -148,7 +149,8 @@ O conteúdo fica nos arquivos e o banco guarda só o progresso. As chaves de dia
 | `/casos` e `/casos/:id` | Cenários de escolha | 5 |
 | `/ingles` | Escrita diária e Estúdio de fala | 5 |
 | `/minha-lista` | Links e vídeos salvos | 3 |
-| `/configuracoes` | Perfil, ritmo, folga, modo prova, virada às 3 h, tema, som, backup | 1 |
+| `/trabalho`, `/trabalho/anotacoes(/:id)`, `/trabalho/chamados(/:id)` | **Modo Trabalho**: anotações em árvore, nota rápida e chamados | 2B |
+| `/configuracoes` | Perfil, ritmo, folga, modo prova, virada às 3 h, tema, som, backup (e, na 2B, aparelhos pareados) | 1 |
 | `/styleguide` | Página interna do design system | 1 |
 | Sobreposições | `?` atalhos · resumo da sessão · contagem de autoplay | 1 e 2 |
 
@@ -443,7 +445,9 @@ Os níveis usam limites de 0 a 24.000 XP, pensados para chegar a "Direção" per
   - a matriz gera um ranking explicado;
   - a checklist de MVP do §13 do briefing está toda marcada.
 
-**Fase 6 · Desejáveis** (você escolhe quais e em que ordem): Mentor IA (pergunto o provedor antes), vídeo interativo, mais jogos, simulados, PWA, lembretes, "Por dentro do Larnape" e acesso pela rede local (pergunto antes).
+**Fase 2B · Modo Trabalho e celular** (incluída em 14/12/2026; detalhes no §12): acesso pelo celular, revisão de todas as telas em 375 px e o MVP do modo Trabalho.
+
+**Fase 6 · Desejáveis** (você escolhe quais e em que ordem): Mentor IA (pergunto o provedor antes), vídeo interativo, mais jogos, simulados, lembretes, "Por dentro do Larnape" e um app independente no celular com sincronização (opção C do §12.1). O PWA e o acesso pelo celular foram para a Fase 2B.
 
 **Fase 7 · Polimento**
 - Verificação com axe e auditoria de teclado.
@@ -452,7 +456,7 @@ Os níveis usam limites de 0 a 24.000 XP, pensados para chegar a "Direção" per
 - README em inglês e em português com GIF.
 - Guia de conteúdo.
 
-Ao fim de cada fase: `npm run check`, conferência da interface no painel de navegador do app, atualização do PROGRESSO, um commit em Conventional Commits (em inglês) e **parada para você validar**.
+Ao fim de cada fase: `npm run check`, conferência da interface no painel de navegador do app **na largura do computador e em 375 px (celular)**, atualização do PROGRESSO, uma nova versão de `docs/ideias/modo-trabalho.md`, um commit em Conventional Commits (em inglês) e **parada para você validar**.
 
 ---
 
@@ -491,3 +495,73 @@ Ao fim de cada fase: `npm run check`, conferência da interface no painel de nav
 - Abro o app em `http://127.0.0.1:5717` (dev) e em `:3717` (start) no painel de navegador do app e percorro o fluxo da fase só com o teclado.
 - Na Fase 7: axe sem violações críticas e Playwright de ponta a ponta (com sua autorização para os navegadores).
 - `iniciar-larnape.cmd` testado com dois cliques no Windows.
+- A partir da Fase 2: o fluxo da fase também é conferido em 375 px de largura (celular) e com toque. Depois da Fase 2B, também num celular de verdade.
+
+---
+
+## 12. Adendo de 14/12/2026: celular e modo Trabalho
+
+Pedido seu depois da Fase 1: o app tem que rodar **no celular** e ter um **modo Trabalho** para anotações e chamados. O modo Trabalho é uma ideia que evolui a cada tarefa, num documento próprio: [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md).
+
+### 12.1 Celular (vale para todas as fases)
+
+**Requisitos de interface a partir da Fase 2**
+- Toda tela funciona em 375 px de largura sem rolagem horizontal, com toque e com o teclado virtual aberto (o campo em foco não fica escondido).
+- Alvos de toque com pelo menos 44 × 44 px (WCAG 2.2, critério 2.5.5, nível AAA). Nada depende de passar o mouse por cima.
+- Os atalhos de teclado continuam, mas toda ação também tem um botão.
+- O player, os Ensaios e as notas rápidas são pensados para uso com uma mão.
+- As telas da Fase 1 são revistas em 375 px no começo da Fase 2.
+
+**Como o celular chega ao app.** O app continua rodando no seu PC, e o celular acessa. A escolha é feita na Fase 2B, e qualquer instalação ou porta aberta passa pelo protocolo §11 (mostro o quê, o comando, o tamanho e como desfazer, e espero o seu "sim").
+
+| Opção | Como funciona | A favor | Contra |
+|---|---|---|---|
+| **A. Rede privada entre os seus aparelhos** (Tailscale) | Instalado no PC e no celular. O servidor continua só em 127.0.0.1, e o Tailscale repassa o acesso apenas para os seus aparelhos, com HTTPS | Funciona fora de casa; o HTTPS permite instalar o Larnape como app no celular (PWA); não abre porta na rede | Instalar um programa e criar uma conta; o plano gratuito e os recursos precisam ser conferidos; o PC precisa estar ligado; a rede da empresa pode bloquear |
+| **B. Mesmo Wi-Fi** | O servidor passa a escutar também no IP da rede de casa, só enquanto você deixar ligado, com código de pareamento | Não instala nada | Só funciona em casa; sem HTTPS, não dá para instalar como app; abre uma porta (regra no firewall do Windows) |
+| **C. App independente no celular** | PWA com banco próprio no celular e sincronização com o PC | Funciona sem internet e com o PC desligado | Bem mais trabalho; conflitos de edição; também precisa de HTTPS para instalar |
+
+**Decisão (14/12/2026):** você vai usar o celular **em casa e no trabalho**. A opção B só funciona em casa, então a escolha é a **A**. A instalação ainda depende da conferência do Tailscale (pendências) e do seu "sim" pelo protocolo §11 na Fase 2B. A C fica para a Fase 6, se o uso mostrar que faz falta.
+
+**O que isso implica**
+- **Use os dados móveis (4G/5G) do celular para o Larnape no trabalho, não o Wi-Fi da empresa.** Assim o acesso não passa pela rede da empresa, que pode bloquear ou monitorar esse tipo de conexão.
+- **O PC de casa precisa ficar ligado e sem entrar em suspensão** durante o expediente. Mudar a energia do Windows é configuração do sistema: na Fase 2B mostro a mudança exata e como desfazer, e só faço com o seu "sim". Se o PC estiver desligado ou inacessível, vale o item abaixo.
+- **Nota rápida sem conexão:** no celular, a nota rápida funciona mesmo sem acesso ao PC. Ela fica guardada no próprio celular e é enviada sozinha quando a conexão voltar. Isso entra no MVP da Fase 2B (detalhes no documento do modo Trabalho).
+- O celular passa a guardar uma cópia temporária só das notas ainda não enviadas. O app mostra quantas estão pendentes e apaga a cópia depois do envio. Em qualquer opção: código de pareamento para cada aparelho, lista de aparelhos com botão de revogar, e um ADR registrando a decisão. A regra "o servidor só escuta em 127.0.0.1" continua valendo na opção A; na B, vira uma exceção explícita, ligada por você e documentada.
+
+### 12.2 Modo Trabalho
+
+Um seletor **Estudo | Trabalho** no topo. O modo Trabalho tem visual sóbrio e discreto (sem mascote, sons ou XP), anotações em árvore com subdivisões, nota rápida com caixa de entrada, e **chamados criados a partir do que você escolher**: uma anotação, um trecho dela, um item de checklist, outro chamado, um marco ou um episódio. Nada do modo Trabalho sai dos seus aparelhos, e o app não se conecta ao sistema de chamados da empresa: ele gera o texto para você colar. Detalhes, modelo de dados e perguntas em aberto no documento vivo.
+
+Novas rotas: `/trabalho` (início do modo), `/trabalho/anotacoes` e `/trabalho/anotacoes/:id`, `/trabalho/chamados` e `/trabalho/chamados/:id`.
+
+### 12.3 Fase 2B · Modo Trabalho e celular
+
+**Ordem proposta:** logo depois da Fase 2, porque você vai usar no trabalho a partir de janeiro. Se o conteúdo da Fase 3 for mais urgente, a 2B passa para depois da 3: você decide na validação da Fase 2.
+
+- Revisão de todas as telas existentes em 375 px.
+- Acesso pelo celular pela opção A do §12.1 (Tailscale), com pareamento, ADR e PWA (manifesto, ícone, abrir em tela cheia).
+- Nota rápida sem conexão: fila no celular que envia sozinha quando o PC voltar a responder.
+- MVP do modo Trabalho: seletor de modo lembrado por aparelho; árvore de anotações com nota rápida, caixa de entrada, modelos básicos, busca e lixeira; chamados com campos, prioridade por impacto × urgência, status e histórico; criar chamado a partir de anotação ou trecho; copiar o texto do chamado; tudo no backup.
+- **Aceite:**
+  - do celular, usando os dados móveis, você abre o app, cria uma nota rápida e a organiza na árvore;
+  - com o PC inacessível, a nota rápida fica na fila do celular e chega ao PC, sem duplicar, quando a conexão volta;
+  - você cria um chamado a partir de um trecho de anotação, muda o status e copia o texto;
+  - o backup faz a ida e volta com anotações e chamados sem perda;
+  - um teste garante que o modo Trabalho não faz requisição para fora do app;
+  - um aparelho sem pareamento não acessa nada;
+  - o `check` passa e a interface foi conferida em 375 px e num celular de verdade.
+
+---
+
+## 13. Adendo de 14/12/2026: onboarding para qualquer pessoa
+
+Pedido seu depois da Fase 1: o onboarding fica disponível para toda pessoa nova e se adapta ao nível, aos interesses e às particularidades de cada uma, qualquer que seja o tema. Foi feito logo depois da Fase 1, antes da Fase 2 (detalhes em `docs/PROGRESSO.md` e nos ADRs 0011 e 0012):
+- **Várias pessoas** no mesmo Larnape, cada uma com o próprio perfil, roteiro e configurações.
+- **Onboarding em 6 passos**, que começa em branco e só pergunta o que se aplica. As particularidades mudam as configurações na hora.
+- **Plano adaptável:** prazo por situação, prioridades por fundamento, ritmo sugerido, temporadas e marcos filtrados por condições (`when`) no conteúdo.
+- **Tema fora de tecnologia:** tem roteiro e marcos, com o aviso de que o catálogo cobre só tecnologia.
+
+**Efeito nas próximas fases:**
+- Na Fase 2, o nivelamento substitui a autoavaliação por fundamento, e o Diretor usa as prioridades e o ritmo de cada pessoa.
+- Na Fase 3, o conteúdo novo segue o padrão `when`.
+- Na Fase 2B, o modo Trabalho pertence a cada pessoa.

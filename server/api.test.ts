@@ -1,24 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_ONBOARDING, freshDatabase, testApp } from './test-helpers.ts';
+import {
+  INTERN_PROFILE,
+  SAMPLE_ONBOARDING,
+  SWITCHER_PROFILE,
+  THEME_PROFILE,
+  freshDatabase,
+  testApp,
+} from './test-helpers.ts';
 import type { Milestone, PlanResponse } from '../shared/schemas/api.ts';
+import { DEFAULT_SETTINGS } from '../shared/schemas/profile.ts';
 
 const byId = (list: Milestone[]) => Object.fromEntries(list.map((m) => [m.id, m]));
 
 describe('onboarding', () => {
-  it('starts with no profile and default settings', async () => {
+  it('starts with nobody and no active person', async () => {
     const { call } = await testApp();
     const { json } = await call('GET', '/api/state');
-    expect(json).toMatchObject({ onboarded: false, today: '2026-12-11', profile: null });
-    expect(json.settings.theme).toBe('dark');
+    expect(json).toEqual({ today: '2026-12-11', people: [], person: null });
   });
 
   it('rejects an invalid profile with readable messages', async () => {
     const { call } = await testApp();
     const bad = {
       ...SAMPLE_ONBOARDING,
-      profile: { ...SAMPLE_ONBOARDING.profile, internshipStart: '2026-02-30', preferredDays: [] },
+      profile: { ...INTERN_PROFILE, internshipStart: '2026-02-30', preferredDays: [] },
     };
-    const { status, json } = await call('POST', '/api/onboarding', bad);
+    const { status, json } = await call('POST', '/api/people', bad);
     expect(status).toBe(400);
     const paths = json.issues.map((i: { path: string }) => i.path);
     expect(paths).toEqual(
@@ -26,18 +33,41 @@ describe('onboarding', () => {
     );
   });
 
-  it('saves the profile and generates the plan with real dates', async () => {
+  it('checks the rules that depend on the situation', async () => {
     const { call } = await testApp();
-    expect((await call('POST', '/api/onboarding', SAMPLE_ONBOARDING)).status).toBe(201);
+    const bad = {
+      ...SAMPLE_ONBOARDING,
+      profile: { ...SWITCHER_PROFILE, mainGoal: 'get-hired', interests: ['other'] },
+    };
+    const { status, json } = await call('POST', '/api/people', bad);
+    expect(status).toBe(400);
+    expect(json.issues).toEqual(
+      expect.arrayContaining([
+        {
+          path: 'profile.mainGoal',
+          message: 'A efetivação vale para quem está estagiando. Escolha outro objetivo.',
+        },
+        { path: 'profile.otherTheme', message: 'Conte qual é o seu tema.' },
+      ]),
+    );
+  });
 
+  it('creates the first person and generates the plan with real dates', async () => {
+    const { call } = await testApp();
+    const created = await call('POST', '/api/people', SAMPLE_ONBOARDING);
+    expect(created).toMatchObject({ status: 201, json: { id: 1 } });
+
+    // With only one person, the header is optional.
     const state = await call('GET', '/api/state');
-    expect(state.json.onboarded).toBe(true);
-    expect(state.json.profile.classGroup).toBe('4/MA');
+    expect(state.json.people).toEqual([{ id: 1, name: 'Gus' }]);
+    expect(state.json.person).toMatchObject({ id: 1, name: 'Gus' });
+    expect(state.json.person.profile.classGroup).toBe('4/MA');
 
     const { json } = await call('GET', '/api/plan');
     const plan = json as PlanResponse;
     expect(plan.planStart).toBe('2026-12-11');
     expect(plan.plan.seasons.map((s) => s.id)).toEqual(['s0', 's1', 's2', 's3', 's4']);
+    expect(plan.plan.priorities[0]!.id).toBe('linux');
     const milestones = byId(plan.milestones);
     expect(milestones['cs50-prazo']).toMatchObject({
       date: '2027-06-30',
@@ -49,27 +79,71 @@ describe('onboarding', () => {
 
   it('previews the plan without saving anything', async () => {
     const { call } = await testApp();
-    const preview = await call('POST', '/api/plan/preview', { profile: SAMPLE_ONBOARDING.profile });
+    const preview = await call('POST', '/api/plan/preview', { profile: INTERN_PROFILE });
     expect(preview.status).toBe(200);
     expect(preview.json.today).toBe('2026-12-11');
     expect(preview.json.plan.deadline).toMatchObject({ date: '2027-12-31', reason: 'graduation' });
     expect(preview.json.milestones.map((m: { id: string }) => m.id)).toContain('cs50-prazo');
 
     const state = await call('GET', '/api/state');
-    expect(state.json.onboarded).toBe(false);
-    expect((await call('GET', '/api/milestones')).json).toEqual([]);
+    expect(state.json.people).toEqual([]);
   });
 
-  it('answers 409 for the plan before onboarding', async () => {
+  it('asks who is studying before any personal data', async () => {
     const { call } = await testApp();
-    expect((await call('GET', '/api/plan')).status).toBe(409);
+    expect((await call('GET', '/api/plan')).json.error).toBe('no-person');
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
+    const unknown = await call('GET', '/api/plan', undefined, 42);
+    expect(unknown).toMatchObject({ status: 404, json: { error: 'person-not-found' } });
+  });
+});
+
+describe('several people', () => {
+  async function twoPeople() {
+    const app = await testApp();
+    await app.call('POST', '/api/people', SAMPLE_ONBOARDING);
+    await app.call('POST', '/api/people', {
+      profile: THEME_PROFILE,
+      settings: { ...DEFAULT_SETTINGS, theme: 'light' },
+    });
+    return app;
+  }
+
+  it('keeps each person apart', async () => {
+    const { call } = await twoPeople();
+
+    // With two people, nobody is chosen until the request says who.
+    const nobody = await call('GET', '/api/state');
+    expect(nobody.json.people.map((p: { name: string }) => p.name)).toEqual(['Bia', 'Gus']);
+    expect(nobody.json.person).toBeNull();
+    expect((await call('GET', '/api/plan')).status).toBe(400);
+
+    const bia = await call('GET', '/api/state', undefined, 2);
+    expect(bia.json.person).toMatchObject({ name: 'Bia', settings: { theme: 'light' } });
+    const biaPlan = await call('GET', '/api/plan', undefined, 2);
+    expect(biaPlan.json.milestones.map((m: Milestone) => m.id)).toEqual(['revisao-do-plano']);
+    expect(biaPlan.json.plan.notes[0].code).toBe('no-catalog');
+
+    await call('PATCH', '/api/milestones/recesso', { notes: 'Só do Gus.' }, 1);
+    expect((await call('PATCH', '/api/milestones/recesso', { done: true }, 2)).status).toBe(404);
+    const gusPlan = await call('GET', '/api/plan', undefined, 1);
+    expect(byId(gusPlan.json.milestones)['recesso']!.notes).toBe('Só do Gus.');
+  });
+
+  it('removes one person and keeps the other', async () => {
+    const { call } = await twoPeople();
+    expect((await call('DELETE', '/api/people/2')).status).toBe(200);
+    expect((await call('DELETE', '/api/people/2')).status).toBe(404);
+    const state = await call('GET', '/api/state');
+    expect(state.json.people).toEqual([{ id: 1, name: 'Gus' }]);
+    expect(state.json.person.name).toBe('Gus');
   });
 });
 
 describe('milestones', () => {
   it('keeps your edits and notes when the profile changes', async () => {
     const { call } = await testApp();
-    await call('POST', '/api/onboarding', SAMPLE_ONBOARDING);
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
 
     const edited = await call('PATCH', '/api/milestones/conversa-criterios', {
       date: '2027-01-20',
@@ -80,7 +154,7 @@ describe('milestones', () => {
 
     // Graduation moves to mid-2028: the plan shifts and recalculates.
     const update = await call('PUT', '/api/profile', {
-      profile: { ...SAMPLE_ONBOARDING.profile, graduationMonth: '2028-06' },
+      profile: { ...INTERN_PROFILE, graduationMonth: '2028-06' },
       recalculateMilestones: true,
     });
     expect(update.status).toBe(200);
@@ -96,9 +170,19 @@ describe('milestones', () => {
     expect(json.plan.seasons.map((s: { id: string }) => s.id)).toContain('bridge');
   });
 
+  it('follows a change of situation: internship milestones go, new ones come', async () => {
+    const { call } = await testApp();
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
+    await call('PUT', '/api/profile', { profile: SWITCHER_PROFILE, recalculateMilestones: true });
+    const ids = (await call('GET', '/api/milestones')).json.map((m: Milestone) => m.id);
+    expect(ids).toContain('candidaturas');
+    expect(ids).toContain('meta');
+    expect(ids).not.toContain('recesso');
+  });
+
   it('marks a milestone as done and back', async () => {
     const { call } = await testApp();
-    await call('POST', '/api/onboarding', SAMPLE_ONBOARDING);
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
     const done = await call('PATCH', '/api/milestones/recesso', { done: true });
     expect(done.json.doneAt).toBe('2026-12-11T15:00:00.000Z');
     const undone = await call('PATCH', '/api/milestones/recesso', { done: false });
@@ -108,12 +192,17 @@ describe('milestones', () => {
 });
 
 describe('backup', () => {
-  it('exports and re-imports everything without loss', async () => {
+  it('exports and re-imports everyone without loss', async () => {
     const source = await testApp();
-    await source.call('POST', '/api/onboarding', SAMPLE_ONBOARDING);
-    await source.call('PATCH', '/api/milestones/recesso', { notes: 'Combinar com o gestor.' });
+    await source.call('POST', '/api/people', SAMPLE_ONBOARDING);
+    await source.call('POST', '/api/people', {
+      profile: THEME_PROFILE,
+      settings: DEFAULT_SETTINGS,
+    });
+    await source.call('PATCH', '/api/milestones/recesso', { notes: 'Combinar com o gestor.' }, 1);
     const exported = await source.call('GET', '/api/backup');
     expect(exported.headers.get('content-disposition')).toContain('larnape-backup-2026-12-11.json');
+    expect(exported.json.tables.person).toHaveLength(2);
 
     const target = await testApp(freshDatabase());
     const imported = await target.call('POST', '/api/backup', exported.json);
@@ -122,11 +211,12 @@ describe('backup', () => {
 
     const again = await target.call('GET', '/api/backup');
     expect(again.json.tables).toEqual(exported.json.tables);
+    expect((await target.call('GET', '/api/state', undefined, 2)).json.person.name).toBe('Bia');
   });
 
   it('refuses unknown tables and changes nothing', async () => {
     const { call } = await testApp();
-    await call('POST', '/api/onboarding', SAMPLE_ONBOARDING);
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
     const before = await call('GET', '/api/backup');
     const bad = { ...before.json, tables: { ...before.json.tables, hacker: [{ x: 1 }] } };
     const result = await call('POST', '/api/backup', bad);
@@ -137,10 +227,21 @@ describe('backup', () => {
 
   it('rolls back when a row breaks a constraint', async () => {
     const { call } = await testApp();
-    await call('POST', '/api/onboarding', SAMPLE_ONBOARDING);
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
     const before = await call('GET', '/api/backup');
     const broken = structuredClone(before.json);
     broken.tables.settings[0].episode_minutes = 33; // CHECK fails
+    expect((await call('POST', '/api/backup', broken)).status).toBe(422);
+    expect((await call('GET', '/api/backup')).json.tables).toEqual(before.json.tables);
+  });
+
+  it('rolls back when a milestone points to a person that is not in the file', async () => {
+    const { call } = await testApp();
+    await call('POST', '/api/people', SAMPLE_ONBOARDING);
+    const before = await call('GET', '/api/backup');
+    const broken = structuredClone(before.json);
+    broken.tables.person = [];
+    broken.tables.settings = [];
     expect((await call('POST', '/api/backup', broken)).status).toBe(422);
     expect((await call('GET', '/api/backup')).json.tables).toEqual(before.json.tables);
   });

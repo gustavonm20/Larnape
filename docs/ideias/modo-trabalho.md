@@ -1,0 +1,180 @@
+# Modo Trabalho (documento vivo)
+
+Ideia pedida em 14/12/2026: além do modo Estudo, o app tem um modo **Trabalho**. Nele você faz anotações do seu trabalho, com subdivisões, e cria chamados a partir do que escolher.
+
+**Regra deste documento:** ao final de cada tarefa do Claude neste projeto, esta ideia é revisada e melhorada, com uma entrada nova em [Evolução](#evolução). A implementação está prevista para a **Fase 2B** (ver `docs/plano-fase-0.md` §12).
+
+Situação: **proposta, ainda não implementada.**
+
+---
+
+## 1. Para que serve
+
+- Registrar o dia a dia do HelpDesk sem perder nada: o que aconteceu, o que você tentou e o que resolveu.
+- Transformar anotações soltas em **chamados bem escritos**. Escrever bons tickets é uma habilidade que o plano já trata como prioridade na Temporada 1.
+- Guardar provas do seu trabalho para o **Reel** e para as conversas de efetivação (R2 e R3).
+- Funcionar bem no **celular**, que é onde você vai anotar durante o expediente.
+
+## 2. Princípios
+
+- **Seus dados não saem dos seus aparelhos.** O modo Trabalho nunca envia anotações nem chamados a serviço nenhum. O Mentor IA (Fase 6) só lê dados do modo Trabalho se você ligar isso de forma explícita.
+- **Discreto.** No trabalho, a tela pode ser vista por colegas. O modo Trabalho tem visual sóbrio: sem mascote, sem sons por padrão, sem XP na tela e sem termos de série. Usa os nomes comuns: "Anotações" e "Chamados".
+- **Captura em segundos.** Anotar tem que ser mais rápido que abrir o bloco de notas: um toque (ou a tecla `n`) abre uma nota rápida que cai na caixa de entrada.
+- **Organizar depois.** Primeiro você anota; organizar na árvore e virar chamado pode ser feito no fim do dia.
+- **Cuidado com dados sensíveis.** Não guardar senhas nem dados pessoais de usuários (LGPD). O app avisa quando o texto parece ter uma senha, um CPF ou um número de cartão, e sugere mascarar.
+- **Sem cobrança.** Nada de "você não anotou hoje". O modo Trabalho não mexe na ofensiva de estudo.
+
+## 2b. Para cada pessoa, conforme o perfil
+
+Desde o onboarding para qualquer pessoa (ADRs 0011 e 0012), o modo Trabalho segue o perfil de quem está usando:
+- **De quem é:** as anotações e os chamados pertencem a cada pessoa (`person_id`). Trocar de pessoa troca o caderno inteiro.
+- **Quando aparece:**
+  - para quem estagia, trabalha ou é freelancer, o seletor Estudo | Trabalho aparece desde o início;
+  - para quem só estuda ou procura vaga, ele fica em Configurações como "Caderno de projetos" (mesma árvore e mesmos chamados, usados para projetos pessoais e do portfólio).
+- **Categorias de chamado conforme a área do trabalho:**
+  - HelpDesk e infraestrutura: hardware, software, rede, acesso e conta, impressora, e-mail;
+  - desenvolvimento e QA: bug, melhoria, deploy, revisão de código;
+  - dados: relatório, carga de dados, acesso a dados, qualidade do dado.
+
+  As categorias continuam editáveis.
+- **Cadernos iniciais:** o texto "O que você faz no trabalho" do perfil vira uma sugestão de cadernos para o primeiro uso (você aceita, muda ou descarta).
+- **As particularidades valem aqui também:**
+  - quem pediu ajuda para manter o foco vê a nota rápida em destaque e um passo por vez ao abrir um chamado;
+  - quem usa leitor de tela não tem nada mudando sozinho na tela (a fila de envio avisa por texto).
+
+## 3. Como se troca de modo
+
+- Um seletor **Estudo | Trabalho** no topo, sempre visível, e um atalho de teclado (a definir, sem colidir com os da Fase 2).
+- O modo fica lembrado **por aparelho**: o celular pode abrir direto no Trabalho e o PC no Estudo.
+- Cada modo tem seu próprio menu e sua própria tela inicial. O acento de cor muda (a cor da série "Sistemas", ligada a infra e suporte) e o rótulo do modo aparece por escrito, para a cor não ser o único sinal.
+- A busca do modo Trabalho procura só nos dados do Trabalho.
+
+## 4. Anotações com subdivisões
+
+- **Árvore de anotações.** Cada anotação pode ter sub-anotações, sem limite fixo de níveis (a interface recomenda até 5). Os itens do primeiro nível funcionam como cadernos, por exemplo: "Chamados do dia", "Procedimentos", "Equipamentos", "Reuniões", "Aprendizados".
+- **Conteúdo:** título, texto em Markdown, listas de verificação, etiquetas e datas de criação e alteração.
+- **Organizar:**
+  - arrastar e soltar no PC;
+  - no teclado: `Alt+↑/↓` para mudar a ordem, `Tab` e `Shift+Tab` para descer ou subir um nível;
+  - no celular, um menu "Mover para…".
+- **Caixa de entrada** para as notas rápidas que ainda não foram organizadas.
+- **Modelos** (templates):
+  - Diário do turno: o que chegou, o que resolvi, o que ficou pendente, o que aprendi.
+  - Procedimento: passo a passo que vira base de conhecimento.
+  - Reunião: pauta, decisões e próximos passos.
+- **Busca** por texto e etiqueta.
+- **Arquivar e Lixeira** com 30 dias para recuperar. Nada é apagado de uma vez sem confirmação.
+
+## 5. Chamados
+
+- **Criar a partir do que você escolher:**
+  - uma anotação inteira;
+  - um trecho selecionado de uma anotação (vira a descrição, com referência à nota de origem);
+  - um item de uma lista de verificação;
+  - outro chamado (desdobramento);
+  - um marco do roteiro ou um episódio de estudo (por exemplo, uma melhoria que você quer propor).
+
+  O chamado já nasce com título e descrição sugeridos, e a ligação com a origem fica nos dois lados.
+- **Campos:**
+  - título e descrição;
+  - tipo: atendimento, tarefa sua ou melhoria;
+  - solicitante (texto livre; sem dados pessoais desnecessários);
+  - categoria: hardware, software, rede, acesso e conta, impressora, e-mail, outro (editável);
+  - impacto e urgência, que geram a prioridade pela matriz 3×3 usada em service desk (ITIL);
+  - status: novo, em andamento, aguardando usuário, aguardando terceiro, resolvido, fechado;
+  - passos para reproduzir, o que já foi tentado, solução e causa;
+  - tempo gasto (opcional).
+- **Histórico:** cada mudança de status e cada atualização vira um item na linha do tempo do chamado.
+- **Modelos por categoria**, como "Sem internet", com uma lista de diagnóstico (ipconfig, ping, nslookup). Os comandos são para você rodar na máquina, nunca pelo app (ADR 0005).
+- **Copiar para o sistema da empresa:** botão que gera o texto do chamado em formato limpo para colar no sistema oficial. O Larnape **não se conecta** ao sistema de chamados da empresa.
+- **Revisão da escrita:** uma checklist curta antes de fechar (o título diz o problema? dá para reproduzir? a solução está clara?). É o mesmo critério dos exercícios de escrita de tickets da Temporada 1.
+
+## 6. Ligações com o resto do app
+
+- **Reel:** chamado resolvido com impacto vira sugestão de entrada no Reel (Fase 5), que você aceita ou descarta.
+- **Base de conhecimento:** chamado resolvido pode virar uma anotação de procedimento.
+- **Diretor (Fase 2):** se muitos chamados da semana forem de rede, o Diretor pode sugerir reforçar redes nos estudos e explicar o porquê. Só usa contagem por categoria, nunca o texto.
+- **Casos (Fase 5):** situações reais (sem dados identificáveis) podem inspirar novos Casos.
+
+## 7. No celular, durante o expediente
+
+Decidido em 14/12/2026: você usa o celular também no trabalho, pelos dados móveis, acessando o PC de casa pela rede privada entre os seus aparelhos (plano §12.1, opção A).
+
+- **Tela inicial do Trabalho no celular:**
+  - um botão grande de **Nota rápida**, ao alcance do polegar;
+  - os chamados abertos, ordenados por prioridade, com o status visível sem abrir;
+  - o diário do turno de hoje.
+- **Nota rápida sem conexão:**
+  - se o PC não responder, a nota fica numa fila no próprio celular e vai sozinha quando a conexão voltar;
+  - cada nota nasce com um identificador próprio, então reenviar nunca cria nota duplicada;
+  - a tela mostra "2 notas aguardando envio", e nada some sem aviso;
+  - o celular apaga a cópia depois que o PC confirma o recebimento.
+- **Consulta sem conexão:** o celular guarda uma cópia só para leitura dos chamados abertos e das anotações marcadas com estrela. Assim, dá para consultar um procedimento no meio de um atendimento mesmo sem acesso ao PC. A cópia é atualizada a cada conexão e some quando a pessoa sai ou é removida.
+- **Ditado:** para anotar falando, use o ditado do teclado do celular. O Larnape não grava áudio no modo Trabalho.
+- **Discrição na tela:** opção "esconder prévias", que mostra só os títulos na lista até você tocar. Útil quando alguém está olhando por cima do ombro.
+- **Proteção do aparelho:** o app recomenda deixar a tela do celular com bloqueio, já que ele vai guardar anotações do trabalho. Remover um aparelho pareado corta o acesso dele na hora.
+- **Conexão:** o indicador no topo mostra "Conectado ao PC" ou "Sem conexão: notas ficam no celular", com texto e ícone, não só com cor.
+
+## 8. Dados (rascunho)
+
+| Tabela | Campos principais |
+|---|---|
+| (todas) | `person_id`, com `ON DELETE CASCADE`, como as tabelas da migração 0002 |
+| `work_note` | id, parent_id, posição, título, corpo (Markdown), etiquetas, na caixa de entrada, arquivada em, apagada em, criada em, alterada em |
+| `ticket` | id, título, descrição, tipo, solicitante, categoria, impacto, urgência, prioridade, status, passos, tentativas, solução, causa, minutos, criado em, resolvido em |
+| `ticket_event` | ticket_id, tipo (status, atualização, nota), de, para, texto, quando |
+| `work_link` | origem (tipo e id), destino (tipo e id), trecho citado |
+
+- `work_note.id` é gerado no aparelho que cria a nota (UUID). É o que permite a fila do celular reenviar sem duplicar.
+
+- Entram no backup como as outras tabelas.
+- Busca: avaliar a busca de texto completo do SQLite (FTS5) no `node:sqlite`. Se não estiver disponível, usar `LIKE` (ver pendências).
+
+## 9. MVP (Fase 2B) e depois
+
+**MVP**
+- Seletor de modo; árvore de anotações com nota rápida e caixa de entrada; chamados com campos, status e histórico; criar chamado a partir de anotação ou trecho; copiar o texto do chamado; busca simples; backup.
+- Tudo funcionando bem no celular, com a tela inicial do §7, a fila de notas sem conexão e a opção "esconder prévias".
+
+**Depois**
+- Modelos editáveis; sugestões para o Reel; base de conhecimento; detector de dados sensíveis mais completo; anexar fotos tiradas no celular (por exemplo, a etiqueta de patrimônio de um equipamento), guardadas em `data/`; relatório semanal ("o que fiz esta semana") que ajuda no relatório semestral do estágio.
+
+## 10. Perguntas em aberto (para você)
+
+1. Os chamados são os que você **atende** no HelpDesk, tarefas **suas**, ou os dois? (O rascunho aceita os dois pelo campo "tipo".)
+2. Qual sistema de chamados a empresa usa? Serve para o texto copiado sair no formato certo. O app não vai se conectar a ele.
+3. A empresa permite anotar informações do trabalho num aparelho pessoal? Vale confirmar com o gestor antes de usar com dados reais.
+4. Quais categorias de chamado mais aparecem no seu dia a dia?
+5. Seu celular é Android ou iPhone? Muda a instalação como app e o envio da fila em segundo plano.
+
+Respondidas:
+- Onde o celular é usado: em casa e no trabalho (14/12/2026).
+
+---
+
+## Evolução
+
+### v4 · 14/12/2026
+Entrou a consulta sem conexão (seção 7): uma cópia somente leitura, no celular, dos chamados abertos e das anotações com estrela. Motivo: a v2 resolveu anotar sem conexão, mas no atendimento também é preciso consultar (um procedimento, o histórico de um chamado) quando o PC de casa não responde. A cópia é pequena e só de leitura, então não cria conflito de edição.
+
+### v3 · 14/12/2026
+O Larnape agora serve a qualquer pessoa, com várias pessoas no mesmo app. Entrou a seção 2b:
+- o modo Trabalho pertence a cada pessoa;
+- ele aparece conforme a situação de trabalho; quem não trabalha usa a mesma ferramenta como "Caderno de projetos";
+- as categorias de chamado partem da área do trabalho;
+- o "O que você faz no trabalho" do perfil sugere os primeiros cadernos;
+- as particularidades (foco, leitor de tela) também valem aqui.
+
+Motivo: um caderno de trabalho genérico serviria mal a quem é de dados ou de desenvolvimento, e misturar anotações de pessoas diferentes quebraria a privacidade.
+
+### v2 · 14/12/2026
+Você confirmou que vai usar o celular também no trabalho. Entrou a seção 7:
+- tela inicial pensada para o polegar;
+- nota rápida que funciona sem conexão, com fila e sem duplicar (por isso o id da nota passa a ser gerado no aparelho);
+- ditado pelo teclado do celular, sem o app gravar áudio;
+- opção de esconder prévias e indicador de conexão.
+
+Também entrou a pergunta sobre Android ou iPhone. Motivo: no expediente, o PC de casa pode ficar inacessível, e anotar não pode depender disso.
+
+### v1 · 14/12/2026
+Primeira versão, a partir do pedido: alternância de modo, árvore de anotações, chamados criados a partir de qualquer item, princípios de privacidade e discrição, modelo de dados, MVP e perguntas em aberto.

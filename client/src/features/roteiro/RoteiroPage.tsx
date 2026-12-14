@@ -6,6 +6,7 @@ import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import {
   errorMessage,
+  useActivePerson,
   usePatchMilestone,
   usePlan,
   useRecalculateMilestones,
@@ -13,7 +14,15 @@ import {
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { formatDateBR, isAppDate } from '../../../../shared/domain/calendar.ts';
 import type { Milestone, MilestonePatch } from '../../../../shared/schemas/api.ts';
-import { DeadlineSummary, MilestoneCard, PlanNotes, SeasonCard, StatusLegend } from './parts.tsx';
+import {
+  DeadlineSummary,
+  MilestoneCard,
+  PlanNotes,
+  PrioritiesList,
+  RhythmWeek,
+  SeasonCard,
+  StatusLegend,
+} from './parts.tsx';
 
 const PRECISION_OPTIONS = [
   { value: 'day', label: 'Dia exato' },
@@ -113,6 +122,7 @@ function EditMilestoneDialog({
 export function RoteiroPage() {
   usePageTitle('Seu roteiro');
   const { data, isPending, isError, error } = usePlan();
+  const person = useActivePerson();
   const patch = usePatchMilestone();
   const recalculate = useRecalculateMilestones();
   const [editing, setEditing] = useState<Milestone | null>(null);
@@ -158,13 +168,38 @@ export function RoteiroPage() {
         </p>
         <h1 className="text-3xl font-bold">Seu roteiro</h1>
         <p className="text-muted">
-          Plano por temporada até a efetivação. Hoje é{' '}
+          Plano por temporada até o seu prazo, feito a partir das suas respostas. Hoje é{' '}
           <strong className="text-text">{formatDateBR(today)}</strong>; o plano foi gerado a partir
           de {formatDateBR(planStart)}.
         </p>
         <DeadlineSummary deadline={plan.deadline} />
         <PlanNotes notes={plan.notes} />
       </header>
+
+      {plan.priorities.length > 0 && (
+        <section aria-labelledby="foco" className="space-y-4">
+          <div>
+            <h2 id="foco" className="text-xl font-bold">
+              Seu foco
+            </h2>
+            <p className="text-sm text-muted">
+              Os fundamentos em ordem: o que mais importa para os seus interesses e você conhece
+              menos vem primeiro. É uma sugestão do app; mude seu nível em Configurações e a ordem
+              se ajusta.
+            </p>
+          </div>
+          <PrioritiesList priorities={plan.priorities} />
+        </section>
+      )}
+
+      {person && (
+        <section aria-labelledby="semana" className="space-y-4">
+          <h2 id="semana" className="text-xl font-bold">
+            Sua semana
+          </h2>
+          <RhythmWeek rhythm={person.settings.rhythm} />
+        </section>
+      )}
 
       <section aria-labelledby="temporadas" className="space-y-4">
         <h2 id="temporadas" className="text-xl font-bold">

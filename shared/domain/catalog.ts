@@ -41,15 +41,29 @@ export const SERIES_LABELS: Record<Series, string> = {
   career: 'Carreira',
 };
 
+/** The 10 fundamentals, in the order of the career report's table. */
+export const FUNDAMENTAL_IDS = [
+  'sql',
+  'python',
+  'git',
+  'linux',
+  'cloud',
+  'http',
+  'docker-cicd',
+  'networking',
+  'security',
+  'testing',
+] as const;
+export type FundamentalId = (typeof FUNDAMENTAL_IDS)[number];
+
 export interface Fundamental {
-  id: string;
+  id: FundamentalId;
   label: string;
   series: Series;
   /** Content depends on the "relatório anterior", which is not available yet. */
   awaitingPreviousReport?: boolean;
 }
 
-/** The 10 fundamentals, in the order of the career report's table. */
 export const FUNDAMENTALS: readonly Fundamental[] = [
   { id: 'sql', label: 'SQL e modelagem de dados', series: 'data' },
   { id: 'python', label: 'Python em profundidade', series: 'code' },
@@ -63,12 +77,86 @@ export const FUNDAMENTALS: readonly Fundamental[] = [
   { id: 'testing', label: 'Testes, algoritmos e lógica', series: 'code' },
 ];
 
-/** What a weekday is for, in the default weekly rhythm. */
+export function fundamentalById(id: FundamentalId): Fundamental {
+  return FUNDAMENTALS.find((f) => f.id === id)!;
+}
+
+/**
+ * Career areas, used both for "where you work" and "what interests you".
+ * "other" lets anyone bring a theme the catalog does not cover yet.
+ */
+export const AREAS = [
+  'helpdesk',
+  'infrastructure',
+  'networking',
+  'cloud',
+  'development',
+  'data',
+  'security',
+  'qa',
+  'ai',
+  'erp',
+  'other',
+] as const;
+export type Area = (typeof AREAS)[number];
+
+export const AREA_LABELS: Record<Area, string> = {
+  helpdesk: 'HelpDesk e suporte',
+  infrastructure: 'Infraestrutura',
+  networking: 'Redes',
+  cloud: 'Cloud',
+  development: 'Desenvolvimento',
+  data: 'Dados e BI',
+  security: 'Segurança',
+  qa: 'Testes e qualidade (QA)',
+  ai: 'IA aplicada',
+  erp: 'ERP e SAP',
+  other: 'Outro tema',
+};
+
+/**
+ * How much each fundamental matters for each area, from 0 to 3.
+ * This is a suggestion of the app (not data from the career report): it only
+ * orders what to study first, and every person can change the result.
+ */
+export const AREA_FUNDAMENTALS: Record<Area, Partial<Record<FundamentalId, 1 | 2 | 3>>> = {
+  helpdesk: { networking: 3, linux: 3, security: 2, git: 1, sql: 1, cloud: 1 },
+  infrastructure: { linux: 3, networking: 3, cloud: 2, 'docker-cicd': 2, security: 2, git: 2 },
+  networking: { networking: 3, linux: 2, security: 2, cloud: 1 },
+  cloud: { cloud: 3, linux: 3, 'docker-cicd': 3, networking: 2, http: 2, git: 2, security: 2 },
+  development: { python: 3, git: 3, http: 3, testing: 3, sql: 2, 'docker-cicd': 2, linux: 1 },
+  data: { sql: 3, python: 3, git: 2, testing: 1, cloud: 1 },
+  security: { security: 3, networking: 3, linux: 3, http: 2, python: 1, cloud: 1 },
+  qa: { testing: 3, python: 2, http: 2, git: 2, sql: 1 },
+  ai: { python: 3, sql: 2, http: 2, git: 2, testing: 1, cloud: 1 },
+  erp: { sql: 3, http: 1, testing: 1, networking: 1 },
+  other: {},
+};
+
+/** The career report ranks SQL and Python first among the 10 fundamentals. */
+export const REPORT_TOP_FUNDAMENTALS: readonly FundamentalId[] = ['sql', 'python'];
+
+/**
+ * What a weekday is for in the weekly rhythm. The first four are the briefing's
+ * original focuses (kept so older settings stay valid); the rest come from the
+ * fundamentals, so the rhythm can follow anyone's priorities.
+ */
 export const STUDY_FOCUSES = [
   'python-cs50',
   'sql',
   'cs50-python',
   'git-linux',
+  'python',
+  'git',
+  'linux',
+  'cloud',
+  'http',
+  'docker-cicd',
+  'networking',
+  'security',
+  'testing',
+  'english',
+  'own-theme',
   'review',
   'special',
   'rest',
@@ -77,9 +165,20 @@ export type StudyFocus = (typeof STUDY_FOCUSES)[number];
 
 export const STUDY_FOCUS_LABELS: Record<StudyFocus, string> = {
   'python-cs50': 'Python e CS50',
-  sql: 'SQL',
+  sql: 'SQL e modelagem de dados',
   'cs50-python': 'CS50 e Python',
   'git-linux': 'Git, Linux, PowerShell e redes',
+  python: 'Python',
+  git: 'Git e GitHub',
+  linux: 'Linux, terminal e shell',
+  cloud: 'Cloud',
+  http: 'HTTP, APIs e REST',
+  'docker-cicd': 'Docker e CI/CD',
+  networking: 'Redes',
+  security: 'Segurança básica',
+  testing: 'Testes, algoritmos e lógica',
+  english: 'Inglês',
+  'own-theme': 'Seu tema de estudo',
   review: 'Revisão intercalada',
   special: 'Episódio especial (projeto)',
   rest: 'Folga planejada',

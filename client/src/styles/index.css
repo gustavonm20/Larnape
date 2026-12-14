@@ -114,6 +114,14 @@
   }
 }
 
+/* "Texto maior": every size is in rem, so the root font size scales the whole app. */
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+html[data-text-size='larger'] {
+  font-size: 125%;
+}
+
 [data-motion='reduced'] *,
 [data-motion='reduced'] *::before,
 [data-motion='reduced'] *::after {

@@ -1,9 +1,10 @@
 /**
  * Validation for the profile forms (onboarding and Configurações). The rules
- * live in the shared Zod schema, so the server checks exactly the same things.
+ * live in the shared schema, so the server checks exactly the same things.
  */
 import {
-  profileSchema,
+  profileBaseSchema,
+  profileRules,
   settingsSchema,
   type Profile,
   type Settings,
@@ -13,22 +14,34 @@ import {
 export type FieldErrors = Partial<Record<string, string>>;
 
 export const FIELD_LABELS: Record<string, string> = {
-  displayName: 'Como quer ser chamado',
+  displayName: 'Como você quer ser chamado',
+  studyStatus: 'Você estuda hoje?',
   course: 'Curso',
   semester: 'Semestre',
   classGroup: 'Turma',
   graduationMonth: 'Formatura prevista',
-  internshipStart: 'Início do estágio',
-  internshipArea: 'Área do estágio',
-  internshipTeam: 'Equipe',
-  internshipTasks: 'Tarefas do estágio',
+  workStatus: 'E o trabalho?',
+  workArea: 'Área',
+  workRole: 'Cargo ou função',
+  workTeam: 'Equipe',
+  workTasks: 'Tarefas',
   workModel: 'Modelo de trabalho',
-  internshipHoursPerWeek: 'Horas de estágio por semana',
+  workHoursPerWeek: 'Horas por semana',
+  internshipStart: 'Início do estágio',
+  mainGoal: 'Objetivo principal',
+  targetDate: 'Data da meta',
+  interests: 'Interesses',
+  otherTheme: 'Seu tema',
+  experience: 'Experiência',
+  skills: 'Nível nos fundamentos',
   studyHoursPerWeek: 'Horas de estudo por semana',
   preferredDays: 'Dias de estudo',
   preferredTime: 'Horário preferido',
   english: 'Inglês',
-  goals: 'Objetivos',
+  learning: 'Como você aprende',
+  support: 'O que ajuda você',
+  supportNote: 'Algo mais',
+  goals: 'Também quero',
   goalsNote: 'Observações',
   unpluggedWeekday: 'Dia da sessão desplugada',
   restWeekdays: 'Folga planejada',
@@ -40,21 +53,30 @@ export const FIELD_LABELS: Record<string, string> = {
 
 /** Which profile fields each part of the form edits. */
 export const PROFILE_SECTIONS = {
-  about: ['displayName', 'course', 'semester', 'classGroup', 'graduationMonth'],
-  internship: [
-    'internshipStart',
-    'internshipArea',
-    'internshipTeam',
-    'internshipTasks',
+  identity: [
+    'displayName',
+    'studyStatus',
+    'course',
+    'semester',
+    'classGroup',
+    'graduationMonth',
+    'workStatus',
+    'workArea',
+    'workRole',
+    'workTeam',
+    'workTasks',
     'workModel',
-    'internshipHoursPerWeek',
+    'workHoursPerWeek',
+    'internshipStart',
   ],
+  direction: ['mainGoal', 'targetDate', 'interests', 'otherTheme', 'goals', 'goalsNote'],
+  start: ['experience', 'skills', 'english'],
+  way: ['learning', 'support', 'supportNote'],
   study: ['studyHoursPerWeek', 'preferredDays', 'preferredTime'],
-  english: ['english'],
-  goals: ['goals', 'goalsNote'],
 } as const satisfies Record<string, ReadonlyArray<keyof Profile>>;
 
 export type ProfileSection = keyof typeof PROFILE_SECTIONS;
+export const ALL_SECTIONS = Object.keys(PROFILE_SECTIONS) as ProfileSection[];
 
 function toErrors(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): FieldErrors {
   const errors: FieldErrors = {};
@@ -65,15 +87,19 @@ function toErrors(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }
   return errors;
 }
 
-/** Errors for the given sections only, so a step does not complain about the next one. */
+/**
+ * Errors for the given sections only, so a step does not complain about the
+ * next one. The shape and the situation rules are checked separately, so a
+ * situation rule still shows up while another field is incomplete.
+ */
 export function validateProfile(
   profile: Profile,
-  sections: readonly ProfileSection[] = Object.keys(PROFILE_SECTIONS) as ProfileSection[],
+  sections: readonly ProfileSection[] = ALL_SECTIONS,
 ): FieldErrors {
-  const result = profileSchema.safeParse(profile);
-  if (result.success) return {};
   const fields = new Set<string>(sections.flatMap((s) => PROFILE_SECTIONS[s]));
-  return toErrors(result.error.issues.filter((i) => fields.has(String(i.path[0]))));
+  const shape = profileBaseSchema.safeParse(profile);
+  const issues = [...(shape.success ? [] : shape.error.issues), ...profileRules(profile)];
+  return toErrors(issues.filter((i) => fields.has(String(i.path[0]))));
 }
 
 export function validateSettings(settings: Settings): FieldErrors {

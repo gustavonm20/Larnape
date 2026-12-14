@@ -11,6 +11,15 @@ import {
   formatMilestoneDate,
 } from '../../lib/labels.ts';
 import { daysBetween, formatDateBR, type IsoDate } from '../../../../shared/domain/calendar.ts';
+import {
+  STUDY_FOCUS_LABELS,
+  WEEKDAYS,
+  WEEKDAY_LABELS,
+  fundamentalById,
+  type Rhythm,
+  type WeekdayKey,
+} from '../../../../shared/domain/catalog.ts';
+import type { Priority } from '../../../../shared/domain/personalize.ts';
 import type {
   Deadline,
   MilestoneDraft,
@@ -37,16 +46,96 @@ function weeks(start: IsoDate, end: IsoDate): number {
   return Math.max(1, Math.round((daysBetween(start, end) + 1) / 7));
 }
 
+const DEADLINE_REASONS: Record<Deadline['reason'], (d: Deadline) => string> = {
+  graduation: (d) =>
+    d.internshipLimit
+      ? 'a formatura vem antes do limite de 2 anos de estágio'
+      : 'a data da sua formatura',
+  'internship-limit': (d) =>
+    d.graduationDate
+      ? 'o limite de 2 anos de estágio vem antes da formatura'
+      : 'o limite de 2 anos de estágio',
+  target: () => 'a data que você escolheu',
+  default: () => '12 meses a partir do começo, porque não há outra data; revise perto do fim',
+};
+
 export function DeadlineSummary({ deadline }: { deadline: Deadline }) {
   return (
     <p className="text-muted">
-      Prazo para a efetivação: <strong className="text-text">{formatDateBR(deadline.date)}</strong>{' '}
-      (
-      {deadline.reason === 'graduation'
-        ? 'a formatura vem antes do limite de 2 anos de estágio'
-        : 'o limite de 2 anos de estágio vem antes da formatura'}
-      ).
+      Prazo do seu roteiro: <strong className="text-text">{formatDateBR(deadline.date)}</strong> (
+      {DEADLINE_REASONS[deadline.reason](deadline)}).
     </p>
+  );
+}
+
+const PRIORITY_LABELS: Record<
+  Priority['priority'],
+  { label: string; tone: 'accent' | 'info' | 'success' }
+> = {
+  high: { label: 'prioridade alta', tone: 'accent' },
+  medium: { label: 'prioridade média', tone: 'info' },
+  keep: { label: 'só revisão', tone: 'success' },
+};
+
+/** The fundamentals in the order the plan works on them, each with its reasons. */
+export function PrioritiesList({
+  priorities,
+  limit,
+}: {
+  priorities: readonly Priority[];
+  limit?: number;
+}) {
+  const shown = limit ? priorities.slice(0, limit) : priorities;
+  return (
+    <ol className="grid gap-2">
+      {shown.map((p, index) => {
+        const fundamental = fundamentalById(p.id);
+        const label = PRIORITY_LABELS[p.priority];
+        return (
+          <li
+            key={p.id}
+            className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-line bg-surface px-4 py-3"
+          >
+            <div className="min-w-0">
+              <p className="font-bold">
+                <span className="font-mono text-muted">{index + 1}. </span>
+                <span className={SERIES_TEXT_CLASS[fundamental.series]}>{p.label}</span>
+              </p>
+              <p className="text-sm text-muted">{p.reasons.join(' · ')}</p>
+            </div>
+            <Badge tone={label.tone}>{label.label}</Badge>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The weekly rhythm as seven labeled days. */
+export function RhythmWeek({ rhythm }: { rhythm: Rhythm }) {
+  return (
+    <ul
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+      aria-label="Ritmo da semana"
+    >
+      {WEEKDAYS.map((day) => {
+        const focus = rhythm[String(day) as WeekdayKey];
+        return (
+          <li
+            key={day}
+            className={cn(
+              'rounded-md border px-3 py-2 text-sm',
+              focus === 'rest' ? 'border-line text-subtle' : 'border-line-strong bg-surface',
+            )}
+          >
+            <span className="block font-mono text-xs text-muted uppercase">
+              {WEEKDAY_LABELS[day].short}
+            </span>
+            <span className="block font-bold">{STUDY_FOCUS_LABELS[focus]}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -118,28 +207,43 @@ export function SeasonCard({ season, today, compact }: SeasonCardProps) {
         />
       )}
 
-      {!compact && (
+      {season.personalFocus.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm" aria-label="Para você nesta temporada">
+          {season.personalFocus.map((item) => (
+            <li key={item} className="flex gap-2">
+              <Icon name="target" size={16} className="mt-0.5 shrink-0 text-accent-text" />
+              <span className="text-text">{item}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!compact && (season.technicalFocus.length > 0 || season.careerFocus.length > 0) && (
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="font-bold text-text">Foco técnico</dt>
-            <dd className="text-muted">
-              <ul className="mt-1 list-disc pl-5">
-                {season.technicalFocus.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold text-text">Estágio e carreira</dt>
-            <dd className="text-muted">
-              <ul className="mt-1 list-disc pl-5">
-                {season.careerFocus.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
+          {season.technicalFocus.length > 0 && (
+            <div>
+              <dt className="font-bold text-text">Foco técnico</dt>
+              <dd className="text-muted">
+                <ul className="mt-1 list-disc pl-5">
+                  {season.technicalFocus.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {season.careerFocus.length > 0 && (
+            <div>
+              <dt className="font-bold text-text">Carreira</dt>
+              <dd className="text-muted">
+                <ul className="mt-1 list-disc pl-5">
+                  {season.careerFocus.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
         </dl>
       )}
 

@@ -41,6 +41,18 @@ Como usar esta lista: ao conferir um item, anote a data, a fonte (página oficia
 | O que o GitHub Student Developer Pack inclui | Temporada 0 (Fase 3) | As ofertas mudam com frequência. Conferir na página oficial do GitHub Education antes de listar benefícios. |
 | Cabeçalho do CSV do Anki | Exportação dos Ensaios (Fase 2) | Conferir no manual do Anki o formato de importação (separador, colunas e cabeçalhos `#`). |
 
+## 3b. Sugestões do app (não são dados)
+
+Desde o onboarding para qualquer pessoa (ADR 0012), o app faz algumas sugestões próprias. Elas aparecem marcadas como "sugestão do app" e podem ser mudadas, mas valem uma revisão com dados quando houver:
+
+| Item | Onde fica | O que revisar |
+|---|---|---|
+| Peso de cada fundamento por área (0 a 3) | `shared/domain/catalog.ts` (`AREA_FUNDAMENTALS`) | Comparar com a frequência de skills por área em vagas reais (o radar de vagas da Fase 5 pode alimentar isso). |
+| Bônus para SQL e Python | `REPORT_TOP_FUNDAMENTALS` | Vem da ordem da tabela do relatório (dados de dez/2026). Rever quando houver dado mais novo. |
+| Margem de 4 meses para "Currículo, LinkedIn e portfólio prontos" | `content/marcos.yaml` (`candidaturas`) | Copia a margem que o relatório usa para o plano B. Não há dado para quem procura a primeira vaga. |
+| Horizonte de 12 meses sem meta nem formatura | `shared/domain/plan.ts` | Escolha do app, com o marco "Revisar o plano". |
+| ERP e SAP como área | `AREA_FUNDAMENTALS.erp` | O relatório cita a área como pouco concorrida, sem dado brasileiro de vagas júnior. Os pesos são um palpite. |
+
 ## 4. Sobre você (confirmar com você)
 
 | Item | Situação |
@@ -48,6 +60,10 @@ Como usar esta lista: ao conferir um item, anote a data, a fonte (página oficia
 | Sentido de "MA" na turma "4/MA" | O onboarding guarda "4/MA" como está. Falta você dizer o que "MA" significa (por exemplo, turno ou unidade). |
 | Data de início do estágio | Fica em branco até você preencher no onboarding. Os marcos do estágio dependem dela. |
 | Data de formatura | O onboarding sugere dez/2027, a partir do briefing. Confirme no app. |
+| Modo Trabalho: chamados atendidos, tarefas suas ou os dois | Perguntas em aberto em `docs/ideias/modo-trabalho.md` §9. |
+| Sistema de chamados da empresa | Só para o texto copiado sair no formato certo. O app não se conecta a ele. |
+| Política da empresa para anotar o trabalho num aparelho pessoal | Confirmar com o gestor antes de usar o modo Trabalho com dados reais. |
+| ~~Onde você vai usar o celular~~ | **Resolvido em 14/12/2026:** em casa e no trabalho. Escolhida a opção A do plano §12.1. |
 
 ## 5. Relatório anterior (ausente)
 
@@ -66,4 +82,7 @@ Ao receber o arquivo, colocar em `docs/contexto/` e gerar o conteúdo com a skil
 | Autor provisório dos commits | `Larnape Local <larnape@localhost>`, configurado só neste repositório. **Reescrever o autor antes do primeiro push** (você decide nome e e-mail; o e-mail *noreply* do GitHub protege sua privacidade). |
 | ESLint 9 marcado como descontinuado no npm | Fica no 9 enquanto o `eslint-plugin-jsx-a11y` não aceitar o 10 (ADR 0008). Rever a cada fase. |
 | TypeScript fixado em ~6.0.3 | Rever quando o `typescript-eslint` aceitar o 7. |
+| Tailscale (opção A, escolhida para o acesso pelo celular) | Conferir no site oficial, antes da Fase 2B: plano gratuito para uso pessoal, o recurso que repassa um serviço local com HTTPS só para os seus aparelhos, apps para Windows e para o seu celular, funcionamento pelos dados móveis, e o tamanho da instalação. |
+| Seu celular: Android ou iPhone | Muda como o Larnape é instalado como app (PWA) e como a fila de notas sem conexão se comporta em segundo plano. |
+| Busca de texto completo (FTS5) no `node:sqlite` | Conferir se vem habilitada no SQLite embutido no Node 26. Sem ela, a busca do modo Trabalho usa `LIKE`. |
 | Navegadores do Playwright | Não instalados. Só com sua autorização (Fase 7). |

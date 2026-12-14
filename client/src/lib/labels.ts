@@ -22,6 +22,14 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, { label: string; hint: s
     label: 'Incerto',
     hint: 'Informação incerta ou a confirmar.',
   },
+  profile: {
+    label: 'Do seu perfil',
+    hint: 'Uma data que você informou no onboarding.',
+  },
+  suggestion: {
+    label: 'Sugestão do app',
+    hint: 'Uma sugestão do Larnape, não um dado do relatório. Ajuste à sua realidade.',
+  },
 };
 
 export const MILESTONE_KIND_LABELS: Record<MilestoneKind, { label: string; series: Series }> = {

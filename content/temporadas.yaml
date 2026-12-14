@@ -1,6 +1,15 @@
 # Temporadas do Larnape (esqueleto).
 # Fonte: tabela trimestral do relatório de carreira (dados de dez/2026) e o briefing.
-# As datas não ficam aqui: o app calcula a partir do seu perfil (shared/domain/plan.ts).
+# As datas não ficam aqui: o app calcula a partir do perfil de cada pessoa (shared/domain/plan.ts).
+#
+# Cada linha pode valer para todo mundo (texto simples) ou só para algumas pessoas:
+#   - text: ...
+#     when: { work: [internship] }          # condições: work, study, mainGoal, goalsAny,
+#                                           # interestsAny, deadlineReason, tech
+# Uma lista de condições vale quando qualquer uma bate.
+# `variants` troca o título, o encerramento ou a origem da temporada (a primeira que bater vale).
+# Além destas linhas, o app escreve linhas pessoais a partir das prioridades de cada pessoa.
+#
 # Validado por shared/schemas/content.ts (seasonsFileSchema).
 
 - id: s0
@@ -8,13 +17,16 @@
   title: Pré-produção
   technicalFocus:
     - Montar o laboratório (Git, VS Code, Python e WSL2)
-    - Nivelamento nos fundamentos
     - GitHub organizado, com README de perfil
   careerFocus:
     - Início do Reel (brag document)
-    - GitHub Student Developer Pack
-    - Preparar a conversa de janeiro com o gestor sobre os critérios de efetivação
-  finale: Laboratório pronto, nivelamento feito e conversa de janeiro preparada
+    - text: GitHub Student Developer Pack
+      when: { study: [higher-ed, technical, postgrad], tech: true }
+    - text: Preparar a conversa com o gestor sobre os critérios de efetivação
+      when: { work: [internship] }
+    - text: Preparar uma conversa com a liderança sobre os seus próximos passos
+      when: { work: [job-tech], mainGoal: [grow, specialize] }
+  finale: Laboratório pronto, nivelamento feito e um plano que você entende
   origin: briefing
 
 - id: s1
@@ -24,29 +36,48 @@
     - CS50x, semanas 0 a 5
     - Python e SQL
     - Git
-    - LFS101 (Linux)
+    - text: LFS101 (Linux)
+      when:
+        - { interestsAny: [helpdesk, infrastructure, networking, cloud, security] }
   careerFocus:
-    - Conversa com o gestor sobre os critérios de efetivação
+    - text: Conversa com o gestor sobre os critérios de efetivação
+      when: { work: [internship] }
     - Início do brag document
-    - Ativação do GitHub Student Pack
+    - text: Ativação do GitHub Student Pack
+      when: { study: [higher-ed, technical, postgrad], tech: true }
     - Entrada numa comunidade (He4rt ou Rocketseat)
-    - Rotina diária de inglês escrito
+    - text: Rotina diária de inglês escrito
+      when: { tech: true }
   finale: GitHub organizado e primeiros exercícios publicados
   origin: report
+  variants:
+    - when: { tech: false }
+      finale: Fundamentos do seu tema estudados e anotados
+      origin: app-suggestion
 
 - id: s2
   number: 2
   title: Primeira entrega
   technicalFocus:
-    - Terminar o CS50x até 30/06/2027
+    - Terminar o CS50x
     - Projeto em camadas, fase 1 (API, banco e deploy)
-    - Docker
+    - text: Docker
+      when:
+        - { interestsAny: [infrastructure, cloud, development, data, ai] }
   careerFocus:
-    - Primeiro relatório semestral com impacto documentado
+    - text: Primeiro relatório semestral com impacto documentado
+      when: { work: [internship] }
     - Test-drive de 2 trilhas
-    - Uma credencial gratuita ou barata
+    - text: Uma credencial gratuita ou barata
+      when:
+        - { goalsAny: [credential] }
+        - { mainGoal: [certification] }
   finale: Certificado do CS50 e projeto 1 no ar com README completo
   origin: report
+  variants:
+    - when: { tech: false }
+      finale: Uma primeira entrega real no seu tema
+      origin: app-suggestion
 
 - id: bridge
   number: null
@@ -56,7 +87,9 @@
     - Avançar o projeto 2
     - Manter os Ensaios e a sessão desplugada semanal
   careerFocus:
-    - Manter o Reel atualizado e as conversas de feedback com o gestor
+    - Manter o Reel atualizado
+    - text: Manter as conversas de feedback com o gestor
+      when: { work: [internship, job-tech] }
   finale: Projeto 2 encaminhado antes da Temporada 3
   origin: app-suggestion
 
@@ -68,21 +101,59 @@
     - CI/CD e IaC, ou a camada de dados ou de IA, conforme a escolha
     - OWASP Top 10 no projeto
   careerFocus:
-    - Conversa formal de efetivação
+    - text: Conversa formal de efetivação
+      when: { work: [internship], mainGoal: [get-hired] }
     - Currículo e LinkedIn em português e em inglês
     - Um meetup ou um TDC regional
   finale: Projeto 2 na trilha escolhida e LLM usado com responsabilidade em pelo menos um projeto
   origin: report
+  variants:
+    - when: { tech: false }
+      title: Aprofundamento
+      finale: Um projeto seu, do começo ao fim
+      origin: app-suggestion
 
 - id: s4
   number: 4
-  title: Efetivação
+  title: Reta final
   technicalFocus:
-    - Credencial de nível associado na trilha, se houver orçamento
+    - text: Credencial de nível associado na trilha, se houver orçamento
+      when:
+        - { goalsAny: [credential] }
+        - { mainGoal: [certification, specialize] }
     - Entrevistas simuladas, inclusive em inglês
   careerFocus:
-    - Evento presencial do Hacktoberfest
-    - Candidaturas externas como plano B
-    - Formatura
-  finale: Efetivação ou vaga júnior, com 2 ou 3 projetos e uma contribuição open source
-  origin: report
+    - text: Evento presencial do Hacktoberfest
+      when: { tech: true }
+    - text: Candidaturas externas como plano B
+      when: { work: [internship] }
+    - text: Candidaturas para a primeira vaga
+      when: { mainGoal: [first-job, switch-career] }
+    - text: Formatura
+      when: { deadlineReason: [graduation] }
+  finale: Seu objetivo principal alcançado, com 2 ou 3 projetos para mostrar
+  origin: app-suggestion
+  variants:
+    - when: { work: [internship], mainGoal: [get-hired] }
+      title: Efetivação
+      finale: Efetivação ou vaga júnior, com 2 ou 3 projetos e uma contribuição open source
+      origin: report
+    - when: { mainGoal: [first-job] }
+      title: Primeira vaga
+      finale: Primeira vaga na área, com 2 ou 3 projetos e uma contribuição open source
+      origin: report
+    - when: { mainGoal: [switch-career] }
+      title: Transição
+      finale: Primeira vaga em tecnologia, com 2 ou 3 projetos que contam a sua história
+    - when: { mainGoal: [grow] }
+      title: Próximo nível
+      finale: Uma entrega reconhecida no trabalho e a conversa sobre o próximo passo
+    - when: { mainGoal: [certification] }
+      title: Certificação
+      finale: Certificação feita, com a prática para sustentá-la
+    - when: { mainGoal: [specialize] }
+      title: Especialista
+      finale: Um projeto de referência na sua especialização
+    - when: { mainGoal: [learn] }
+      title: Projeto final
+      finale: Um projeto seu que mostra o que você aprendeu

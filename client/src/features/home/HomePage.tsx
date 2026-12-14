@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { Clapper } from '../../components/brand/Brand.tsx';
 import { Callout, Card, Spinner } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { errorMessage, useAppState, usePlan } from '../../lib/api.ts';
+import { errorMessage, useActivePerson, usePlan } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { formatDateBR, isoWeekday } from '../../../../shared/domain/calendar.ts';
 import {
@@ -18,10 +18,10 @@ import { MilestoneCard, SeasonCard, currentSeason } from '../roteiro/parts.tsx';
 
 export function HomePage() {
   usePageTitle('Início');
-  const state = useAppState();
+  const person = useActivePerson();
   const plan = usePlan();
 
-  if (plan.isPending || !state.data) return <Spinner />;
+  if (plan.isPending || !person) return <Spinner />;
   if (plan.isError) {
     return (
       <Callout tone="danger" role="alert">
@@ -31,12 +31,12 @@ export function HomePage() {
   }
 
   const { today, plan: roteiro, milestones } = plan.data;
-  const { profile, settings } = state.data;
+  const { settings } = person;
   const weekday = isoWeekday(today);
   const focus = settings.rhythm[String(weekday) as WeekdayKey];
   const season = currentSeason(roteiro.seasons, today) ?? roteiro.seasons[0];
   const next = milestones.filter((m) => !m.doneAt && m.date >= today).slice(0, 3);
-  const name = profile?.displayName ? `, ${profile.displayName}` : '';
+  const name = `, ${person.name}`;
 
   return (
     <div className="space-y-10">

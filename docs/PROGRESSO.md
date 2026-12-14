@@ -7,6 +7,7 @@ Atualizado em 14/12/2026.
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
 | 2 · Motor de aprendizagem | Não iniciada |
+| 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
 | 5 · Carreira | Não iniciada |
@@ -14,6 +15,50 @@ Atualizado em 14/12/2026.
 | 7 · Polimento | Não iniciada |
 
 Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
+
+**Mudanças no planejamento (14/12/2026, depois da Fase 1)**
+- O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
+- Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## Depois da Fase 1: onboarding para qualquer pessoa (14/12/2026)
+
+**O erro no passo 7.** A prévia do roteiro falhava com "O servidor local não respondeu". A causa provável: o teste do `iniciar-larnape.cmd` abriu uma aba no navegador e o servidor foi desligado logo depois. Os passos 1 a 6 não falam com o servidor, então o problema só aparecia no 7. Correções:
+- um aviso fixo aparece quando o servidor para de responder (verificação a cada 20 s e ao voltar para a aba), com "Tentar de novo";
+- a prévia tem o próprio botão "Tentar de novo";
+- as respostas ficam num rascunho no aparelho e são retomadas ao reabrir ("Continuando de onde você parou");
+- a falta de conexão vira um erro próprio (`ServerUnreachableError`), sem ser confundida com outros erros.
+
+**Onboarding para toda pessoa nova** (ADRs 0011 e 0012)
+- **Várias pessoas no mesmo Larnape:**
+  - tabela `person`;
+  - tela "Pessoas" para escolher e adicionar;
+  - a escolha fica guardada por aparelho;
+  - a pessoa pode ser removida em Configurações;
+  - o backup leva todas as pessoas.
+- **O formulário começa em branco**, sem os dados do primeiro usuário.
+- **Seis passos que se adaptam:**
+  - quem é você: estudos e trabalho, só com os campos que se aplicam;
+  - para onde você quer ir: objetivo, interesses (inclusive um tema fora de tecnologia) e uma meta opcional;
+  - ponto de partida: experiência, nível por fundamento e inglês;
+  - do seu jeito: como aprende e o que ajuda, com efeito na hora;
+  - tempo;
+  - roteiro.
+- **O plano se adapta:**
+  - prazo conforme a situação;
+  - prioridades por fundamento, com o motivo de cada uma;
+  - semana sugerida a partir das prioridades;
+  - temporadas com linhas pessoais, título da última temporada conforme o objetivo;
+  - marcos só para quem se aplicam: quem não estagia não vê marcos de estágio.
+- **O primeiro usuário** (estagiário de HelpDesk) continua com o calendário e os marcos do relatório.
+
+**Celular.** Todas as páginas foram conferidas em 375 px, inclusive com texto maior, sem rolagem horizontal. No celular, o topo mostra só ícones (o nome da pessoa fica no rótulo acessível).
+
+**Verificação**
+- `npm run check`: 116 testes em 9 arquivos, typecheck, lint e conteúdo (15 regras de marco), tudo passando.
+- No navegador (375 px): o onboarding completo de uma pessoa em transição de carreira, a troca entre duas pessoas, o roteiro de um estagiário igual ao da Fase 1, e o servidor derrubado no meio do onboarding (aviso no passo 1 e rascunho retomado).
+- O banco real em `data/` não foi tocado: os testes usaram uma pasta temporária. A migração 0002 roda na próxima vez que o app abrir.
 
 ---
 
@@ -85,3 +130,7 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 ## Próximo passo: Fase 2 · Motor de aprendizagem
 
 Player com 5 cenas, os 9 tipos de exercício, FSRS (Ensaios) com exportação para o Anki, XP, níveis, ofensiva diária e semanal, protetor, folga, modo prova, domínio com decaimento, o **Diretor** com "Por que este episódio hoje?", Sala de edição, nivelamento e sessão desplugada. Detalhes e aceite em `docs/plano-fase-0.md` §8.
+
+Começa revendo as telas da Fase 1 em 375 px (celular). Todas as telas novas da Fase 2 já nascem conferidas no celular.
+
+Depois: **Fase 2B · Modo Trabalho e celular** (plano §12.3), salvo se você preferir adiantar o conteúdo da Fase 3.

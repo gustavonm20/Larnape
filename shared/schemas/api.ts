@@ -6,12 +6,38 @@ import { datePrecisionSchema, isoDateSchema, type ReportStatus } from './common.
 import type { MilestoneKind } from './content.ts';
 import { profileSchema, type Profile, type Settings } from './profile.ts';
 
-export interface AppState {
-  onboarded: boolean;
-  /** Today's study day, with the configured rollover hour. */
-  today: IsoDate;
-  profile: Profile | null;
+/** Header that tells the API who is studying (docs/adr/0011). */
+export const PERSON_HEADER = 'X-Larnape-Person';
+
+export interface PersonSummary {
+  id: number;
+  name: string;
+}
+
+/** The person using the app now, with everything the screens need. */
+export interface ActivePerson {
+  id: number;
+  name: string;
+  profile: Profile;
   settings: Settings;
+  /** When the onboarding was done: the plan starts that day. */
+  onboardedAt: string;
+}
+
+export interface AppState {
+  /** Today's study day, with the active person's rollover hour. */
+  today: IsoDate;
+  /** Everyone who studies with this Larnape. Empty on the first run. */
+  people: PersonSummary[];
+  /**
+   * Who is studying now: the person named in the request, or the only person
+   * there is. Null when nobody was chosen yet (or the choice no longer exists).
+   */
+  person: ActivePerson | null;
+}
+
+export interface CreatedPerson {
+  id: number;
 }
 
 export interface Milestone {

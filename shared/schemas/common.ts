@@ -39,8 +39,19 @@ export const slugSchema = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, { message: 'Use letras minúsculas, números e hífens.' });
 
-/** How the career report classified a piece of information (dados de dez/2026). */
-export const reportStatusSchema = z.enum(['verified', 'unverified', 'uncertain', 'cited']);
+/**
+ * Where a piece of information comes from. The first four are how the career
+ * report classified it (dados de dez/2026); "profile" is something you told the
+ * app, and "suggestion" is the app's own suggestion, not data.
+ */
+export const reportStatusSchema = z.enum([
+  'verified',
+  'unverified',
+  'uncertain',
+  'cited',
+  'profile',
+  'suggestion',
+]);
 export type ReportStatus = z.infer<typeof reportStatusSchema>;
 
 export const datePrecisionSchema = z.enum(['day', 'month', 'quarter']);

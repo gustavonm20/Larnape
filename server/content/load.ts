@@ -10,11 +10,11 @@ import {
   milestonesFileSchema,
   seasonsFileSchema,
   type MilestoneRule,
-  type SeasonMeta,
+  type SeasonContent,
 } from '../../shared/schemas/content.ts';
 
 export interface Content {
-  seasons: SeasonMeta[];
+  seasons: SeasonContent[];
   milestoneRules: MilestoneRule[];
 }
 

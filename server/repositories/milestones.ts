@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/database.ts';
 import { milestone } from '../db/schema.ts';
 import type { MilestoneDraft } from '../../shared/domain/plan.ts';
@@ -26,13 +26,19 @@ function toMilestone(row: Row): Milestone {
   };
 }
 
-export async function listMilestones(db: Db): Promise<Milestone[]> {
-  const rows = await db.select().from(milestone).orderBy(asc(milestone.date), asc(milestone.id));
+const mine = (personId: number) => eq(milestone.personId, personId);
+
+export async function listMilestones(db: Db, personId: number): Promise<Milestone[]> {
+  const rows = await db
+    .select()
+    .from(milestone)
+    .where(mine(personId))
+    .orderBy(asc(milestone.date), asc(milestone.id));
   return rows.map(toMilestone);
 }
 
 /**
- * Brings generated milestones in line with fresh drafts:
+ * Brings one person's generated milestones in line with fresh drafts:
  * - new drafts are inserted;
  * - milestones whose date you did not edit get the recalculated date and texts;
  * - generated milestones that no longer apply are removed, unless you edited,
@@ -41,12 +47,16 @@ export async function listMilestones(db: Db): Promise<Milestone[]> {
  */
 export async function syncGeneratedMilestones(
   db: Db,
+  personId: number,
   drafts: readonly MilestoneDraft[],
   now: Date,
 ): Promise<void> {
   const stamp = now.toISOString();
-  const existing = new Map((await db.select().from(milestone)).map((row) => [row.id, row]));
+  const existing = new Map(
+    (await db.select().from(milestone).where(mine(personId))).map((row) => [row.id, row]),
+  );
   const draftIds = new Set(drafts.map((d) => d.id));
+  const one = (id: string) => and(mine(personId), eq(milestone.id, id));
 
   for (const draft of drafts) {
     const generated = {
@@ -64,26 +74,28 @@ export async function syncGeneratedMilestones(
     };
     const current = existing.get(draft.id);
     if (!current) {
-      await db.insert(milestone).values({ id: draft.id, ...generated, createdAt: stamp });
+      await db.insert(milestone).values({ personId, id: draft.id, ...generated, createdAt: stamp });
     } else if (!current.edited) {
-      await db.update(milestone).set(generated).where(eq(milestone.id, draft.id));
+      await db.update(milestone).set(generated).where(one(draft.id));
     }
   }
 
   for (const row of existing.values()) {
     const stale = row.ruleId !== null && !draftIds.has(row.id);
     const untouched = !row.edited && row.notes === '' && row.doneAt === null;
-    if (stale && untouched) await db.delete(milestone).where(eq(milestone.id, row.id));
+    if (stale && untouched) await db.delete(milestone).where(one(row.id));
   }
 }
 
 export async function updateMilestone(
   db: Db,
+  personId: number,
   id: string,
   patch: MilestonePatch,
   now: Date,
 ): Promise<Milestone | null> {
-  const current = await db.select().from(milestone).where(eq(milestone.id, id)).get();
+  const where = and(mine(personId), eq(milestone.id, id));
+  const current = await db.select().from(milestone).where(where).get();
   if (!current) return null;
 
   const changesDate = patch.date !== undefined || patch.precision !== undefined;
@@ -97,8 +109,8 @@ export async function updateMilestone(
       ...(changesDate ? { edited: true } : {}),
       updatedAt: now.toISOString(),
     })
-    .where(eq(milestone.id, id));
+    .where(where);
 
-  const updated = await db.select().from(milestone).where(eq(milestone.id, id)).get();
+  const updated = await db.select().from(milestone).where(where).get();
   return updated ? toMilestone(updated) : null;
 }

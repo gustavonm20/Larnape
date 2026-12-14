@@ -1,4 +1,4 @@
-# Marcos da linha do tempo, semeados no onboarding e editáveis depois.
+# Marcos da linha do tempo, gerados no onboarding de cada pessoa e editáveis depois.
 # Cada marco tem fonte e status. Os dados de referência são de dez/2026.
 #
 # reportStatus:
@@ -6,7 +6,12 @@
 #   unverified = o relatório marca como não verificada
 #   uncertain  = incerta ou a confirmar
 #   cited      = citada no relatório com fonte, sem status explícito
+#   profile    = vem do que a pessoa informou no onboarding
+#   suggestion = sugestão do app, não do relatório
 # Nenhum link foi verificado pelo app ainda (ver docs/PENDENCIAS-DE-VERIFICACAO.md).
+#
+# `when` diz para quem o marco vale (mesmas condições de content/temporadas.yaml).
+# Marcos com data fixa que já passaram não entram num plano novo.
 #
 # Validado por shared/schemas/content.ts (milestonesFileSchema).
 
@@ -14,10 +19,21 @@
   title: Conversa com o gestor sobre os critérios de efetivação
   description: Perguntar quais critérios a empresa usa para efetivar estagiários e combinar conversas de feedback periódicas.
   kind: conversion
-  source: Relatório de carreira 2027 (recomendação para janeiro)
+  source: Relatório de carreira 2027 (recomendação para o primeiro mês)
   reportStatus: cited
   isEstimate: false
-  rule: { type: fixed, date: '2027-01-31', precision: month }
+  when: { work: [internship] }
+  rule: { type: relative, anchor: season-1-start, months: 1, days: -1, precision: month }
+
+- id: conversa-crescimento
+  title: Conversa com a liderança sobre o seu próximo passo
+  description: Contar o que você quer aprender, perguntar o que é esperado para crescer e combinar conversas de feedback.
+  kind: career
+  source: Sugestão do Larnape
+  reportStatus: suggestion
+  isEstimate: false
+  when: { work: [job-tech], mainGoal: [grow, specialize] }
+  rule: { type: relative, anchor: season-1-start, months: 1, days: -1, precision: month }
 
 - id: relatorio-semestral
   title: Relatório semestral de atividades
@@ -27,6 +43,7 @@
   reportStatus: cited
   isEstimate: false
   caveat: A data exata depende da empresa e da instituição de ensino. Ajuste se for diferente.
+  when: { work: [internship] }
   rule:
     { type: relative, anchor: internship-start, months: 6, precision: month, repeatEveryMonths: 6 }
 
@@ -37,6 +54,7 @@
   source: Lei 11.788/2008 (Lei do Estágio), citada no relatório
   reportStatus: cited
   isEstimate: false
+  when: { work: [internship] }
   rule: { type: relative, anchor: internship-start, months: 12, precision: day }
 
 - id: cs50-prazo
@@ -46,16 +64,20 @@
   source: CS50x FAQ, citado no relatório
   reportStatus: verified
   isEstimate: false
+  when: { tech: true }
   rule: { type: fixed, date: '2027-06-30', precision: day }
 
 - id: decisao-trilha
   title: Decisão de trilha (especialização)
   description: Escolher a especialização com a matriz de decisão, depois dos pilotos.
   kind: career
-  source: Relatório de carreira 2027 ("meados de 2027")
+  source: Relatório de carreira 2027 ("meados de 2027", fim da Temporada 2)
   reportStatus: cited
   isEstimate: false
-  rule: { type: fixed, date: '2027-06-30', precision: month }
+  when:
+    - { tech: true, goalsAny: [track-choice] }
+    - { tech: true, mainGoal: [get-hired, first-job, switch-career, specialize] }
+  rule: { type: relative, anchor: season-2-end, precision: month }
 
 - id: security-plus-pt
   title: Último dia da Security+ SY0-701 em português
@@ -64,6 +86,9 @@
   source: Training Camp, citado no relatório
   reportStatus: cited
   isEstimate: false
+  when:
+    - { interestsAny: [security] }
+    - { goalsAny: [credential], interestsAny: [helpdesk, infrastructure, networking] }
   rule: { type: fixed, date: '2027-08-13', precision: day }
 
 - id: conversa-efetivacao
@@ -73,6 +98,7 @@
   source: Relatório de carreira 2027 (3º trimestre, para quem se forma em dez/2027)
   reportStatus: cited
   isEstimate: false
+  when: { work: [internship], mainGoal: [get-hired] }
   rule: { type: relative, anchor: season-3-end, precision: quarter }
 
 - id: hacktoberfest
@@ -83,6 +109,7 @@
   reportStatus: uncertain
   isEstimate: false
   caveat: O calendário de 2027 não foi confirmado. Confira no site oficial.
+  when: { tech: true }
   rule: { type: fixed, date: '2027-10-01', precision: month }
 
 - id: plano-b
@@ -93,14 +120,28 @@
   reportStatus: cited
   isEstimate: true
   caveat: Os 4 meses de margem são uma estimativa do próprio relatório, não um dado de pesquisa.
+  when: { work: [internship] }
+  rule: { type: relative, anchor: deadline, months: -4, precision: month }
+
+- id: candidaturas
+  title: Currículo, LinkedIn e portfólio prontos
+  description: Tudo pronto para começar as candidaturas com calma antes do seu prazo.
+  kind: career
+  source: Sugestão do Larnape, a partir da margem que o relatório usa para o plano B
+  reportStatus: suggestion
+  isEstimate: true
+  caveat: A margem de 4 meses é uma sugestão. Ajuste ao seu mercado e à sua região.
+  when:
+    - { mainGoal: [first-job, switch-career] }
+    - { work: [looking] }
   rule: { type: relative, anchor: deadline, months: -4, precision: month }
 
 - id: formatura
   title: Formatura prevista
-  description: Depois de formado não é possível continuar como estagiário.
+  description: O fim do curso. Quem estagia não pode continuar como estagiário depois de formado.
   kind: graduation
   source: Seu perfil (onboarding)
-  reportStatus: cited
+  reportStatus: profile
   isEstimate: false
   rule: { type: relative, anchor: graduation, precision: month }
 
@@ -111,4 +152,25 @@
   source: Lei 11.788/2008 (Lei do Estágio), citada no relatório
   reportStatus: cited
   isEstimate: false
+  when: { work: [internship] }
   rule: { type: relative, anchor: internship-limit, precision: day }
+
+- id: meta
+  title: Prazo da sua meta
+  description: A data que você escolheu para chegar ao seu objetivo principal.
+  kind: career
+  source: Seu perfil (onboarding)
+  reportStatus: profile
+  isEstimate: false
+  when: { deadlineReason: [target] }
+  rule: { type: relative, anchor: deadline, precision: day }
+
+- id: revisao-do-plano
+  title: Revisar o plano
+  description: Sem uma data de meta, o Larnape planeja 12 meses. Perto do fim, revise o objetivo e o prazo.
+  kind: career
+  source: Sugestão do Larnape
+  reportStatus: suggestion
+  isEstimate: true
+  when: { deadlineReason: [default] }
+  rule: { type: relative, anchor: deadline, precision: month }

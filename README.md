@@ -6,7 +6,7 @@
 
 Larnape is a local study app shaped like a TV series. It turns a 2027 career plan (an IT intern working towards a full-time role) into seasons, episodes and milestones, and it runs entirely on your own computer. The interface and content are in Brazilian Portuguese; the code is in English.
 
-> **Status:** Phase 1 (foundation) is done: onboarding, the generated plan ("Seu roteiro"), settings, backup and a style guide. The learning engine arrives in Phase 2. See [docs/PROGRESSO.md](docs/PROGRESSO.md).
+> **Status:** Phase 1 (foundation) is done: onboarding, the generated plan ("Seu roteiro"), settings, backup and a style guide. The onboarding works for anyone: several people can share one Larnape, and the plan adapts to each person's situation, goal, interests, level and needs (even for a theme outside tech). The learning engine arrives in Phase 2. See [docs/PROGRESSO.md](docs/PROGRESSO.md).
 
 ## Privacy and safety
 

@@ -81,6 +81,9 @@ export function importBackup(sqlite: DatabaseSync, backup: BackupFile): ImportSu
 
   let total = 0;
   sqlite.exec('BEGIN');
+  // Tables are restored in any order (milestones may come before people), so
+  // foreign keys are only checked when the transaction commits.
+  sqlite.exec('PRAGMA defer_foreign_keys = ON');
   try {
     for (const table of known) sqlite.exec(`DELETE FROM ${quote(table)}`);
     for (const [table, rows] of Object.entries(backup.tables)) {

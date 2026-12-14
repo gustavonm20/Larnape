@@ -1,30 +1,35 @@
 /**
- * Configurações: appearance (saved right away), profile and study routine
- * (each with its own "Salvar") and the JSON backup.
+ * Configurações of the active person: appearance (saved right away), profile
+ * and study routine (each with its own "Salvar"), the JSON backup of the whole
+ * Larnape, and removing the person.
  */
 import { useRef, useState, type ReactNode } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import { Button, IconButton } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { ChoiceCards } from '../../components/ui/Choices.tsx';
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextField } from '../../components/ui/Field.tsx';
 import {
+  api,
   downloadBackup,
   errorMessage,
-  useAppState,
+  useActivePerson,
   useImportBackup,
   useSaveProfile,
   useSaveSettings,
 } from '../../lib/api.ts';
+import { switchPerson } from '../../lib/person.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { ErrorSummary } from '../profile/ErrorSummary.tsx';
 import {
-  AboutFields,
-  EnglishFields,
-  GoalsFields,
-  InternshipFields,
+  DirectionFields,
+  IdentityFields,
+  StartingPointFields,
   StudySettingsFields,
   StudyTimeFields,
+  WayFields,
 } from '../profile/ProfileFields.tsx';
 import { validateProfile, validateSettings, type FieldErrors } from '../profile/validation.ts';
 import { formatDateBR } from '../../../../shared/domain/calendar.ts';
@@ -35,7 +40,14 @@ import {
   WEEKDAY_LABELS,
   type WeekdayKey,
 } from '../../../../shared/domain/catalog.ts';
-import type { Profile, Settings } from '../../../../shared/schemas/profile.ts';
+import { suggestRhythm } from '../../../../shared/domain/personalize.ts';
+import {
+  TEXT_SIZES,
+  TEXT_SIZE_LABELS,
+  type Profile,
+  type Settings,
+} from '../../../../shared/schemas/profile.ts';
+import type { ActivePerson } from '../../../../shared/schemas/api.ts';
 
 function Section({
   id,
@@ -94,6 +106,13 @@ function AppearanceSection({ settings }: { settings: Settings }) {
           { value: 'reduced', label: 'Reduzir sempre', description: 'Só transições curtas' },
         ]}
       />
+      <ChoiceCards
+        legend="Tamanho do texto"
+        columns={3}
+        value={settings.textSize}
+        onChange={(textSize) => set({ textSize })}
+        options={TEXT_SIZES.map((size) => ({ value: size, label: TEXT_SIZE_LABELS[size] }))}
+      />
       <Switch
         label="Sons"
         description="Tons curtos e originais para acerto, erro, fim de cena e ofensiva."
@@ -132,7 +151,7 @@ function ProfileSection({ saved }: { saved: Profile }) {
     <Section
       id="perfil"
       title="Perfil"
-      description="Os mesmos dados do onboarding. Mudar a formatura ou o início do estágio muda o seu roteiro."
+      description="As mesmas perguntas do onboarding. Mudar a situação, o objetivo, os interesses ou as datas muda o seu roteiro."
     >
       <form
         noValidate
@@ -149,36 +168,22 @@ function ProfileSection({ saved }: { saved: Profile }) {
         }}
       >
         <ErrorSummary ref={summaryRef} errors={errors} />
-        <fieldset className="space-y-4">
-          <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-            Sobre você
-          </legend>
-          <AboutFields {...props} />
-        </fieldset>
-        <fieldset className="space-y-4">
-          <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-            Estágio
-          </legend>
-          <InternshipFields {...props} />
-        </fieldset>
-        <fieldset className="space-y-4">
-          <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-            Tempo de estudo
-          </legend>
-          <StudyTimeFields {...props} />
-        </fieldset>
-        <fieldset className="space-y-4">
-          <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-            Inglês
-          </legend>
-          <EnglishFields {...props} />
-        </fieldset>
-        <fieldset className="space-y-4">
-          <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-            Objetivos
-          </legend>
-          <GoalsFields {...props} />
-        </fieldset>
+        {(
+          [
+            ['Quem é você', IdentityFields],
+            ['Para onde você quer ir', DirectionFields],
+            ['Ponto de partida', StartingPointFields],
+            ['Do seu jeito', WayFields],
+            ['Tempo de estudo', StudyTimeFields],
+          ] as const
+        ).map(([legend, Part]) => (
+          <fieldset key={legend} className="space-y-4">
+            <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
+              {legend}
+            </legend>
+            <Part {...props} />
+          </fieldset>
+        ))}
         <Switch
           label="Recalcular os marcos com os novos dados"
           description="Marcos cuja data você editou à mão continuam como estão."
@@ -274,7 +279,7 @@ function studyKeyOf(settings: Settings): string {
   return JSON.stringify({ ...settings, theme: null, motion: null, sound: null });
 }
 
-function StudySection({ current }: { current: Settings }) {
+function StudySection({ current, profile }: { current: Settings; profile: Profile }) {
   const save = useSaveSettings();
   const [draft, setDraft] = useState(current);
   // Follows the saved values when they change (after saving or importing a
@@ -352,6 +357,13 @@ function StudySection({ current }: { current: Settings }) {
               );
             })}
           </div>
+          <Button
+            size="sm"
+            icon="sparkle"
+            onClick={() => onChange({ rhythm: suggestRhythm(profile, draft) })}
+          >
+            Sugerir a partir do meu perfil
+          </Button>
         </fieldset>
 
         <ExamPeriodsEditor
@@ -422,7 +434,7 @@ function BackupSection() {
     <Section
       id="backup"
       title="Backup"
-      description="Tudo fica só no seu PC, na pasta data/. O backup é um arquivo JSON com todas as tabelas."
+      description="Tudo fica só neste computador, na pasta data/. O backup é um arquivo JSON com todas as pessoas deste Larnape."
     >
       <div className="flex flex-wrap gap-3">
         <Button
@@ -482,8 +494,8 @@ function BackupSection() {
               {pending.exportedAt
                 ? `, exportado em ${formatDateBR(pending.exportedAt.slice(0, 10))},`
                 : ''}{' '}
-              vai substituir todos os dados do app: perfil, configurações e marcos. Se algo der
-              errado, nada é alterado.
+              vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e
+              marcos. Se algo der errado, nada é alterado.
             </>
           }
         >
@@ -508,11 +520,65 @@ function BackupSection() {
   );
 }
 
+function RemovePersonSection({ person }: { person: ActivePerson }) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => api.deletePerson(person.id),
+    onSuccess: async () => {
+      await switchPerson(client, null);
+      await navigate('/pessoas', { replace: true });
+    },
+  });
+
+  return (
+    <Section
+      id="remover"
+      title="Remover pessoa"
+      description={`Apaga ${person.name} deste Larnape: perfil, roteiro, marcos e configurações. As outras pessoas continuam como estão.`}
+    >
+      <div>
+        <Button variant="danger" icon="trash" onClick={() => setConfirming(true)}>
+          Remover {person.name}…
+        </Button>
+      </div>
+      {confirming && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && setConfirming(false)}
+          title={`Remover ${person.name}?`}
+          description="Não dá para desfazer, a não ser importando um backup feito antes. Se quiser guardar uma cópia, exporte o backup primeiro."
+        >
+          {remove.isError && (
+            <Callout tone="danger" role="alert">
+              {errorMessage(remove.error)}
+            </Callout>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              icon="trash"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              Remover de vez
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </Section>
+  );
+}
+
 export function SettingsPage() {
   usePageTitle('Configurações');
-  const { data } = useAppState();
-  if (!data) return <Spinner />;
-  const { profile, settings } = data;
+  const person = useActivePerson();
+  if (!person) return <Spinner />;
+  const { profile, settings } = person;
 
   return (
     <div className="space-y-8">
@@ -522,9 +588,10 @@ export function SettingsPage() {
         <p className="text-muted">Tudo o que você respondeu no onboarding pode ser mudado aqui.</p>
       </header>
       <AppearanceSection settings={settings} />
-      <StudySection current={settings} />
-      {profile && <ProfileSection saved={profile} />}
+      <StudySection current={settings} profile={profile} />
+      <ProfileSection saved={profile} />
       <BackupSection />
+      <RemovePersonSection person={person} />
     </div>
   );
 }

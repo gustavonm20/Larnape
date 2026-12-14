@@ -1,14 +1,20 @@
 /**
- * Top of every screen: loads the app state, keeps the theme in sync with the
- * saved settings and sends you to the onboarding until it is done.
+ * Top of every screen: loads the app state, keeps the appearance in sync with
+ * the active person's settings, and decides where to go:
+ * - nobody yet → the onboarding;
+ * - several people and none chosen on this device → "Pessoas";
+ * - otherwise → the page you asked for.
+ * It also warns when the local server stops answering, before any work is lost.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { ShortcutsProvider } from './shortcuts.tsx';
 import { Clapper, Wordmark } from '../components/brand/Brand.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Callout, Spinner } from '../components/ui/Card.tsx';
-import { errorMessage, useAppState } from '../lib/api.ts';
+import { errorMessage, useAppState, useServerHealth } from '../lib/api.ts';
+import { getActivePerson, setActivePerson } from '../lib/person.ts';
 import { applyAppearance } from '../lib/preferences.ts';
 import type { Settings } from '../../../shared/schemas/profile.ts';
 
@@ -16,23 +22,77 @@ function useAppearanceSync(settings: Settings | undefined) {
   const theme = settings?.theme;
   const motion = settings?.motion;
   const sound = settings?.sound;
+  const textSize = settings?.textSize;
 
   useEffect(() => {
-    if (!theme || !motion || sound === undefined) return;
-    applyAppearance({ theme, motion, sound });
+    if (!theme || !motion || sound === undefined || !textSize) return;
+    applyAppearance({ theme, motion, sound, textSize });
     if (theme !== 'system') return;
-    // "Seguir o sistema": react when Windows switches between light and dark.
+    // "Seguir o sistema": react when the system switches between light and dark.
     const media = window.matchMedia?.('(prefers-color-scheme: light)');
-    const onChange = () => applyAppearance({ theme, motion, sound });
+    const onChange = () => applyAppearance({ theme, motion, sound, textSize });
     media?.addEventListener('change', onChange);
     return () => media?.removeEventListener('change', onChange);
-  }, [theme, motion, sound]);
+  }, [theme, motion, sound, textSize]);
+}
+
+/** Remembers on this device the person the server picked (when there is only one). */
+function useRememberPerson(id: number | undefined) {
+  useEffect(() => {
+    if (id !== undefined && getActivePerson() !== id) setActivePerson(id);
+  }, [id]);
+}
+
+/** A warning that stays on top while the server is down, with a way to try again. */
+function ServerStatusBanner() {
+  const health = useServerHealth();
+  const client = useQueryClient();
+  const wasDown = useRef(false);
+  const down = health.isError;
+
+  // When the server comes back, reload whatever failed while it was away.
+  useEffect(() => {
+    if (down) {
+      wasDown.current = true;
+      return;
+    }
+    if (wasDown.current && health.isSuccess) {
+      wasDown.current = false;
+      void client.refetchQueries({ predicate: (query) => query.state.status === 'error' });
+    }
+  }, [down, health.isSuccess, health.dataUpdatedAt, client]);
+
+  if (!down) return null;
+  return (
+    <div className="sticky top-0 z-50 border-b border-danger bg-raised px-4 py-3 shadow-card">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <div role="alert" className="min-w-0 flex-1 text-sm">
+          <p className="font-bold text-text">O servidor local parou de responder.</p>
+          <p className="text-muted">
+            O que você já preencheu continua aqui. Abra o{' '}
+            <code className="font-mono">iniciar-larnape.cmd</code> (ou confira se a janela dele
+            continua aberta) e tente de novo.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="primary"
+          icon="refresh"
+          disabled={health.isFetching}
+          onClick={() => void health.refetch()}
+        >
+          {health.isFetching ? 'Tentando…' : 'Tentar de novo'}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function Root() {
   const state = useAppState();
   const { pathname } = useLocation();
-  useAppearanceSync(state.data?.settings);
+  useAppearanceSync(state.data?.person?.settings);
+  useRememberPerson(state.data?.person?.id);
 
   if (state.isPending) {
     return (
@@ -65,12 +125,17 @@ export function Root() {
     );
   }
 
-  if (!state.data.onboarded && pathname !== '/onboarding') {
+  const { people, person } = state.data;
+  if (people.length === 0 && pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />;
+  }
+  if (people.length > 0 && !person && pathname !== '/pessoas' && pathname !== '/onboarding') {
+    return <Navigate to="/pessoas" replace />;
   }
 
   return (
     <ShortcutsProvider>
+      <ServerStatusBanner />
       <Outlet />
     </ShortcutsProvider>
   );

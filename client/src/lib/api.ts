@@ -1,14 +1,17 @@
 /** Typed calls to the local API (server/api.ts) plus TanStack Query hooks. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  ApiError,
-  AppState,
-  BackupFile,
-  Milestone,
-  MilestonePatch,
-  PlanPreview,
-  PlanResponse,
-  ProfileUpdate,
+import { getActivePerson } from './person.ts';
+import {
+  PERSON_HEADER,
+  type ApiError,
+  type AppState,
+  type BackupFile,
+  type CreatedPerson,
+  type Milestone,
+  type MilestonePatch,
+  type PlanPreview,
+  type PlanResponse,
+  type ProfileUpdate,
 } from '../../../shared/schemas/api.ts';
 import type { OnboardingInput, Profile, Settings } from '../../../shared/schemas/profile.ts';
 
@@ -22,12 +25,29 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** The local server did not answer at all (closed window, stopped process, no network). */
+export class ServerUnreachableError extends Error {
+  constructor() {
+    super('O servidor local não respondeu. Confira se o Larnape está rodando.');
+  }
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const person = getActivePerson();
+  if (person !== null) headers[PERSON_HEADER] = String(person);
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ServerUnreachableError();
+  }
   const text = await response.text();
   let data: unknown = null;
   try {
@@ -40,8 +60,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
+  health: () => request<{ ok: true }>('GET', '/api/health'),
   state: () => request<AppState>('GET', '/api/state'),
-  onboarding: (input: OnboardingInput) => request<{ ok: true }>('POST', '/api/onboarding', input),
+  createPerson: (input: OnboardingInput) => request<CreatedPerson>('POST', '/api/people', input),
+  deletePerson: (id: number) => request<{ ok: true }>('DELETE', `/api/people/${id}`),
   previewPlan: (profile: Profile) => request<PlanPreview>('POST', '/api/plan/preview', { profile }),
   plan: () => request<PlanResponse>('GET', '/api/plan'),
   updateProfile: (update: ProfileUpdate) => request<{ ok: true }>('PUT', '/api/profile', update),
@@ -57,14 +79,36 @@ export const api = {
 export const queryKeys = {
   state: ['state'] as const,
   plan: ['plan'] as const,
+  health: ['health'] as const,
 };
 
 export function useAppState() {
   return useQuery({ queryKey: queryKeys.state, queryFn: api.state });
 }
 
+/** The active person. Only call it below Root, which guarantees there is one. */
+export function useActivePerson() {
+  const { data } = useAppState();
+  return data?.person ?? null;
+}
+
 export function usePlan() {
   return useQuery({ queryKey: queryKeys.plan, queryFn: api.plan });
+}
+
+/**
+ * Asks the server every 20 s (and when you come back to the tab) whether it is
+ * still running, so a closed server window shows up before you lose any work.
+ */
+export function useServerHealth() {
+  return useQuery({
+    queryKey: queryKeys.health,
+    queryFn: api.health,
+    retry: false,
+    staleTime: 0,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+  });
 }
 
 /** Saves settings optimistically so toggles (theme, sound) feel instant. */
@@ -75,7 +119,12 @@ export function useSaveSettings() {
     onMutate: async (settings) => {
       await client.cancelQueries({ queryKey: queryKeys.state });
       const previous = client.getQueryData<AppState>(queryKeys.state);
-      if (previous) client.setQueryData<AppState>(queryKeys.state, { ...previous, settings });
+      if (previous?.person) {
+        client.setQueryData<AppState>(queryKeys.state, {
+          ...previous,
+          person: { ...previous.person, settings },
+        });
+      }
       return { previous };
     },
     onError: (_error, _settings, context) => {
@@ -141,9 +190,6 @@ export function errorMessage(error: unknown): string {
   if (error instanceof ApiRequestError) {
     const issues = error.body?.issues?.map((i) => i.message).join(' ');
     return issues ? `${error.message} ${issues}` : error.message;
-  }
-  if (error instanceof TypeError) {
-    return 'O servidor local não respondeu. Confira se o Larnape está rodando.';
   }
   return error instanceof Error ? error.message : 'Algo deu errado.';
 }

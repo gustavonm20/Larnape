@@ -9,20 +9,30 @@ import { useOpenShortcuts } from './shortcuts.tsx';
 import { Wordmark } from '../components/brand/Brand.tsx';
 import { IconButton } from '../components/ui/Button.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
-import { useAppState, useSaveSettings } from '../lib/api.ts';
+import { useActivePerson, useSaveSettings } from '../lib/api.ts';
 import { cn } from '../lib/cn.ts';
 import { resolvedTheme } from '../lib/preferences.ts';
 
 function HeaderActions() {
-  const { data } = useAppState();
+  const person = useActivePerson();
   const save = useSaveSettings();
   const openShortcuts = useOpenShortcuts();
-  if (!data) return null;
-  const { settings } = data;
+  if (!person) return null;
+  const { settings } = person;
   const isDark = resolvedTheme(settings.theme) === 'dark';
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1">
+      {/* On a phone only the icon shows; the name stays in the accessible label. */}
+      <Link
+        to="/pessoas"
+        aria-label={`${person.name}: trocar de pessoa`}
+        title="Trocar de pessoa"
+        className="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center gap-2 rounded-md px-2 text-sm font-bold text-text no-underline hover:bg-raised sm:mr-1"
+      >
+        <Icon name="users" />
+        <span className="hidden truncate sm:inline">{person.name}</span>
+      </Link>
       <IconButton
         icon={isDark ? 'sun' : 'moon'}
         label={isDark ? 'Usar o tema claro' : 'Usar o tema escuro'}
@@ -34,7 +44,10 @@ function HeaderActions() {
         aria-pressed={!settings.sound}
         onClick={() => save.mutate({ ...settings, sound: !settings.sound })}
       />
-      <IconButton icon="keyboard" label="Atalhos do teclado (?)" onClick={openShortcuts} />
+      {/* Keyboard shortcuts do not help on a touch screen; "?" still opens them. */}
+      <span className="hidden sm:contents">
+        <IconButton icon="keyboard" label="Atalhos do teclado (?)" onClick={openShortcuts} />
+      </span>
     </div>
   );
 }
@@ -117,8 +130,9 @@ export function AppShell() {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur lg:px-8">
-          <div className="flex items-center gap-2 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-bg/90 px-3 py-2 backdrop-blur sm:px-4 lg:px-8">
+          {/* On narrow screens with large text, the wordmark is cut before the page overflows. */}
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden lg:hidden">
             <IconButton
               icon={menuOpen ? 'close' : 'menu'}
               label={menuOpen ? 'Fechar o menu' : 'Abrir o menu'}

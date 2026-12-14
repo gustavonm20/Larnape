@@ -1,4 +1,4 @@
-/** Builds "Seu roteiro" (seasons + milestones) from the stored profile. */
+/** Builds "Seu roteiro" (seasons + milestones) from a person's profile. */
 import type { Content } from '../content/load.ts';
 import type { Db } from '../db/database.ts';
 import { syncGeneratedMilestones } from '../repositories/milestones.ts';
@@ -18,11 +18,7 @@ export function planStartOf(onboardedAt: string | null, fallback: IsoDate): IsoD
 }
 
 export function planInput(profile: Profile, planStart: IsoDate): PlanInput {
-  return {
-    today: planStart,
-    graduationMonth: profile.graduationMonth,
-    internshipStart: profile.internshipStart,
-  };
+  return { today: planStart, profile };
 }
 
 export function buildPlan(content: Content, profile: Profile, planStart: IsoDate): Plan {
@@ -42,12 +38,12 @@ export function previewPlan(
 
 export async function recalculateMilestones(
   db: Db,
+  personId: number,
   content: Content,
   profile: Profile,
   planStart: IsoDate,
   now: Date,
 ): Promise<void> {
-  const input = planInput(profile, planStart);
-  const plan = planSeasons(content.seasons, input);
-  await syncGeneratedMilestones(db, generateMilestones(content.milestoneRules, input, plan), now);
+  const { milestones } = previewPlan(content, profile, planStart);
+  await syncGeneratedMilestones(db, personId, milestones, now);
 }

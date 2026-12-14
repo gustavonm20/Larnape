@@ -1,21 +1,40 @@
-/** The local JSON API, mounted at /api. */
+/**
+ * The local JSON API, mounted at /api.
+ *
+ * Several people can use the same Larnape (docs/adr/0011). Requests about one
+ * person's data say who it is in the X-Larnape-Person header; when there is only
+ * one person, the header may be left out.
+ */
 import { Hono, type Context } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
 import type { Content } from './content/load.ts';
 import type { Database } from './db/database.ts';
 import { listMilestones, updateMilestone } from './repositories/milestones.ts';
-import { getProfile, getSettings, saveProfile, saveSettings } from './repositories/profile.ts';
+import {
+  createPerson,
+  deletePerson,
+  getPerson,
+  getSettings,
+  inTransaction,
+  listPeople,
+  saveSettings,
+  updateProfile,
+  type StoredPerson,
+} from './repositories/people.ts';
 import { BackupError, exportBackup, importBackup } from './services/backup.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
 import { localDay } from '../shared/domain/calendar.ts';
 import {
+  PERSON_HEADER,
   backupFileSchema,
   milestonePatchSchema,
   planPreviewInputSchema,
   profileUpdateSchema,
   type ApiError,
   type AppState,
+  type CreatedPerson,
   type PlanPreview,
   type PlanResponse,
 } from '../shared/schemas/api.ts';
@@ -27,6 +46,8 @@ export interface ApiDeps {
   /** Injected so tests can control "now". */
   clock: () => Date;
 }
+
+type Env = { Variables: { person: StoredPerson } };
 
 /** Validates the JSON body and answers 400 with readable messages when it is wrong. */
 function jsonBody<T extends ZodType>(schema: T) {
@@ -42,42 +63,88 @@ function jsonBody<T extends ZodType>(schema: T) {
   });
 }
 
-function fail(c: Context, status: 404 | 409 | 422, error: string, message: string) {
+function fail(c: Context, status: 400 | 404 | 409 | 422, error: string, message: string) {
   return c.json<ApiError>({ error, message }, status);
 }
 
 export function createApi({ database, content, clock }: ApiDeps) {
   const { db, sqlite } = database;
-  const api = new Hono();
+  const api = new Hono<Env>();
 
-  const today = async () => localDay(clock(), (await getSettings(db)).dayRolloverHour);
+  /** The person named in the header, or the only person there is. */
+  async function personFrom(c: Context): Promise<StoredPerson | null | 'unknown'> {
+    const header = c.req.header(PERSON_HEADER);
+    if (header) {
+      const id = Number(header);
+      if (!Number.isInteger(id) || id < 1) return 'unknown';
+      return (await getPerson(db, id)) ?? 'unknown';
+    }
+    const people = await listPeople(db);
+    return people.length === 1 ? getPerson(db, people[0]!.id) : null;
+  }
+
+  const requirePerson = createMiddleware<Env>(async (c, next) => {
+    const found = await personFrom(c);
+    if (found === 'unknown') {
+      return fail(c, 404, 'person-not-found', 'Essa pessoa não existe mais neste Larnape.');
+    }
+    if (!found) return fail(c, 400, 'no-person', 'Escolha quem vai estudar.');
+    c.set('person', found);
+    await next();
+  });
+
+  const todayFor = async (personId: number | null) =>
+    localDay(clock(), personId ? (await getSettings(db, personId)).dayRolloverHour : 0);
 
   api.get('/health', (c) => c.json({ ok: true, app: 'larnape' }));
 
   api.get('/state', async (c) => {
-    const stored = await getProfile(db);
+    const found = await personFrom(c);
+    const active = found && found !== 'unknown' ? found : null;
+    const settings = active ? await getSettings(db, active.id) : null;
     const state: AppState = {
-      onboarded: !!stored?.onboardedAt,
-      today: await today(),
-      profile: stored?.profile ?? null,
-      settings: await getSettings(db),
+      today: await todayFor(active?.id ?? null),
+      people: await listPeople(db),
+      person:
+        active && settings
+          ? {
+              id: active.id,
+              name: active.name,
+              profile: active.profile,
+              settings,
+              onboardedAt: active.onboardedAt,
+            }
+          : null,
     };
     return c.json(state);
   });
 
-  api.post('/onboarding', jsonBody(onboardingInputSchema), async (c) => {
+  // The onboarding of a new person: profile, settings and the first milestones, all or nothing.
+  api.post('/people', jsonBody(onboardingInputSchema), async (c) => {
     const { profile, settings } = c.req.valid('json');
     const now = clock();
-    await saveSettings(db, settings, now);
-    await saveProfile(db, profile, now, { markOnboarded: true });
-    const planStart = localDay(now, settings.dayRolloverHour);
-    await recalculateMilestones(db, content, profile, planStart, now);
-    return c.json({ ok: true }, 201);
+    const id = await inTransaction(database, async () => {
+      const created = await createPerson(db, profile, now);
+      await saveSettings(db, created, settings, now);
+      const planStart = localDay(now, settings.dayRolloverHour);
+      await recalculateMilestones(db, created, content, profile, planStart, now);
+      return created;
+    });
+    return c.json<CreatedPerson>({ id }, 201);
+  });
+
+  api.delete('/people/:id', async (c) => {
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || !(await deletePerson(db, id))) {
+      return fail(c, 404, 'person-not-found', 'Essa pessoa não existe mais neste Larnape.');
+    }
+    return c.json({ ok: true });
   });
 
   // Onboarding preview: computes "Seu roteiro" for a profile that is not saved yet.
   api.post('/plan/preview', jsonBody(planPreviewInputSchema), async (c) => {
-    const now = await today();
+    const found = await personFrom(c);
+    const now = await todayFor(found && found !== 'unknown' ? found.id : null);
     const body: PlanPreview = {
       today: now,
       ...previewPlan(content, c.req.valid('json').profile, now),
@@ -85,59 +152,63 @@ export function createApi({ database, content, clock }: ApiDeps) {
     return c.json(body);
   });
 
-  api.get('/plan', async (c) => {
-    const stored = await getProfile(db);
-    if (!stored?.onboardedAt) return fail(c, 409, 'not-onboarded', 'Faça o onboarding primeiro.');
-    const now = await today();
-    const planStart = planStartOf(stored.onboardedAt, now);
+  api.get('/plan', requirePerson, async (c) => {
+    const person = c.get('person');
+    const now = await todayFor(person.id);
+    const planStart = planStartOf(person.onboardedAt, now);
     const body: PlanResponse = {
       today: now,
       planStart,
-      plan: buildPlan(content, stored.profile, planStart),
-      milestones: await listMilestones(db),
+      plan: buildPlan(content, person.profile, planStart),
+      milestones: await listMilestones(db, person.id),
     };
     return c.json(body);
   });
 
-  api.put('/profile', jsonBody(profileUpdateSchema), async (c) => {
-    const stored = await getProfile(db);
-    if (!stored?.onboardedAt) return fail(c, 409, 'not-onboarded', 'Faça o onboarding primeiro.');
+  api.put('/profile', requirePerson, jsonBody(profileUpdateSchema), async (c) => {
+    const person = c.get('person');
     const { profile, recalculateMilestones: recalc } = c.req.valid('json');
     const now = clock();
-    await saveProfile(db, profile, now, { markOnboarded: false });
-    if (recalc) {
-      await recalculateMilestones(
-        db,
-        content,
-        profile,
-        planStartOf(stored.onboardedAt, await today()),
-        now,
-      );
-    }
+    await inTransaction(database, async () => {
+      await updateProfile(db, person.id, profile, now);
+      if (recalc) {
+        const planStart = planStartOf(person.onboardedAt, await todayFor(person.id));
+        await recalculateMilestones(db, person.id, content, profile, planStart, now);
+      }
+    });
     return c.json({ ok: true });
   });
 
-  api.put('/settings', jsonBody(settingsSchema), async (c) => {
-    await saveSettings(db, c.req.valid('json'), clock());
-    return c.json(await getSettings(db));
+  api.put('/settings', requirePerson, jsonBody(settingsSchema), async (c) => {
+    const person = c.get('person');
+    await saveSettings(db, person.id, c.req.valid('json'), clock());
+    return c.json(await getSettings(db, person.id));
   });
 
-  api.get('/milestones', async (c) => c.json(await listMilestones(db)));
+  api.get('/milestones', requirePerson, async (c) =>
+    c.json(await listMilestones(db, c.get('person').id)),
+  );
 
-  api.patch('/milestones/:id', jsonBody(milestonePatchSchema), async (c) => {
-    const updated = await updateMilestone(db, c.req.param('id'), c.req.valid('json'), clock());
+  api.patch('/milestones/:id', requirePerson, jsonBody(milestonePatchSchema), async (c) => {
+    const updated = await updateMilestone(
+      db,
+      c.get('person').id,
+      c.req.param('id'),
+      c.req.valid('json'),
+      clock(),
+    );
     if (!updated) return fail(c, 404, 'not-found', 'Marco não encontrado.');
     return c.json(updated);
   });
 
-  api.post('/milestones/recalculate', async (c) => {
-    const stored = await getProfile(db);
-    if (!stored?.onboardedAt) return fail(c, 409, 'not-onboarded', 'Faça o onboarding primeiro.');
-    const planStart = planStartOf(stored.onboardedAt, await today());
-    await recalculateMilestones(db, content, stored.profile, planStart, clock());
-    return c.json(await listMilestones(db));
+  api.post('/milestones/recalculate', requirePerson, async (c) => {
+    const person = c.get('person');
+    const planStart = planStartOf(person.onboardedAt, await todayFor(person.id));
+    await recalculateMilestones(db, person.id, content, person.profile, planStart, clock());
+    return c.json(await listMilestones(db, person.id));
   });
 
+  // The backup holds everyone in this Larnape, so it can be moved to another PC as a whole.
   api.get('/backup', (c) => {
     const now = clock();
     c.header('Content-Disposition', `attachment; filename="larnape-backup-${localDay(now)}.json"`);

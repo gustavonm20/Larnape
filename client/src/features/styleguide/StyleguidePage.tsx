@@ -10,7 +10,7 @@ import { CheckboxGroup, ChoiceCards, Scale } from '../../components/ui/Choices.t
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
-import { useAppState } from '../../lib/api.ts';
+import { useActivePerson } from '../../lib/api.ts';
 import { playCue, type Cue } from '../../lib/audio.ts';
 import { cn } from '../../lib/cn.ts';
 import { SERIES_TEXT_CLASS } from '../../lib/labels.ts';
@@ -125,7 +125,9 @@ function ContrastTable({ tokens }: { tokens: Record<string, string> }) {
   };
 
   return (
-    <div className="overflow-x-auto">
+    // "relative" keeps the screen-reader-only texts (absolutely positioned) inside the
+    // scrolling box, so they do not widen the whole page on a phone.
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[40rem] border-collapse text-sm">
         <caption className="mb-2 text-left text-muted">
           Razão de contraste WCAG 2.2 de cada cor sobre cada fundo do tema atual. Mínimo: 4,5 para
@@ -195,9 +197,9 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 export function StyleguidePage() {
   usePageTitle('Styleguide');
-  const { data } = useAppState();
-  const theme = data?.settings.theme;
-  const sound = data?.settings.sound ?? true;
+  const person = useActivePerson();
+  const theme = person?.settings.theme;
+  const sound = person?.settings.sound ?? true;
   const tokens = useLiveTokens(theme);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [choice, setChoice] = useState<'a' | 'b'>('a');

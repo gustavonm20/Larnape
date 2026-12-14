@@ -8,6 +8,7 @@ import { ComingSoonPage } from '../features/coming-soon/ComingSoonPage.tsx';
 import { HomePage } from '../features/home/HomePage.tsx';
 import { NotFoundPage } from '../features/not-found/NotFoundPage.tsx';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage.tsx';
+import { PeoplePage } from '../features/people/PeoplePage.tsx';
 import { RoteiroPage } from '../features/roteiro/RoteiroPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { StyleguidePage } from '../features/styleguide/StyleguidePage.tsx';
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: '/onboarding', element: <OnboardingPage /> },
+      { path: '/pessoas', element: <PeoplePage /> },
       {
         element: <AppShell />,
         children: [

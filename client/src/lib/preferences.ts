@@ -1,12 +1,12 @@
 /**
- * Applies theme and motion preferences to <html>. The last values are mirrored
- * in localStorage so the first paint already uses the right theme.
+ * Applies theme, motion and text size to <html>. The last values are mirrored in
+ * localStorage so the first paint already uses them.
  */
 import type { Settings } from '../../../shared/schemas/profile.ts';
 
 const STORAGE_KEY = 'larnape:appearance';
 
-type Appearance = Pick<Settings, 'theme' | 'motion' | 'sound'>;
+export type Appearance = Pick<Settings, 'theme' | 'motion' | 'sound' | 'textSize'>;
 
 function systemPrefersLight(): boolean {
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
@@ -22,6 +22,12 @@ export function applyAppearance(appearance: Appearance): void {
   root.dataset.theme = resolvedTheme(appearance.theme);
   if (appearance.motion === 'reduced') root.dataset.motion = 'reduced';
   else delete root.dataset.motion;
+  // Every size in the app is in rem, so changing the root font size scales it all.
+  if (appearance.textSize && appearance.textSize !== 'normal') {
+    root.dataset.textSize = appearance.textSize;
+  } else {
+    delete root.dataset.textSize;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
   } catch {
@@ -33,7 +39,11 @@ export function applyAppearance(appearance: Appearance): void {
 export function applyStoredAppearance(): void {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) applyAppearance(JSON.parse(stored) as Appearance);
+    if (stored) {
+      // Values saved before "Tamanho do texto" existed have no textSize.
+      const appearance = JSON.parse(stored) as Partial<Appearance>;
+      applyAppearance({ ...appearance, textSize: appearance.textSize ?? 'normal' } as Appearance);
+    }
   } catch {
     // Ignore broken values: defaults are fine.
   }
