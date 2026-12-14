@@ -1,0 +1,11 @@
+dist/
+data/
+coverage/
+node_modules/
+client/public/vendor/
+package-lock.json
+docs/contexto/
+server/db/migrations/
+
+# Prose docs stay hand-written: Prettier pads Markdown tables, which makes them hard to edit by hand.
+*.md

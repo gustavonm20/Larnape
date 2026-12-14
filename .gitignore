@@ -1,0 +1,21 @@
+# Dependências e builds
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Dados pessoais e banco local: nunca vão para o git
+data/
+
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Arquivos copiados de node_modules para uso offline (Pyodide, sql.js)
+client/public/vendor/
+
+# Sistema e editores
+*.log
+Thumbs.db
+.DS_Store

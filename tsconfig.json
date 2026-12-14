@@ -1,0 +1,29 @@
+{
+  // Browser side: the React client plus the shared domain code it imports.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Same import style as the server, which Node runs without a build step.
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["client/src", "shared"],
+  // Shared tests read content files from disk, so they are checked by tsconfig.node.json.
+  "exclude": ["shared/**/*.test.ts", "client/src/**/*.node.test.ts"]
+}

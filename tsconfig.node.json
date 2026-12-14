@@ -1,0 +1,33 @@
+{
+  // Node side: the local server, scripts, config files and the shared domain code.
+  // Node 24+ runs these .ts files directly by stripping types (see docs/adr/0009).
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "server",
+    "shared",
+    "scripts",
+    "client/src/**/*.node.test.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
+}

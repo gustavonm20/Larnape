@@ -1,0 +1,102 @@
+/*
+ * Larnape design tokens: "o roteiro encontra o código".
+ * Contrast ratios were calculated in Phase 0 and are re-checked by
+ * client/src/styles/tokens.node.test.ts on every `npm run check`.
+ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces: a movie theater */
+  --bg: #0f1115;
+  --surface: #171a21;
+  --raised: #20242d;
+  --sunken: #0b0c10;
+
+  /* Text */
+  --text: #eeebe3;
+  --text-muted: #aeb2bd;
+  --text-subtle: #9196a3;
+
+  /* Spotlight accent */
+  --accent: #f5b841;
+  --accent-hover: #ffc95e;
+  --on-accent: #1a1204;
+  --accent-text: #f5b841;
+  --accent-border: #f5b841;
+  --focus: #ffd37a;
+
+  /* Lines */
+  --border-subtle: #2b303b;
+  --border-strong: #6b7282;
+
+  /* Feedback (errors are a soft coral, never an alarm) */
+  --success: #5ccb8f;
+  --danger: #ff8f85;
+  --info: #7db7ff;
+
+  /* Series colors (text and icons on any surface) */
+  --series-data: #3dccc4;
+  --series-code: #6aaeff;
+  --series-tools: #f39a62;
+  --series-systems: #84cf72;
+  --series-cloud: #9aa6ff;
+  --series-security: #f27fa0;
+  --series-languages: #c49bf7;
+  --series-career: #f5b841;
+
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.45);
+  --spotlight: radial-gradient(ellipse at 20% 0%, rgb(245 184 65 / 0.12), transparent 60%);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces: screenplay paper */
+  --bg: #f6f4ee;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #edeae2;
+
+  --text: #1a1b20;
+  --text-muted: #4f5461;
+  --text-subtle: #626775;
+
+  --accent: #f5b841;
+  --accent-hover: #ffc95e;
+  --on-accent: #1a1204;
+  --accent-text: #875700;
+  /* Amber on white is only 1.78:1, so accent buttons get a darker border. */
+  --accent-border: #875700;
+  --focus: #875700;
+
+  --border-subtle: #e2ded4;
+  --border-strong: #7c818c;
+
+  --success: #1d7548;
+  --danger: #b23a34;
+  --info: #1f5fbf;
+
+  --series-data: #0b7570;
+  --series-code: #1f5fbf;
+  --series-tools: #a94914;
+  --series-systems: #2d7526;
+  --series-cloud: #4a55c9;
+  --series-security: #b3285a;
+  --series-languages: #7442c2;
+  --series-career: #875700;
+
+  --shadow-card: 0 1px 2px rgb(26 27 32 / 0.08), 0 8px 24px rgb(26 27 32 / 0.08);
+  --spotlight: radial-gradient(ellipse at 20% 0%, rgb(245 184 65 / 0.18), transparent 60%);
+}
+
+:root {
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-enter: 320ms;
+  --duration-celebrate: 560ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+}

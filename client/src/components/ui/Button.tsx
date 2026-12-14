@@ -1,0 +1,85 @@
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { cn } from '../../lib/cn.ts';
+import { Icon, type IconName } from './Icon.tsx';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
+
+const VARIANTS: Record<Variant, string> = {
+  primary:
+    'bg-accent text-on-accent border border-accent-border hover:bg-accent-hover font-bold shadow-card',
+  secondary: 'bg-raised text-text border border-line-strong hover:border-text',
+  ghost: 'bg-transparent text-text border border-transparent hover:bg-raised',
+  danger: 'bg-transparent text-danger border border-danger hover:bg-raised',
+};
+
+const SIZES: Record<Size, string> = {
+  sm: 'h-9 px-3 text-sm gap-1.5',
+  md: 'h-11 px-4 text-base gap-2',
+  lg: 'h-13 px-6 text-lg gap-2.5',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  size?: Size;
+  icon?: IconName;
+  iconAfter?: IconName;
+  children?: ReactNode;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    iconAfter,
+    className,
+    children,
+    type = 'button',
+    ...rest
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cn(
+        'inline-flex items-center justify-center rounded-md transition-colors duration-150 ease-standard',
+        'disabled:cursor-not-allowed disabled:opacity-60',
+        VARIANTS[variant],
+        SIZES[size],
+        className,
+      )}
+      {...rest}
+    >
+      {icon && <Icon name={icon} size={size === 'lg' ? 22 : 18} />}
+      {children}
+      {iconAfter && <Icon name={iconAfter} size={size === 'lg' ? 22 : 18} />}
+    </button>
+  );
+});
+
+interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: IconName;
+  /** Required: icon-only buttons need an accessible name. */
+  label: string;
+}
+
+export function IconButton({ icon, label, className, ...rest }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex h-10 w-10 items-center justify-center rounded-md text-muted',
+        'transition-colors duration-150 hover:bg-raised hover:text-text',
+        className,
+      )}
+      {...rest}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}

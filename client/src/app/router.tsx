@@ -1,0 +1,38 @@
+/** Every screen and its address. Paths in Portuguese, like the interface. */
+import type { RouteObject } from 'react-router';
+import { AppShell } from './AppShell.tsx';
+import { Root } from './Root.tsx';
+import { RouteError } from './RouteError.tsx';
+import { COMING_SOON } from './navigation.ts';
+import { ComingSoonPage } from '../features/coming-soon/ComingSoonPage.tsx';
+import { HomePage } from '../features/home/HomePage.tsx';
+import { NotFoundPage } from '../features/not-found/NotFoundPage.tsx';
+import { OnboardingPage } from '../features/onboarding/OnboardingPage.tsx';
+import { RoteiroPage } from '../features/roteiro/RoteiroPage.tsx';
+import { SettingsPage } from '../features/settings/SettingsPage.tsx';
+import { StyleguidePage } from '../features/styleguide/StyleguidePage.tsx';
+
+/** Kept apart from the browser router so tests can mount the same routes in memory. */
+export const routes: RouteObject[] = [
+  {
+    element: <Root />,
+    errorElement: <RouteError />,
+    children: [
+      { path: '/onboarding', element: <OnboardingPage /> },
+      {
+        element: <AppShell />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: '/roteiro', element: <RoteiroPage /> },
+          { path: '/configuracoes', element: <SettingsPage /> },
+          { path: '/styleguide', element: <StyleguidePage /> },
+          ...Object.keys(COMING_SOON).map((path) => ({
+            path,
+            element: <ComingSoonPage path={path} />,
+          })),
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+];

@@ -1,0 +1,88 @@
+# Temporadas do Larnape (esqueleto).
+# Fonte: tabela trimestral do relatório de carreira (dados de dez/2026) e o briefing.
+# As datas não ficam aqui: o app calcula a partir do seu perfil (shared/domain/plan.ts).
+# Validado por shared/schemas/content.ts (seasonsFileSchema).
+
+- id: s0
+  number: 0
+  title: Pré-produção
+  technicalFocus:
+    - Montar o laboratório (Git, VS Code, Python e WSL2)
+    - Nivelamento nos fundamentos
+    - GitHub organizado, com README de perfil
+  careerFocus:
+    - Início do Reel (brag document)
+    - GitHub Student Developer Pack
+    - Preparar a conversa de janeiro com o gestor sobre os critérios de efetivação
+  finale: Laboratório pronto, nivelamento feito e conversa de janeiro preparada
+  origin: briefing
+
+- id: s1
+  number: 1
+  title: Fundamentos
+  technicalFocus:
+    - CS50x, semanas 0 a 5
+    - Python e SQL
+    - Git
+    - LFS101 (Linux)
+  careerFocus:
+    - Conversa com o gestor sobre os critérios de efetivação
+    - Início do brag document
+    - Ativação do GitHub Student Pack
+    - Entrada numa comunidade (He4rt ou Rocketseat)
+    - Rotina diária de inglês escrito
+  finale: GitHub organizado e primeiros exercícios publicados
+  origin: report
+
+- id: s2
+  number: 2
+  title: Primeira entrega
+  technicalFocus:
+    - Terminar o CS50x até 30/06/2027
+    - Projeto em camadas, fase 1 (API, banco e deploy)
+    - Docker
+  careerFocus:
+    - Primeiro relatório semestral com impacto documentado
+    - Test-drive de 2 trilhas
+    - Uma credencial gratuita ou barata
+  finale: Certificado do CS50 e projeto 1 no ar com README completo
+  origin: report
+
+- id: bridge
+  number: null
+  title: Intervalo · Aprofundamento
+  technicalFocus:
+    - Aprofundar a trilha escolhida
+    - Avançar o projeto 2
+    - Manter os Ensaios e a sessão desplugada semanal
+  careerFocus:
+    - Manter o Reel atualizado e as conversas de feedback com o gestor
+  finale: Projeto 2 encaminhado antes da Temporada 3
+  origin: app-suggestion
+
+- id: s3
+  number: 3
+  title: Especialização
+  technicalFocus:
+    - Trilha escolhida
+    - CI/CD e IaC, ou a camada de dados ou de IA, conforme a escolha
+    - OWASP Top 10 no projeto
+  careerFocus:
+    - Conversa formal de efetivação
+    - Currículo e LinkedIn em português e em inglês
+    - Um meetup ou um TDC regional
+  finale: Projeto 2 na trilha escolhida e LLM usado com responsabilidade em pelo menos um projeto
+  origin: report
+
+- id: s4
+  number: 4
+  title: Efetivação
+  technicalFocus:
+    - Credencial de nível associado na trilha, se houver orçamento
+    - Entrevistas simuladas, inclusive em inglês
+  careerFocus:
+    - Evento presencial do Hacktoberfest
+    - Candidaturas externas como plano B
+    - Formatura
+  finale: Efetivação ou vaga júnior, com 2 ou 3 projetos e uma contribuição open source
+  origin: report
