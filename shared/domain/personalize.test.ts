@@ -8,6 +8,7 @@ import {
   suggestRhythm,
 } from './personalize.ts';
 import { DEFAULT_SETTINGS, type Profile } from '../schemas/profile.ts';
+import { PORTUGUESE, formatText } from '../i18n/text.ts';
 
 describe('computePriorities', () => {
   it('puts what matters for your interests and you know least first', () => {
@@ -16,7 +17,9 @@ describe('computePriorities', () => {
     // Equal scores keep the report's order, so Linux comes before networking.
     expect(top.map((p) => p.id)).toEqual(['linux', 'networking', 'sql']);
     expect(top[0]).toMatchObject({ level: 1, levelSource: 'self', priority: 'high' });
-    expect(top[0]!.reasons[0]).toBe('Importante para HelpDesk e suporte e Infraestrutura');
+    expect(formatText(top[0]!.reasons[0]!, PORTUGUESE)).toBe(
+      'Importante para HelpDesk e suporte e Infraestrutura',
+    );
   });
 
   it('estimates unmarked levels from the overall experience', () => {

@@ -1,23 +1,27 @@
 /**
- * Provisional Início. The catalog with "Episódio de hoje" and the rows arrives
- * in Phase 3; for now it shows where you are in the plan and what comes next.
+ * Provisional Início, laid out like the call sheet of a shoot (docs/adr/0015):
+ * today's strip first, then the week, the current season and what comes next.
+ * The catalog with "Episódio de hoje" and the rows arrives in Phases 2 and 3.
  */
 import { Link } from 'react-router';
-import { Clapper } from '../../components/brand/Brand.tsx';
-import { Callout, Card, Spinner } from '../../components/ui/Card.tsx';
+import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { PageHeader, Strip } from '../../components/ui/Strip.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 import { errorMessage, useActivePerson, usePlan } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
-import { formatDateBR, isoWeekday } from '../../../../shared/domain/calendar.ts';
+import { isoWeekday } from '../../../../shared/domain/calendar.ts';
 import {
+  FOCUS_SERIES,
   STUDY_FOCUS_LABELS,
   WEEKDAY_LABELS,
   type WeekdayKey,
 } from '../../../../shared/domain/catalog.ts';
-import { MilestoneCard, SeasonCard, currentSeason } from '../roteiro/parts.tsx';
+import { MilestoneCard, RhythmWeek, SeasonCard, currentSeason } from '../roteiro/parts.tsx';
 
 export function HomePage() {
   usePageTitle('Início');
+  const { t, date, weekday: weekdayName } = useI18n();
   const person = useActivePerson();
   const plan = usePlan();
 
@@ -25,7 +29,7 @@ export function HomePage() {
   if (plan.isError) {
     return (
       <Callout tone="danger" role="alert">
-        {errorMessage(plan.error)}
+        {errorMessage(plan.error, t)}
       </Callout>
     );
   }
@@ -36,65 +40,85 @@ export function HomePage() {
   const focus = settings.rhythm[String(weekday) as WeekdayKey];
   const season = currentSeason(roteiro.seasons, today) ?? roteiro.seasons[0];
   const next = milestones.filter((m) => !m.doneAt && m.date >= today).slice(0, 3);
-  const name = `, ${person.name}`;
+  const unplugged = weekday === settings.unpluggedWeekday;
+  const dayLine = `${weekdayName(today)}, ${date(today)}`;
 
   return (
-    <div className="space-y-10">
-      <section className="spotlight flex flex-wrap items-center gap-6 rounded-lg border border-line bg-surface p-6 shadow-card">
-        <Clapper size={96} />
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="font-mono text-sm text-accent-text">
-            {WEEKDAY_LABELS[weekday].long.toUpperCase()} · {formatDateBR(today).toUpperCase()}
-          </p>
-          <h1 className="text-3xl font-bold">Boas-vindas{name}.</h1>
-          <p className="text-muted">
-            No seu ritmo semanal, hoje é dia de{' '}
-            <strong className="text-text">{STUDY_FOCUS_LABELS[focus]}</strong>.
-            {weekday === settings.unpluggedWeekday && ' Hoje também é dia da sessão desplugada.'}
-          </p>
-        </div>
+    <div className="space-y-12">
+      <PageHeader title={t('Boas-vindas, {name}.', { name: person.name })} lead={dayLine} />
+
+      <section aria-labelledby="hoje" className="space-y-3">
+        <h2 id="hoje" className="text-xl">
+          {t('Hoje')}
+        </h2>
+        <Strip
+          size="lg"
+          drawTab
+          tone={FOCUS_SERIES[focus] ?? 'plain'}
+          lead={<span className="inline-block w-12">{t(WEEKDAY_LABELS[weekday].short)}</span>}
+          title={t(STUDY_FOCUS_LABELS[focus])}
+          detail={
+            focus === 'rest'
+              ? t('Folga planejada: descansar também faz parte do plano.')
+              : unplugged
+                ? t('Dia da sessão desplugada: sem IA, sem dicas e sem consulta.')
+                : t('Um episódio de {n} min no seu ritmo.', { n: settings.episodeMinutes })
+          }
+        />
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'Os episódios chegam nas Fases 2 e 3. Cada um abre quando você conclui o anterior, e o Diretor escolhe o do dia entre os que estão abertos.',
+          )}
+        </p>
       </section>
 
-      <Callout tone="accent" title="O catálogo de episódios ainda está em produção">
-        O episódio do dia, as fileiras e o botão “Ação!” chegam nas Fases 2 e 3. Enquanto isso,
-        confira o <Link to="/roteiro">seu roteiro</Link> e ajuste o ritmo em{' '}
-        <Link to="/configuracoes">Configurações</Link>.
-      </Callout>
+      <section aria-labelledby="semana" className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="semana" className="text-xl">
+            {t('Sua semana')}
+          </h2>
+          <Link to="/configuracoes" className="text-sm font-bold">
+            {t('Mudar o ritmo')}
+          </Link>
+        </div>
+        <RhythmWeek rhythm={settings.rhythm} today={weekday} />
+      </section>
 
       {season && (
         <section aria-labelledby="temporada-atual" className="space-y-3">
-          <h2 id="temporada-atual" className="text-xl font-bold">
-            Temporada atual
+          <h2 id="temporada-atual" className="text-xl">
+            {t('Temporada atual')}
           </h2>
-          <SeasonCard season={season} today={today} />
+          <SeasonCard season={season} today={today} compact />
         </section>
       )}
 
-      <section aria-labelledby="proximos-marcos" className="space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <h2 id="proximos-marcos" className="text-xl font-bold">
-            Próximos marcos
-          </h2>
-          <Link to="/roteiro" className="inline-flex items-center gap-1 text-sm font-bold">
-            Ver o roteiro completo <Icon name="arrowRight" size={16} />
-          </Link>
-        </div>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {next.map((milestone) => (
-            <li key={milestone.id}>
-              <MilestoneCard milestone={milestone} today={today} compact />
-            </li>
-          ))}
-        </ol>
-      </section>
+      {next.length > 0 && (
+        <section aria-labelledby="proximos-marcos" className="space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="proximos-marcos" className="text-xl">
+              {t('Próximos marcos')}
+            </h2>
+            <Link to="/roteiro" className="inline-flex items-center gap-1 text-sm font-bold">
+              {t('Ver o roteiro completo')} <Icon name="arrowRight" size={16} />
+            </Link>
+          </div>
+          <ol className="grid gap-2">
+            {next.map((milestone) => (
+              <li key={milestone.id}>
+                <MilestoneCard milestone={milestone} today={today} compact />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
-      <Card className="text-sm text-muted">
-        <p>
-          <strong className="text-text">Lembrete do relatório:</strong> a IA é professora
-          particular, não autora. Pergunte “por quê”, tente depurar sozinho antes de pedir ajuda e
-          nunca entregue código que você não sabe explicar.
-        </p>
-      </Card>
+      <p className="max-w-[65ch] border-l-4 border-line-strong pl-4 text-sm text-muted">
+        <strong className="text-text">{t('Lembrete do relatório:')}</strong>{' '}
+        {t(
+          'a IA é professora particular, não autora. Pergunte “por quê”, tente depurar sozinho antes de pedir ajuda e nunca entregue código que você não sabe explicar.',
+        )}
+      </p>
     </div>
   );
 }

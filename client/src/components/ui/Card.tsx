@@ -1,13 +1,11 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Icon, type IconName } from './Icon.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn('rounded-md border border-line bg-surface p-5 shadow-card', className)}
-      {...rest}
-    />
+    <div className={cn('rounded-md border border-line bg-surface p-5', className)} {...rest} />
   );
 }
 
@@ -72,7 +70,7 @@ export function Callout({ tone = 'info', title, children, className, role }: Cal
     <div
       role={role}
       className={cn(
-        'flex gap-3 rounded-md border-l-4 bg-sunken p-4 text-sm',
+        'flex gap-3 rounded-[4px] border-l-4 bg-sunken p-4 text-sm',
         style.border,
         className,
       )}
@@ -115,13 +113,14 @@ export function ProgressBar({ value, max, label, className }: ProgressBarProps) 
   );
 }
 
-export function Spinner({ label = 'Carregando…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div role="status" className="flex items-center gap-3 p-6 text-muted">
       <span className="font-mono text-accent-text animate-cursor" aria-hidden>
         ▍
       </span>
-      {label}
+      {label ?? t('Carregando…')}
     </div>
   );
 }

@@ -85,4 +85,6 @@ Ao receber o arquivo, colocar em `docs/contexto/` e gerar o conteúdo com a skil
 | Tailscale (opção A, escolhida para o acesso pelo celular) | Conferir no site oficial, antes da Fase 2B: plano gratuito para uso pessoal, o recurso que repassa um serviço local com HTTPS só para os seus aparelhos, apps para Windows e para o seu celular, funcionamento pelos dados móveis, e o tamanho da instalação. |
 | Seu celular: Android ou iPhone | Muda como o Larnape é instalado como app (PWA) e como a fila de notas sem conexão se comporta em segundo plano. |
 | Busca de texto completo (FTS5) no `node:sqlite` | Conferir se vem habilitada no SQLite embutido no Node 26. Sem ela, a busca do modo Trabalho usa `LIKE`. |
+| Dicionário inglês (`client/src/i18n/en.ts`) | Escrito pelo Claude em 15/12/2026. Vale uma revisão humana, principalmente dos termos da Lei do Estágio (efetivação, termo de compromisso, recesso) e dos nomes das funções de filmagem nos níveis. |
+| Courier Prime | Licença SIL OFL 1.1 conferida no pacote `@fontsource/courier-prime` 5.3.1 (npm, 15/12/2026). |
 | Navegadores do Playwright | Não instalados. Só com sua autorização (Fase 7). |

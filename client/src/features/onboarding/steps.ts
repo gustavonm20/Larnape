@@ -5,6 +5,7 @@
  * pre-filled. Steps only ask what applies (see ProfileFields.tsx).
  */
 import type { ProfileSection } from '../profile/validation.ts';
+import { msg } from '../../i18n/index.tsx';
 import {
   DEFAULT_SETTINGS,
   profileBaseSchema,
@@ -18,8 +19,6 @@ export type StepId = 'sobre' | 'rumo' | 'partida' | 'jeito' | 'tempo' | 'roteiro
 export interface Step {
   id: StepId;
   title: string;
-  /** Scene heading in screenplay style. */
-  slug: string;
   intro: string;
   /** Profile parts validated before moving on. */
   sections: ProfileSection[];
@@ -28,44 +27,40 @@ export interface Step {
 export const STEPS: readonly Step[] = [
   {
     id: 'sobre',
-    title: 'Quem é você',
-    slug: 'CENA 1 · O PROTAGONISTA',
-    intro: 'Seu nome, seus estudos e o seu trabalho hoje. Só aparece o que vale para você.',
+    title: msg('Quem é você'),
+    intro: msg('Seu nome, seus estudos e o seu trabalho hoje. Só aparece o que vale para você.'),
     sections: ['identity'],
   },
   {
     id: 'rumo',
-    title: 'Para onde você quer ir',
-    slug: 'CENA 2 · A MOTIVAÇÃO',
-    intro: 'O objetivo, os interesses e o prazo definem o seu roteiro.',
+    title: msg('Para onde você quer ir'),
+    intro: msg('O objetivo, os interesses e o prazo definem o seu roteiro.'),
     sections: ['direction'],
   },
   {
     id: 'partida',
-    title: 'Seu ponto de partida',
-    slug: 'CENA 3 · O TESTE DE ELENCO',
-    intro: 'Uma autoavaliação rápida. O plano começa de onde você está, não do zero de todo mundo.',
+    title: msg('Seu ponto de partida'),
+    intro: msg(
+      'Uma autoavaliação rápida. O plano começa de onde você está, não do zero de todo mundo.',
+    ),
     sections: ['start'],
   },
   {
     id: 'jeito',
-    title: 'Do seu jeito',
-    slug: 'CENA 4 · A DIREÇÃO',
-    intro: 'Como você aprende melhor e o que ajuda você a usar o app.',
+    title: msg('Do seu jeito'),
+    intro: msg('Como você aprende melhor e o que ajuda você a usar o app.'),
     sections: ['way'],
   },
   {
     id: 'tempo',
-    title: 'Seu tempo',
-    slug: 'CENA 5 · A AGENDA',
-    intro: 'Quanto tempo cabe na sua semana, de verdade.',
+    title: msg('Seu tempo'),
+    intro: msg('Quanto tempo cabe na sua semana, de verdade.'),
     sections: ['study'],
   },
   {
     id: 'roteiro',
-    title: 'Seu roteiro',
-    slug: 'CENA 6 · O ROTEIRO',
-    intro: 'Confira o plano feito para você, com datas reais, antes de confirmar.',
+    title: msg('Seu roteiro'),
+    intro: msg('Confira o plano feito para você, com datas reais, antes de confirmar.'),
     sections: [],
   },
 ];

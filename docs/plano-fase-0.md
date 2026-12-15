@@ -565,3 +565,20 @@ Pedido seu depois da Fase 1: o onboarding fica disponível para toda pessoa nova
 - Na Fase 2, o nivelamento substitui a autoavaliação por fundamento, e o Diretor usa as prioridades e o ritmo de cada pessoa.
 - Na Fase 3, o conteúdo novo segue o padrão `when`.
 - Na Fase 2B, o modo Trabalho pertence a cada pessoa.
+
+---
+
+## 14. Adendo de 15/12/2026: progressão por conclusão, idioma e visual
+
+Pedidos seus no começo da Fase 2:
+
+- **Atividades abrem por conclusão, não por data** (ADR 0013). Cada episódio, especial ou season finale abre quando o que ele exige está concluído ou foi pulado pelo nivelamento. As datas das temporadas viram ritmo sugerido. O Diretor só escolhe entre atividades abertas e usa o atraso como um dos critérios. No mapa de telas (§3), a Trilha mostra "conclua X para liberar" nas atividades bloqueadas.
+- **O app inteiro em inglês** (ADR 0014). Idioma por pessoa, escolhido no onboarding ou em Configurações. A trilha de inglês continua sendo conteúdo de estudo, nos dois idiomas. Todo conteúdo novo (Fase 3) entra com tradução, conferida pelo `check`.
+- **Visual novo: o quadro de produção** (ADR 0015), no lugar da direção do §4 ("o roteiro encontra o código"). Os tokens e o contraste estão em `client/src/styles/tokens.css` e no teste `tokens.node.test.ts`.
+
+A Fase 2 foi dividida em etapas:
+- 2.1: as regras puras (pronta em 15/12/2026);
+- 2.2: banco e API;
+- 2.3: Ensaios com FSRS;
+- 2.4: exercícios e player;
+- 2.5: Sala de edição, nivelamento, sessão desplugada e sons.

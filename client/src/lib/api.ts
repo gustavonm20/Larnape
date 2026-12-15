@@ -1,6 +1,6 @@
 /** Typed calls to the local API (server/api.ts) plus TanStack Query hooks. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getActivePerson } from './person.ts';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { getActivePerson, setActivePerson } from './person.ts';
 import {
   PERSON_HEADER,
   type ApiError,
@@ -19,7 +19,7 @@ export class ApiRequestError extends Error {
   readonly status: number;
   readonly body: ApiError | null;
   constructor(status: number, body: ApiError | null) {
-    super(body?.message ?? `Erro ${status} na API local.`);
+    super(body?.message ?? 'A API local respondeu com um erro.');
     this.status = status;
     this.body = body;
   }
@@ -111,6 +111,20 @@ export function useServerHealth() {
   });
 }
 
+/**
+ * Changes who is studying on this device (docs/adr/0011). The cached data of the
+ * previous person is dropped, and the new app state is fetched and stored before
+ * returning: a plain refetch could still be settling when the next screen reads
+ * it, and that screen would send you back to the list of people.
+ */
+export async function switchPerson(client: QueryClient, id: number | null): Promise<void> {
+  setActivePerson(id);
+  client.removeQueries({
+    predicate: (query) => query.queryKey[0] !== 'state' && query.queryKey[0] !== 'health',
+  });
+  client.setQueryData(queryKeys.state, await api.state());
+}
+
 /** Saves settings optimistically so toggles (theme, sound) feel instant. */
 export function useSaveSettings() {
   const client = useQueryClient();
@@ -185,11 +199,14 @@ export async function downloadBackup(): Promise<string> {
   return name;
 }
 
-/** Turns any thrown value into a sentence for the interface. */
-export function errorMessage(error: unknown): string {
+/**
+ * Turns any thrown value into a sentence for the interface. The messages are
+ * Portuguese keys, so pass the `t` of the current language to translate them.
+ */
+export function errorMessage(error: unknown, t: (key: string) => string = (key) => key): string {
   if (error instanceof ApiRequestError) {
-    const issues = error.body?.issues?.map((i) => i.message).join(' ');
-    return issues ? `${error.message} ${issues}` : error.message;
+    const issues = error.body?.issues?.map((i) => t(i.message)).join(' ');
+    return issues ? `${t(error.message)} ${issues}` : t(error.message);
   }
-  return error instanceof Error ? error.message : 'Algo deu errado.';
+  return error instanceof Error ? t(error.message) : t('Algo deu errado.');
 }

@@ -68,6 +68,57 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
   });
 });
 
+describe('strips (the same cardstock in both themes)', () => {
+  const all = Object.fromEntries(
+    [...css.matchAll(/--((?:strip|tab|break|on-break)[\w-]*):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [
+      m[1]!,
+      m[2]!,
+    ]),
+  );
+  const fills = Object.keys(all).filter(
+    (name) => name.startsWith('strip-') && !name.startsWith('strip-ink'),
+  );
+
+  it('has a fill for every series plus a plain one', () => {
+    expect(fills.sort()).toEqual(
+      [
+        'strip-career',
+        'strip-cloud',
+        'strip-code',
+        'strip-data',
+        'strip-languages',
+        'strip-plain',
+        'strip-security',
+        'strip-systems',
+        'strip-tools',
+      ].sort(),
+    );
+  });
+
+  it.each(['strip-ink', 'strip-ink-muted'])('%s is readable on every strip (≥ 4.5:1)', (ink) => {
+    for (const fill of fills) {
+      expect(contrastRatio(all[ink]!, all[fill]!), `${ink} on ${fill}`).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST,
+      );
+    }
+  });
+
+  it('the tab of each strip stands out from its fill (≥ 3:1)', () => {
+    for (const fill of fills) {
+      const tab = fill.replace('strip-', 'tab-');
+      expect(contrastRatio(all[tab]!, all[fill]!), `${tab} on ${fill}`).toBeGreaterThanOrEqual(
+        MIN_UI_CONTRAST,
+      );
+    }
+  });
+
+  it('text on a day break is readable', () => {
+    expect(contrastRatio(all['on-break']!, all['break']!)).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST,
+    );
+  });
+});
+
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);

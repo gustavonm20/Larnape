@@ -27,6 +27,7 @@ export const settings = sqliteTable('settings', {
   sound: integer('sound', { mode: 'boolean' }).notNull(),
   motion: text('motion').notNull(),
   textSize: text('text_size').notNull().default('normal'),
+  language: text('language').notNull().default('pt-BR'),
   dayRolloverHour: integer('day_rollover_hour').notNull(),
   unpluggedWeekday: integer('unplugged_weekday').notNull(),
   restWeekdays: text('rest_weekdays', { mode: 'json' }).$type<Weekday[]>().notNull(),

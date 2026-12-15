@@ -47,6 +47,7 @@ import type {
   SeasonId,
   SeasonMeta,
 } from '../schemas/content.ts';
+import { text, type Text } from '../i18n/text.ts';
 import type { ReportStatus } from '../schemas/common.ts';
 import { hasTechInterest, type Profile } from '../schemas/profile.ts';
 
@@ -79,7 +80,8 @@ export type PlanNoteCode =
 
 export interface PlanNote {
   code: PlanNoteCode;
-  message: string;
+  /** In the person's language (see shared/i18n/text.ts). */
+  text: Text;
 }
 
 export interface Plan {
@@ -191,7 +193,7 @@ function pickLines(items: readonly FocusItem[], context: PersonContext): string[
 export function adaptSeason(
   content: SeasonContent,
   context: PersonContext,
-  personal: string[],
+  personal: Text[],
 ): SeasonMeta {
   const variant = content.variants?.find((v) => matchesWhen(v.when, context));
   const tech = hasTechInterest(context.profile);
@@ -225,9 +227,14 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
   if (!hasTechInterest(profile)) {
     notes.push({
       code: 'no-catalog',
-      message: `O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para ${
-        profile.otherTheme.trim() || 'o seu tema'
-      }, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.`,
+      text: profile.otherTheme.trim()
+        ? text(
+            'O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para {theme}, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
+            { theme: profile.otherTheme.trim() },
+          )
+        : text(
+            'O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para o seu tema, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
+          ),
     });
   }
 
@@ -239,8 +246,9 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
   if (deadline.date < addDays(s1Start, 4 * 14)) {
     notes.push({
       code: 'deadline-passed',
-      message:
+      text: text(
         'O prazo está perto demais para montar as quatro temporadas. Revise as datas do seu perfil ou escolha uma meta mais distante.',
+      ),
     });
     return { deadline, seasons, notes, priorities };
   }
@@ -249,8 +257,9 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
   if (s0End > addDays(PLAN_START, -1) && quartersFit) {
     notes.push({
       code: 'late-start',
-      message:
+      text: text(
         'Você começou depois de dezembro de 2026: a Pré-produção ganhou uma semana e a Temporada 1 começa logo depois.',
+      ),
     });
   }
 
@@ -267,8 +276,9 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
       seasons.push(season('bridge', gapStart, addDays(s3Start, -1)));
       notes.push({
         code: 'bridge',
-        message:
+        text: text(
           'Entre a Temporada 2 e a 3 há um intervalo de aprofundamento. Ele é uma sugestão do app, não do relatório.',
+        ),
       });
     } else if (gapDays > 0) {
       s3Start = gapStart;
@@ -276,10 +286,11 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
     seasons.push(season('s3', s3Start, addDays(s4Start, -1)), season('s4', s4Start, deadline.date));
     notes.push({
       code: 'shifted',
-      message:
+      text: text(
         deadline.reason === 'graduation'
           ? 'Seu prazo passa de dezembro de 2027, então as Temporadas 3 e 4 foram para perto dele, como o relatório sugere para quem se forma em meados de 2028.'
           : 'Seu prazo passa de dezembro de 2027, então as Temporadas 3 e 4 foram para perto dele.',
+      ),
     });
   } else if (deadline.date >= '2027-10-31' && quartersFit) {
     // The report's calendar, with Season 4 ending exactly at the deadline.
@@ -313,21 +324,18 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
       short
         ? {
             code: 'compressed',
-            message:
+            text: text(
               'Seu prazo é mais curto que um ano, então as quatro temporadas foram comprimidas para caber nele.',
+            ),
           }
         : {
             code: 'proportional',
-            message: 'As quatro temporadas foram distribuídas entre o seu começo e o seu prazo.',
+            text: text('As quatro temporadas foram distribuídas entre o seu começo e o seu prazo.'),
           },
     );
   }
 
   return { deadline, seasons, notes, priorities };
-}
-
-function ordinal(n: number): string {
-  return `${n}º`;
 }
 
 /** Expands the milestone rules from content/marcos.yaml into dated milestones for this person. */
@@ -387,7 +395,7 @@ export function generateMilestones(
       drafts.push({
         ...base,
         id: `${rule.id}-${n}`,
-        title: `${rule.title} (${ordinal(n)})`,
+        // The screen adds the occurrence (1st, 2nd...) from the id, in the person's language.
         date,
       });
     }

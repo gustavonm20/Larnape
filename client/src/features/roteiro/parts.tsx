@@ -1,17 +1,25 @@
-/** Pieces of "Seu roteiro", shared by the Roteiro page, the Início and the onboarding preview. */
+/**
+ * Pieces of "Seu roteiro", shared by the Roteiro page, the Início and the
+ * onboarding preview. On the stripboard (docs/adr/0015), seasons are day breaks
+ * and everything with a date or an order (milestones, priorities, days of the
+ * week) is a strip.
+ */
 import type { ReactNode } from 'react';
 import { Badge, Callout, ProgressBar } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { DayBreak, Strip } from '../../components/ui/Strip.tsx';
+import { msg, useI18n, type I18n } from '../../i18n/index.tsx';
 import { cn } from '../../lib/cn.ts';
 import {
   MILESTONE_KIND_LABELS,
   REPORT_STATUS_LABELS,
-  SERIES_TEXT_CLASS,
   countdown,
   formatMilestoneDate,
+  milestoneTitle,
 } from '../../lib/labels.ts';
-import { daysBetween, formatDateBR, type IsoDate } from '../../../../shared/domain/calendar.ts';
+import { daysBetween, type IsoDate, type Weekday } from '../../../../shared/domain/calendar.ts';
 import {
+  FOCUS_SERIES,
   STUDY_FOCUS_LABELS,
   WEEKDAYS,
   WEEKDAY_LABELS,
@@ -29,13 +37,15 @@ import type {
 import type { Milestone } from '../../../../shared/schemas/api.ts';
 
 const ORIGIN_LABELS: Record<PlannedSeason['origin'], string> = {
-  report: 'Do relatório de carreira',
-  briefing: 'Do briefing do app',
-  'app-suggestion': 'Sugestão do app, não do relatório',
+  report: msg('Do relatório de carreira'),
+  briefing: msg('Do briefing do app'),
+  'app-suggestion': msg('Sugestão do app, não do relatório'),
 };
 
-export function seasonName(season: Pick<PlannedSeason, 'number' | 'title'>): string {
-  return season.number === null ? season.title : `Temporada ${season.number} · ${season.title}`;
+export function seasonName(season: Pick<PlannedSeason, 'number' | 'title'>, t: I18n['t']): string {
+  return season.number === null
+    ? t(season.title)
+    : t('Temporada {n}: {title}', { n: season.number, title: t(season.title) });
 }
 
 export function currentSeason(seasons: readonly PlannedSeason[], today: IsoDate) {
@@ -49,209 +59,134 @@ function weeks(start: IsoDate, end: IsoDate): number {
 const DEADLINE_REASONS: Record<Deadline['reason'], (d: Deadline) => string> = {
   graduation: (d) =>
     d.internshipLimit
-      ? 'a formatura vem antes do limite de 2 anos de estágio'
-      : 'a data da sua formatura',
+      ? msg('a formatura vem antes do limite de 2 anos de estágio')
+      : msg('a data da sua formatura'),
   'internship-limit': (d) =>
     d.graduationDate
-      ? 'o limite de 2 anos de estágio vem antes da formatura'
-      : 'o limite de 2 anos de estágio',
-  target: () => 'a data que você escolheu',
-  default: () => '12 meses a partir do começo, porque não há outra data; revise perto do fim',
+      ? msg('o limite de 2 anos de estágio vem antes da formatura')
+      : msg('o limite de 2 anos de estágio'),
+  target: () => msg('a data que você escolheu'),
+  default: () => msg('12 meses a partir do começo, porque não há outra data; revise perto do fim'),
 };
 
 export function DeadlineSummary({ deadline }: { deadline: Deadline }) {
+  const { t, date } = useI18n();
   return (
     <p className="text-muted">
-      Prazo do seu roteiro: <strong className="text-text">{formatDateBR(deadline.date)}</strong> (
-      {DEADLINE_REASONS[deadline.reason](deadline)}).
+      {t('Prazo do seu roteiro:')} <strong className="text-text">{date(deadline.date)}</strong> (
+      {t(DEADLINE_REASONS[deadline.reason](deadline))}).
     </p>
   );
 }
 
-const PRIORITY_LABELS: Record<
-  Priority['priority'],
-  { label: string; tone: 'accent' | 'info' | 'success' }
-> = {
-  high: { label: 'prioridade alta', tone: 'accent' },
-  medium: { label: 'prioridade média', tone: 'info' },
-  keep: { label: 'só revisão', tone: 'success' },
-};
-
-/** The fundamentals in the order the plan works on them, each with its reasons. */
-export function PrioritiesList({
-  priorities,
-  limit,
-}: {
-  priorities: readonly Priority[];
-  limit?: number;
-}) {
-  const shown = limit ? priorities.slice(0, limit) : priorities;
-  return (
-    <ol className="grid gap-2">
-      {shown.map((p, index) => {
-        const fundamental = fundamentalById(p.id);
-        const label = PRIORITY_LABELS[p.priority];
-        return (
-          <li
-            key={p.id}
-            className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-line bg-surface px-4 py-3"
-          >
-            <div className="min-w-0">
-              <p className="font-bold">
-                <span className="font-mono text-muted">{index + 1}. </span>
-                <span className={SERIES_TEXT_CLASS[fundamental.series]}>{p.label}</span>
-              </p>
-              <p className="text-sm text-muted">{p.reasons.join(' · ')}</p>
-            </div>
-            <Badge tone={label.tone}>{label.label}</Badge>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** The weekly rhythm as seven labeled days. */
-export function RhythmWeek({ rhythm }: { rhythm: Rhythm }) {
-  return (
-    <ul
-      className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
-      aria-label="Ritmo da semana"
-    >
-      {WEEKDAYS.map((day) => {
-        const focus = rhythm[String(day) as WeekdayKey];
-        return (
-          <li
-            key={day}
-            className={cn(
-              'rounded-md border px-3 py-2 text-sm',
-              focus === 'rest' ? 'border-line text-subtle' : 'border-line-strong bg-surface',
-            )}
-          >
-            <span className="block font-mono text-xs text-muted uppercase">
-              {WEEKDAY_LABELS[day].short}
-            </span>
-            <span className="block font-bold">{STUDY_FOCUS_LABELS[focus]}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 export function PlanNotes({ notes }: { notes: readonly PlanNote[] }) {
+  const { tx } = useI18n();
   if (notes.length === 0) return null;
   return (
     <div className="space-y-2">
       {notes.map((note) => (
         <Callout key={note.code} tone={note.code === 'deadline-passed' ? 'danger' : 'info'}>
-          {note.message}
+          {tx(note.text)}
         </Callout>
       ))}
     </div>
   );
 }
 
-interface SeasonCardProps {
+interface SeasonProps {
   season: PlannedSeason;
   today: IsoDate;
   compact?: boolean;
 }
 
-export function SeasonCard({ season, today, compact }: SeasonCardProps) {
+/** A season: a day break with its dates, then what it holds for this person. */
+export function SeasonCard({ season, today, compact }: SeasonProps) {
+  const { t, tx, date } = useI18n();
   const isCurrent = season.start <= today && today <= season.end;
   const isPast = season.end < today;
-  const elapsed = Math.min(
-    daysBetween(season.start, today) + 1,
-    daysBetween(season.start, season.end) + 1,
-  );
   const total = daysBetween(season.start, season.end) + 1;
+  const elapsed = Math.min(daysBetween(season.start, today) + 1, total);
+  const name = seasonName(season, t);
 
   return (
-    <article
-      aria-label={seasonName(season)}
-      className={cn(
-        'rounded-md border bg-surface p-5 shadow-card',
-        isCurrent ? 'spotlight border-accent-border' : 'border-line',
-      )}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-lg font-bold uppercase">{seasonName(season)}</h3>
-          <p className="font-mono text-sm text-muted">
-            {formatDateBR(season.start, 'short')} → {formatDateBR(season.end, 'short')} ·{' '}
-            {weeks(season.start, season.end)} semanas
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
+    <article aria-label={name} className="space-y-3">
+      <DayBreak>
+        <span className="min-w-0 truncate">{name}</span>
+        <span className="figures shrink-0 font-normal">
+          {date(season.start, 'short')} – {date(season.end, 'short')}
+        </span>
+      </DayBreak>
+
+      <div className="space-y-3 px-1">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>{t('{n} semanas', { n: weeks(season.start, season.end) })}</span>
           {isCurrent && (
             <Badge tone="accent" icon="play">
-              em andamento
+              {t('em andamento')}
             </Badge>
           )}
           {isPast && (
             <Badge tone="neutral" icon="check">
-              encerrada
+              {t('encerrada')}
             </Badge>
           )}
-          {season.origin === 'app-suggestion' && <Badge tone="info">sugestão do app</Badge>}
-        </div>
-      </header>
+          {season.origin === 'app-suggestion' && <Badge tone="info">{t('sugestão do app')}</Badge>}
+        </p>
 
-      {isCurrent && (
-        <ProgressBar
-          className="mt-3"
-          value={elapsed}
-          max={total}
-          label={`Tempo decorrido da ${seasonName(season)}`}
-        />
-      )}
+        {isCurrent && (
+          <ProgressBar
+            value={elapsed}
+            max={total}
+            label={t('Tempo decorrido da {season}', { season: name })}
+          />
+        )}
 
-      {season.personalFocus.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm" aria-label="Para você nesta temporada">
-          {season.personalFocus.map((item) => (
-            <li key={item} className="flex gap-2">
-              <Icon name="target" size={16} className="mt-0.5 shrink-0 text-accent-text" />
-              <span className="text-text">{item}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        {season.personalFocus.length > 0 && (
+          <ul className="space-y-1" aria-label={t('Para você nesta temporada')}>
+            {season.personalFocus.map((line) => (
+              <li key={line.key + JSON.stringify(line.params ?? {})} className="flex gap-2">
+                <Icon name="target" size={18} className="mt-0.5 shrink-0 text-accent-text" />
+                <span>{tx(line)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {!compact && (season.technicalFocus.length > 0 || season.careerFocus.length > 0) && (
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          {season.technicalFocus.length > 0 && (
-            <div>
-              <dt className="font-bold text-text">Foco técnico</dt>
-              <dd className="text-muted">
-                <ul className="mt-1 list-disc pl-5">
-                  {season.technicalFocus.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-          {season.careerFocus.length > 0 && (
-            <div>
-              <dt className="font-bold text-text">Carreira</dt>
-              <dd className="text-muted">
-                <ul className="mt-1 list-disc pl-5">
-                  {season.careerFocus.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
+        {!compact && (season.technicalFocus.length > 0 || season.careerFocus.length > 0) && (
+          <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            {season.technicalFocus.length > 0 && (
+              <div>
+                <dt className="font-bold text-text">{t('Foco técnico')}</dt>
+                <dd className="text-muted">
+                  <ul className="mt-1 list-disc pl-5">
+                    {season.technicalFocus.map((item) => (
+                      <li key={item}>{t(item)}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+            {season.careerFocus.length > 0 && (
+              <div>
+                <dt className="font-bold text-text">{t('Carreira')}</dt>
+                <dd className="text-muted">
+                  <ul className="mt-1 list-disc pl-5">
+                    {season.careerFocus.map((item) => (
+                      <li key={item}>{t(item)}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
 
-      <p className="mt-4 text-sm">
-        <span className="font-mono font-bold text-accent-text">SEASON FINALE · </span>
-        <span className="text-muted">{season.finale}</span>
-      </p>
-      {!compact && <p className="mt-2 text-xs text-subtle">{ORIGIN_LABELS[season.origin]}</p>}
+        <p className="text-sm">
+          <span className="font-bold text-text">{t('Season finale:')} </span>
+          <span className="text-muted">{t(season.finale)}</span>
+        </p>
+        {!compact && <p className="text-xs text-subtle">{t(ORIGIN_LABELS[season.origin])}</p>}
+      </div>
     </article>
   );
 }
@@ -268,8 +203,9 @@ type MilestoneLike = Pick<
   | 'reportStatus'
   | 'isEstimate'
   | 'caveat'
-> &
-  Partial<Pick<Milestone, 'edited' | 'doneAt' | 'notes' | 'linkVerified'>>;
+> & { ruleId: string | null } & Partial<
+    Pick<Milestone, 'edited' | 'doneAt' | 'notes' | 'linkVerified'>
+  >;
 
 interface MilestoneCardProps {
   milestone: MilestoneLike | MilestoneDraft;
@@ -278,101 +214,182 @@ interface MilestoneCardProps {
   compact?: boolean;
 }
 
+/** The short date in the left column of a strip: day/month, month/year or the quarter. */
+function leadDate(milestone: Pick<Milestone, 'date' | 'precision'>, language: string): string {
+  const [y, m, d] = milestone.date.split('-');
+  if (milestone.precision === 'day') return `${d}/${m}`;
+  if (milestone.precision === 'month') return `${m}/${y!.slice(2)}`;
+  const quarter = Math.ceil(Number(m) / 3);
+  return language === 'en' ? `Q${quarter}` : `${quarter}ºT`;
+}
+
+/** A milestone: a strip with the date, then its source, status and your notes. */
 export function MilestoneCard({ milestone, today, actions, compact }: MilestoneCardProps) {
+  const i18n = useI18n();
+  const { t, language } = i18n;
   const kind = MILESTONE_KIND_LABELS[milestone.kind];
   const status = REPORT_STATUS_LABELS[milestone.reportStatus];
   const full = milestone as MilestoneLike;
   const done = !!full.doneAt;
+  const title = milestoneTitle(full, t);
 
   return (
     <article
-      aria-label={milestone.title}
-      className={cn('rounded-md border border-line bg-surface p-4', done && 'opacity-80')}
+      aria-label={title}
+      className={cn(
+        'overflow-hidden rounded-[3px] border border-line bg-surface',
+        done && 'opacity-90',
+      )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <Icon
-            name={done ? 'check' : 'flag'}
-            className={cn('mt-1 shrink-0', SERIES_TEXT_CLASS[kind.series])}
-          />
-          <div className="min-w-0">
-            <h3 className={cn('font-sans text-base font-bold', done && 'line-through')}>
-              {milestone.title}
-            </h3>
-            <p className="text-sm text-muted">
-              <span className="font-mono">{formatMilestoneDate(milestone)}</span>
-              {' · '}
-              <span className={SERIES_TEXT_CLASS[kind.series]}>{kind.label}</span>
-            </p>
+      <Strip
+        tone={kind.series}
+        lead={leadDate(milestone, language)}
+        title={<span className={cn(done && 'line-through')}>{title}</span>}
+        detail={`${formatMilestoneDate(milestone, i18n)}, ${t(kind.label)}`}
+        aside={
+          done ? (
+            <span className="inline-flex items-center gap-1 text-sm font-bold">
+              <Icon name="check" size={16} /> {t('feito')}
+            </span>
+          ) : (
+            <span className="figures text-sm font-bold whitespace-nowrap">
+              {countdown(today, milestone.date, t)}
+            </span>
+          )
+        }
+        className="rounded-none border-0"
+      />
+
+      {!compact && (
+        <div className="space-y-2 px-4 py-3 text-sm">
+          <p className="text-muted">{t(milestone.description)}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-subtle">
+              {t('Fonte:')} {t(milestone.source)}
+            </span>
+            <Badge
+              tone={milestone.reportStatus === 'verified' ? 'success' : 'neutral'}
+              title={t(status.hint)}
+            >
+              {t(status.label)}
+            </Badge>
+            {milestone.isEstimate && <Badge tone="info">{t('estimativa')}</Badge>}
+            {full.linkVerified === false && (
+              <Badge tone="neutral">{t('link não verificado')}</Badge>
+            )}
+            {full.edited && (
+              <Badge tone="neutral" icon="edit">
+                {t('data editada por você')}
+              </Badge>
+            )}
           </div>
+          {milestone.caveat && (
+            <p className="text-muted">
+              <strong className="text-text">{t('Ressalva:')}</strong> {t(milestone.caveat)}
+            </p>
+          )}
+          {full.notes && (
+            <p className="rounded-[3px] bg-sunken px-3 py-2 text-muted">
+              <strong className="text-text">{t('Suas notas:')}</strong> {full.notes}
+            </p>
+          )}
+          {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
         </div>
-        {!done && (
-          <Badge tone={milestone.date < today ? 'neutral' : 'accent'} icon="clock">
-            {countdown(today, milestone.date)}
-          </Badge>
-        )}
-      </div>
-
-      {!compact && <p className="mt-2 text-sm text-muted">{milestone.description}</p>}
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="text-subtle">Fonte: {milestone.source}</span>
-        <Badge
-          tone={milestone.reportStatus === 'verified' ? 'success' : 'neutral'}
-          title={status.hint}
-        >
-          {status.label}
-        </Badge>
-        {milestone.isEstimate && <Badge tone="info">estimativa</Badge>}
-        {full.linkVerified === false && <Badge tone="neutral">link não verificado</Badge>}
-        {full.edited && (
-          <Badge tone="neutral" icon="edit">
-            data editada por você
-          </Badge>
-        )}
-        {done && (
-          <Badge tone="success" icon="check">
-            feito
-          </Badge>
-        )}
-      </div>
-
-      {milestone.caveat && (
-        <p className="mt-2 text-sm text-muted">
-          <strong className="text-text">Ressalva:</strong> {milestone.caveat}
-        </p>
       )}
-      {full.notes && (
-        <p className="mt-2 rounded-sm bg-sunken px-3 py-2 text-sm text-muted">
-          <strong className="text-text">Suas notas:</strong> {full.notes}
-        </p>
-      )}
-      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
     </article>
   );
 }
 
 /** Explains the status badges, so color is never the only signal. */
 export function StatusLegend() {
+  const { t } = useI18n();
   return (
-    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
       {Object.values(REPORT_STATUS_LABELS).map((status) => (
         <div key={status.label}>
-          <dt className="font-bold text-text">{status.label}</dt>
-          <dd className="text-muted">{status.hint}</dd>
+          <dt className="font-bold text-text">{t(status.label)}</dt>
+          <dd className="text-muted">{t(status.hint)}</dd>
         </div>
       ))}
       <div>
-        <dt className="font-bold text-text">Link não verificado</dt>
+        <dt className="font-bold text-text">{t('Link não verificado')}</dt>
         <dd className="text-muted">
-          O relatório traz as fontes só pelo nome. O app ainda não abriu nenhum link para conferir
-          (ver as pendências de verificação).
+          {t(
+            'O relatório traz as fontes só pelo nome. O app ainda não abriu nenhum link para conferir (ver as pendências de verificação).',
+          )}
         </dd>
       </div>
       <div>
-        <dt className="font-bold text-text">Estimativa</dt>
-        <dd className="text-muted">Data calculada por uma regra do relatório, não por um dado.</dd>
+        <dt className="font-bold text-text">{t('Estimativa')}</dt>
+        <dd className="text-muted">
+          {t('Data calculada por uma regra do relatório, não por um dado.')}
+        </dd>
       </div>
     </dl>
+  );
+}
+
+const PRIORITY_LABELS: Record<Priority['priority'], string> = {
+  high: msg('prioridade alta'),
+  medium: msg('prioridade média'),
+  keep: msg('só revisão'),
+};
+
+/** The fundamentals in the order the plan works on them, each with its reasons. */
+export function PrioritiesList({
+  priorities,
+  limit,
+}: {
+  priorities: readonly Priority[];
+  limit?: number;
+}) {
+  const { t, tx } = useI18n();
+  const shown = limit ? priorities.slice(0, limit) : priorities;
+  return (
+    <ol className="grid gap-2">
+      {shown.map((p, index) => (
+        <Strip
+          as="li"
+          key={p.id}
+          tone={fundamentalById(p.id).series}
+          // Only high priorities get the full color: the color says "start here".
+          quiet={p.priority !== 'high'}
+          lead={index + 1}
+          title={t(p.label)}
+          detail={p.reasons.map(tx).join('; ')}
+          aside={
+            <span className="rounded-full border border-black/30 px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+              {t(PRIORITY_LABELS[p.priority])}
+            </span>
+          }
+        />
+      ))}
+    </ol>
+  );
+}
+
+/** The weekly rhythm as seven strips, today marked. */
+export function RhythmWeek({ rhythm, today }: { rhythm: Rhythm; today?: Weekday }) {
+  const { t } = useI18n();
+  return (
+    <ol className="grid gap-1.5" aria-label={t('Ritmo da semana')}>
+      {WEEKDAYS.map((day) => {
+        const focus = rhythm[String(day) as WeekdayKey];
+        const isToday = day === today;
+        return (
+          <Strip
+            as="li"
+            key={day}
+            size="sm"
+            tone={FOCUS_SERIES[focus] ?? 'plain'}
+            lead={<span className="inline-block w-9">{t(WEEKDAY_LABELS[day].short)}</span>}
+            title={t(STUDY_FOCUS_LABELS[focus])}
+            aside={isToday ? <span className="text-xs font-bold">{t('hoje')}</span> : undefined}
+            aria-current={isToday ? 'date' : undefined}
+            className={cn(isToday && 'outline-2 outline-offset-2 outline-accent-border')}
+          />
+        );
+      })}
+    </ol>
   );
 }

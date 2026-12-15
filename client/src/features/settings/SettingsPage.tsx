@@ -1,7 +1,7 @@
 /**
- * Configurações of the active person: appearance (saved right away), profile
- * and study routine (each with its own "Salvar"), the JSON backup of the whole
- * Larnape, and removing the person.
+ * Configurações of the active person: appearance and language (saved right
+ * away), study routine and profile (each with its own "Salvar"), the JSON backup
+ * of the whole Larnape, and removing the person.
  */
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,8 @@ import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { ChoiceCards } from '../../components/ui/Choices.tsx';
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextField } from '../../components/ui/Field.tsx';
+import { PageHeader } from '../../components/ui/Strip.tsx';
+import { msg, rememberLanguage, useI18n } from '../../i18n/index.tsx';
 import {
   api,
   downloadBackup,
@@ -19,8 +21,8 @@ import {
   useImportBackup,
   useSaveProfile,
   useSaveSettings,
+  switchPerson,
 } from '../../lib/api.ts';
-import { switchPerson } from '../../lib/person.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { ErrorSummary } from '../profile/ErrorSummary.tsx';
 import {
@@ -32,7 +34,6 @@ import {
   WayFields,
 } from '../profile/ProfileFields.tsx';
 import { validateProfile, validateSettings, type FieldErrors } from '../profile/validation.ts';
-import { formatDateBR } from '../../../../shared/domain/calendar.ts';
 import {
   STUDY_FOCUSES,
   STUDY_FOCUS_LABELS,
@@ -42,6 +43,8 @@ import {
 } from '../../../../shared/domain/catalog.ts';
 import { suggestRhythm } from '../../../../shared/domain/personalize.ts';
 import {
+  LANGUAGES,
+  LANGUAGE_NAMES,
   TEXT_SIZES,
   TEXT_SIZE_LABELS,
   type Profile,
@@ -61,15 +64,12 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="space-y-5 rounded-lg border border-line bg-surface p-6 shadow-card"
-    >
+    <section aria-labelledby={id} className="space-y-6 border-t border-line pt-8">
       <div className="space-y-1">
-        <h2 id={id} className="text-xl font-bold">
+        <h2 id={id} className="text-2xl">
           {title}
         </h2>
-        {description && <p className="text-sm text-muted">{description}</p>}
+        {description && <p className="max-w-[65ch] text-sm text-muted">{description}</p>}
       </div>
       {children}
     </section>
@@ -77,58 +77,88 @@ function Section({
 }
 
 function AppearanceSection({ settings }: { settings: Settings }) {
+  const { t } = useI18n();
   const save = useSaveSettings();
   const set = (patch: Partial<Settings>) => save.mutate({ ...settings, ...patch });
   return (
-    <Section id="aparencia" title="Aparência" description="Estas opções são salvas na hora.">
+    <Section
+      id="aparencia"
+      title={t('Idioma e aparência')}
+      description={t('Estas opções são salvas na hora.')}
+    >
       <ChoiceCards
-        legend="Tema"
+        legend={t('Idioma do app')}
+        hint={t(
+          'Muda toda a interface e o conteúdo do Larnape. A trilha de inglês continua a mesma nos dois idiomas.',
+        )}
+        columns={2}
+        value={settings.language}
+        onChange={(language) => {
+          rememberLanguage(language);
+          set({ language });
+        }}
+        options={LANGUAGES.map((language) => ({
+          value: language,
+          label: LANGUAGE_NAMES[language],
+        }))}
+      />
+      <ChoiceCards
+        legend={t('Tema')}
         columns={3}
         value={settings.theme}
         onChange={(theme) => set({ theme })}
         options={[
-          { value: 'dark', label: 'Escuro', description: 'Sala de cinema' },
-          { value: 'light', label: 'Claro', description: 'Papel de roteiro' },
-          { value: 'system', label: 'Seguir o Windows' },
+          { value: 'dark', label: t('Escuro'), description: t('Quadro de produção') },
+          { value: 'light', label: t('Claro'), description: t('Quadro à luz do dia') },
+          { value: 'system', label: t('Seguir o sistema') },
         ]}
       />
       <ChoiceCards
-        legend="Animações"
+        legend={t('Tamanho do texto')}
+        columns={3}
+        value={settings.textSize}
+        onChange={(textSize) => set({ textSize })}
+        options={TEXT_SIZES.map((size) => ({ value: size, label: t(TEXT_SIZE_LABELS[size]) }))}
+      />
+      <ChoiceCards
+        legend={t('Animações')}
         columns={2}
         value={settings.motion}
         onChange={(motion) => set({ motion })}
         options={[
           {
             value: 'system',
-            label: 'Seguir o Windows',
-            description: 'Respeita “reduzir animações”',
+            label: t('Seguir o sistema'),
+            description: t('Respeita “reduzir animações”'),
           },
-          { value: 'reduced', label: 'Reduzir sempre', description: 'Só transições curtas' },
+          { value: 'reduced', label: t('Reduzir sempre'), description: t('Só transições curtas') },
         ]}
       />
-      <ChoiceCards
-        legend="Tamanho do texto"
-        columns={3}
-        value={settings.textSize}
-        onChange={(textSize) => set({ textSize })}
-        options={TEXT_SIZES.map((size) => ({ value: size, label: TEXT_SIZE_LABELS[size] }))}
-      />
       <Switch
-        label="Sons"
-        description="Tons curtos e originais para acerto, erro, fim de cena e ofensiva."
+        label={t('Sons')}
+        description={t('Tons curtos e originais para acerto, erro, fim de cena e ofensiva.')}
         checked={settings.sound}
         onCheckedChange={(sound) => set({ sound })}
       />
       {save.isError && (
         <Callout tone="danger" role="alert">
-          {errorMessage(save.error)}
+          {errorMessage(save.error, t)}
         </Callout>
       )}
     </Section>
   );
 }
 
+const PROFILE_PARTS = [
+  [msg('Quem é você'), IdentityFields],
+  [msg('Para onde você quer ir'), DirectionFields],
+  [msg('Ponto de partida'), StartingPointFields],
+  [msg('Do seu jeito'), WayFields],
+  [msg('Tempo de estudo'), StudyTimeFields],
+] as const;
+
 function ProfileSection({ saved }: { saved: Profile }) {
+  const { t } = useI18n();
   const save = useSaveProfile();
   const [profile, setProfile] = useState(saved);
   // When the saved profile changes (after saving or importing a backup), the form follows it.
@@ -150,12 +180,14 @@ function ProfileSection({ saved }: { saved: Profile }) {
   return (
     <Section
       id="perfil"
-      title="Perfil"
-      description="As mesmas perguntas do onboarding. Mudar a situação, o objetivo, os interesses ou as datas muda o seu roteiro."
+      title={t('Perfil')}
+      description={t(
+        'As mesmas perguntas do onboarding. Mudar a situação, o objetivo, os interesses ou as datas muda o seu roteiro.',
+      )}
     >
       <form
         noValidate
-        className="space-y-8"
+        className="space-y-10"
         onSubmit={(event) => {
           event.preventDefault();
           const found = validateProfile(profile);
@@ -168,40 +200,30 @@ function ProfileSection({ saved }: { saved: Profile }) {
         }}
       >
         <ErrorSummary ref={summaryRef} errors={errors} />
-        {(
-          [
-            ['Quem é você', IdentityFields],
-            ['Para onde você quer ir', DirectionFields],
-            ['Ponto de partida', StartingPointFields],
-            ['Do seu jeito', WayFields],
-            ['Tempo de estudo', StudyTimeFields],
-          ] as const
-        ).map(([legend, Part]) => (
+        {PROFILE_PARTS.map(([legend, Part]) => (
           <fieldset key={legend} className="space-y-4">
-            <legend className="mb-4 font-mono text-sm font-bold text-accent-text uppercase">
-              {legend}
-            </legend>
+            <legend className="mb-4 text-lg font-bold">{t(legend)}</legend>
             <Part {...props} />
           </fieldset>
         ))}
         <Switch
-          label="Recalcular os marcos com os novos dados"
-          description="Marcos cuja data você editou à mão continuam como estão."
+          label={t('Recalcular os marcos com os novos dados')}
+          description={t('Marcos cuja data você editou à mão continuam como estão.')}
           checked={recalculate}
           onCheckedChange={setRecalculate}
         />
         {save.isSuccess && (
           <Callout tone="success" role="status">
-            Perfil salvo{recalculate ? ' e marcos recalculados' : ''}.
+            {recalculate ? t('Perfil salvo e marcos recalculados.') : t('Perfil salvo.')}
           </Callout>
         )}
         {save.isError && (
           <Callout tone="danger" role="alert">
-            {errorMessage(save.error)}
+            {errorMessage(save.error, t)}
           </Callout>
         )}
         <Button type="submit" variant="primary" icon="check" disabled={save.isPending}>
-          Salvar perfil
+          {t('Salvar perfil')}
         </Button>
       </form>
     </Section>
@@ -215,48 +237,52 @@ function ExamPeriodsEditor({
   periods: Settings['examPeriods'];
   onChange: (periods: Settings['examPeriods']) => void;
 }) {
+  const { t } = useI18n();
   const update = (index: number, patch: Partial<Settings['examPeriods'][number]>) =>
     onChange(periods.map((p, i) => (i === index ? { ...p, ...patch } : p)));
 
   return (
     <div className="space-y-3">
       <div>
-        <p className="font-bold">Períodos de prova (modo prova)</p>
+        <p className="font-bold">{t('Períodos de prova (modo prova)')}</p>
         <p className="text-sm text-muted">
-          Nesses dias as metas caem pela metade sem quebrar a ofensiva. Espelha a redução de jornada
-          que a Lei do Estágio prevê em época de provas, quando consta do termo de compromisso.
+          {t(
+            'Nesses dias as metas caem pela metade sem quebrar a ofensiva. Espelha a redução de jornada que a Lei do Estágio prevê em época de provas, quando consta do termo de compromisso.',
+          )}
         </p>
       </div>
-      {periods.length === 0 && <p className="text-sm text-subtle">Nenhum período cadastrado.</p>}
+      {periods.length === 0 && (
+        <p className="text-sm text-subtle">{t('Nenhum período cadastrado.')}</p>
+      )}
       <ul className="space-y-3">
         {periods.map((period, index) => (
           <li
             key={index}
-            className="grid items-end gap-3 rounded-md border border-line bg-sunken p-3 sm:grid-cols-[1fr_1fr_1.5fr_auto]"
+            className="grid items-end gap-3 rounded-[4px] border border-line bg-sunken p-3 sm:grid-cols-[1fr_1fr_1.5fr_auto]"
           >
             <TextField
-              label="Início"
+              label={t('Início')}
               type="date"
               value={period.start}
               onChange={(e) => update(index, { start: e.target.value })}
             />
             <TextField
-              label="Fim"
+              label={t('Fim')}
               type="date"
               value={period.end}
               onChange={(e) => update(index, { end: e.target.value })}
             />
             <TextField
-              label="Nome"
+              label={t('Nome')}
               optional
-              placeholder="Ex.: provas do 1º bimestre"
+              placeholder={t('Ex.: provas do 1º bimestre')}
               value={period.label}
               maxLength={60}
               onChange={(e) => update(index, { label: e.target.value })}
             />
             <IconButton
               icon="trash"
-              label={`Remover o período ${index + 1}`}
+              label={t('Remover o período {n}', { n: index + 1 })}
               onClick={() => onChange(periods.filter((_, i) => i !== index))}
             />
           </li>
@@ -268,22 +294,30 @@ function ExamPeriodsEditor({
         disabled={periods.length >= 20}
         onClick={() => onChange([...periods, { start: '', end: '', label: '' }])}
       >
-        Adicionar período
+        {t('Adicionar período')}
       </Button>
     </div>
   );
 }
 
-/** The study part of the settings, without the appearance options saved by AppearanceSection. */
+/** The study part of the settings, without the options saved right away by AppearanceSection. */
 function studyKeyOf(settings: Settings): string {
-  return JSON.stringify({ ...settings, theme: null, motion: null, sound: null });
+  return JSON.stringify({
+    ...settings,
+    theme: null,
+    motion: null,
+    sound: null,
+    textSize: null,
+    language: null,
+  });
 }
 
 function StudySection({ current, profile }: { current: Settings; profile: Profile }) {
+  const { t } = useI18n();
   const save = useSaveSettings();
   const [draft, setDraft] = useState(current);
   // Follows the saved values when they change (after saving or importing a
-  // backup), but not when only the theme or the sound changed.
+  // backup), but not when only the appearance or the language changed.
   const savedKey = studyKeyOf(current);
   const [base, setBase] = useState(savedKey);
   if (base !== savedKey) {
@@ -300,20 +334,22 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
   return (
     <Section
       id="estudo"
-      title="Rotina de estudo"
-      description="Ritmo da semana, sessão desplugada, folgas, modo prova e virada do dia."
+      title={t('Rotina de estudo')}
+      description={t('Ritmo da semana, sessão desplugada, folgas, modo prova e virada do dia.')}
     >
       <form
         noValidate
         className="space-y-8"
         onSubmit={(event) => {
           event.preventDefault();
-          // Appearance may have changed meanwhile, so it comes from the saved settings.
+          // Appearance and language may have changed meanwhile, so they come from the saved settings.
           const next: Settings = {
             ...draft,
             theme: current.theme,
             motion: current.motion,
             sound: current.sound,
+            textSize: current.textSize,
+            language: current.language,
           };
           const found = validateSettings(next);
           setErrors(found);
@@ -328,10 +364,11 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
         <StudySettingsFields settings={draft} onChange={onChange} errors={errors} />
 
         <fieldset className="space-y-3">
-          <legend className="font-bold">Ritmo semanal</legend>
+          <legend className="font-bold">{t('Ritmo semanal')}</legend>
           <p className="text-sm text-muted">
-            O Diretor usa o ritmo para escolher o episódio do dia. O inglês aparece em pelo menos 3
-            episódios por semana, qualquer que seja o ritmo.
+            {t(
+              'O Diretor usa o ritmo para escolher o episódio do dia. O inglês aparece em pelo menos 3 episódios por semana, qualquer que seja o ritmo.',
+            )}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {WEEKDAYS.map((day) => {
@@ -339,7 +376,7 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
               return (
                 <SelectField
                   key={day}
-                  label={WEEKDAY_LABELS[day].long}
+                  label={t(WEEKDAY_LABELS[day].long)}
                   value={draft.rhythm[key]}
                   onChange={(e) =>
                     onChange({
@@ -351,7 +388,7 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
                   }
                   options={STUDY_FOCUSES.map((focus) => ({
                     value: focus,
-                    label: STUDY_FOCUS_LABELS[focus],
+                    label: t(STUDY_FOCUS_LABELS[focus]),
                   }))}
                 />
               );
@@ -362,7 +399,7 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
             icon="sparkle"
             onClick={() => onChange({ rhythm: suggestRhythm(profile, draft) })}
           >
-            Sugerir a partir do meu perfil
+            {t('Sugerir a partir do meu perfil')}
           </Button>
         </fieldset>
 
@@ -372,24 +409,26 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
         />
 
         <Switch
-          label="Próximo episódio automático"
-          description="Ao fim de um episódio, o próximo começa depois de uma contagem de 10 s que você pode cancelar."
+          label={t('Próximo episódio automático')}
+          description={t(
+            'Ao fim de um episódio, o próximo começa depois de uma contagem de 10 s que você pode cancelar.',
+          )}
           checked={draft.autoplayNext}
           onCheckedChange={(autoplayNext) => onChange({ autoplayNext })}
         />
 
         {save.isSuccess && (
           <Callout tone="success" role="status">
-            Rotina salva.
+            {t('Rotina salva.')}
           </Callout>
         )}
         {save.isError && (
           <Callout tone="danger" role="alert">
-            {errorMessage(save.error)}
+            {errorMessage(save.error, t)}
           </Callout>
         )}
         <Button type="submit" variant="primary" icon="check" disabled={save.isPending}>
-          Salvar rotina
+          {t('Salvar rotina')}
         </Button>
       </form>
     </Section>
@@ -409,6 +448,7 @@ function readExportedAt(data: unknown): string | null {
 }
 
 function BackupSection() {
+  const { t, date } = useI18n();
   const importBackup = useImportBackup();
   const fileInput = useRef<HTMLInputElement>(null);
   const [exported, setExported] = useState<string | null>(null);
@@ -424,7 +464,7 @@ function BackupSection() {
       const data: unknown = JSON.parse(await file.text());
       setPending({ fileName: file.name, exportedAt: readExportedAt(data), data });
     } catch {
-      setReadError(`O arquivo "${file.name}" não é um JSON válido.`);
+      setReadError(t('O arquivo "{name}" não é um JSON válido.', { name: file.name }));
     } finally {
       if (fileInput.current) fileInput.current.value = '';
     }
@@ -433,8 +473,10 @@ function BackupSection() {
   return (
     <Section
       id="backup"
-      title="Backup"
-      description="Tudo fica só neste computador, na pasta data/. O backup é um arquivo JSON com todas as pessoas deste Larnape."
+      title={t('Backup')}
+      description={t(
+        'Tudo fica só neste computador, na pasta data/. O backup é um arquivo JSON com todas as pessoas deste Larnape.',
+      )}
     >
       <div className="flex flex-wrap gap-3">
         <Button
@@ -443,13 +485,13 @@ function BackupSection() {
             setExportError(null);
             downloadBackup()
               .then(setExported)
-              .catch((error: unknown) => setExportError(errorMessage(error)));
+              .catch((error: unknown) => setExportError(errorMessage(error, t)));
           }}
         >
-          Exportar backup
+          {t('Exportar backup')}
         </Button>
         <Button icon="upload" onClick={() => fileInput.current?.click()}>
-          Importar backup…
+          {t('Importar backup…')}
         </Button>
         <input
           ref={fileInput}
@@ -463,8 +505,7 @@ function BackupSection() {
       </div>
       {exported && (
         <Callout tone="success" role="status">
-          Backup salvo como <code className="font-mono">{exported}</code> na pasta de downloads do
-          navegador.
+          {t('Backup salvo como {name} na pasta de downloads do navegador.', { name: exported })}
         </Callout>
       )}
       {(exportError || readError) && (
@@ -474,12 +515,15 @@ function BackupSection() {
       )}
       {importBackup.isSuccess && (
         <Callout tone="success" role="status">
-          Backup importado: {importBackup.data.rows} linhas em {importBackup.data.tables} tabelas.
+          {t('Backup importado: {rows} linhas em {tables} tabelas.', {
+            rows: importBackup.data.rows,
+            tables: importBackup.data.tables,
+          })}
         </Callout>
       )}
       {importBackup.isError && (
-        <Callout tone="danger" role="alert" title="Nada foi alterado">
-          {errorMessage(importBackup.error)}
+        <Callout tone="danger" role="alert" title={t('Nada foi alterado')}>
+          {errorMessage(importBackup.error, t)}
         </Callout>
       )}
 
@@ -487,21 +531,22 @@ function BackupSection() {
         <Dialog
           open
           onOpenChange={(open) => !open && setPending(null)}
-          title="Substituir os dados atuais?"
+          title={t('Substituir os dados atuais?')}
           description={
-            <>
-              O arquivo <code className="font-mono">{pending.fileName}</code>
-              {pending.exportedAt
-                ? `, exportado em ${formatDateBR(pending.exportedAt.slice(0, 10))},`
-                : ''}{' '}
-              vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e
-              marcos. Se algo der errado, nada é alterado.
-            </>
+            pending.exportedAt
+              ? t(
+                  'O arquivo {name}, exportado em {date}, vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.',
+                  { name: pending.fileName, date: date(pending.exportedAt.slice(0, 10)) },
+                )
+              : t(
+                  'O arquivo {name} vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.',
+                  { name: pending.fileName },
+                )
           }
         >
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setPending(null)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button
               variant="primary"
@@ -511,7 +556,7 @@ function BackupSection() {
                 importBackup.mutate(pending.data, { onSettled: () => setPending(null) })
               }
             >
-              Substituir meus dados
+              {t('Substituir meus dados')}
             </Button>
           </div>
         </Dialog>
@@ -521,6 +566,7 @@ function BackupSection() {
 }
 
 function RemovePersonSection({ person }: { person: ActivePerson }) {
+  const { t } = useI18n();
   const client = useQueryClient();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -535,29 +581,34 @@ function RemovePersonSection({ person }: { person: ActivePerson }) {
   return (
     <Section
       id="remover"
-      title="Remover pessoa"
-      description={`Apaga ${person.name} deste Larnape: perfil, roteiro, marcos e configurações. As outras pessoas continuam como estão.`}
+      title={t('Remover pessoa')}
+      description={t(
+        'Apaga {name} deste Larnape: perfil, roteiro, marcos e configurações. As outras pessoas continuam como estão.',
+        { name: person.name },
+      )}
     >
       <div>
         <Button variant="danger" icon="trash" onClick={() => setConfirming(true)}>
-          Remover {person.name}…
+          {t('Remover {name}…', { name: person.name })}
         </Button>
       </div>
       {confirming && (
         <Dialog
           open
           onOpenChange={(open) => !open && setConfirming(false)}
-          title={`Remover ${person.name}?`}
-          description="Não dá para desfazer, a não ser importando um backup feito antes. Se quiser guardar uma cópia, exporte o backup primeiro."
+          title={t('Remover {name}?', { name: person.name })}
+          description={t(
+            'Não dá para desfazer, a não ser importando um backup feito antes. Se quiser guardar uma cópia, exporte o backup primeiro.',
+          )}
         >
           {remove.isError && (
             <Callout tone="danger" role="alert">
-              {errorMessage(remove.error)}
+              {errorMessage(remove.error, t)}
             </Callout>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirming(false)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button
               variant="danger"
@@ -565,7 +616,7 @@ function RemovePersonSection({ person }: { person: ActivePerson }) {
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              Remover de vez
+              {t('Remover de vez')}
             </Button>
           </div>
         </Dialog>
@@ -576,17 +627,17 @@ function RemovePersonSection({ person }: { person: ActivePerson }) {
 
 export function SettingsPage() {
   usePageTitle('Configurações');
+  const { t } = useI18n();
   const person = useActivePerson();
   if (!person) return <Spinner />;
   const { profile, settings } = person;
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="font-mono text-sm text-accent-text">INT. CONFIGURAÇÕES</p>
-        <h1 className="text-3xl font-bold">Configurações</h1>
-        <p className="text-muted">Tudo o que você respondeu no onboarding pode ser mudado aqui.</p>
-      </header>
+    <div className="space-y-12">
+      <PageHeader
+        title={t('Configurações')}
+        lead={t('Tudo o que você respondeu no onboarding pode ser mudado aqui.')}
+      />
       <AppearanceSection settings={settings} />
       <StudySection current={settings} profile={profile} />
       <ProfileSection saved={profile} />

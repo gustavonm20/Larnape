@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { AREAS } from '../domain/catalog.ts';
+import type { Text } from '../i18n/text.ts';
 import { datePrecisionSchema, isoDateSchema, reportStatusSchema, slugSchema } from './common.ts';
 import { GOALS, MAIN_GOALS, STUDY_STATUSES, WORK_STATUSES } from './profile.ts';
 
@@ -132,7 +133,7 @@ export interface SeasonMeta {
   technicalFocus: string[];
   careerFocus: string[];
   /** Lines written for this person from their priorities and interests. */
-  personalFocus: string[];
+  personalFocus: Text[];
   finale: string;
   origin: SeasonOrigin;
 }

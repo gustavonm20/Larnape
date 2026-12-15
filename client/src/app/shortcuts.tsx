@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { Badge } from '../components/ui/Card.tsx';
+import { msg, useI18n } from '../i18n/index.tsx';
 
 interface Shortcut {
   keys: string[];
@@ -14,13 +15,13 @@ interface Shortcut {
 }
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  { keys: ['?'], action: 'Mostrar esta lista de atalhos' },
-  { keys: ['Tab', 'Shift + Tab'], action: 'Ir para o próximo controle ou voltar' },
-  { keys: ['Setas'], action: 'Trocar a opção marcada num grupo de escolhas' },
-  { keys: ['Esc'], action: 'Fechar um diálogo' },
-  { keys: ['1', '2', '3', '4'], action: 'Escolher uma alternativa num exercício', phase: 2 },
-  { keys: ['Enter'], action: 'Confirmar a resposta', phase: 2 },
-  { keys: ['Espaço'], action: 'Virar o flashcard nos Ensaios', phase: 2 },
+  { keys: ['?'], action: msg('Mostrar esta lista de atalhos') },
+  { keys: ['Tab', msg('Shift + Tab')], action: msg('Ir para o próximo controle ou voltar') },
+  { keys: [msg('Setas')], action: msg('Trocar a opção marcada num grupo de escolhas') },
+  { keys: ['Esc'], action: msg('Fechar um diálogo') },
+  { keys: ['1', '2', '3', '4'], action: msg('Escolher uma alternativa num exercício'), phase: 2 },
+  { keys: ['Enter'], action: msg('Confirmar a resposta'), phase: 2 },
+  { keys: [msg('Espaço')], action: msg('Virar o flashcard nos Ensaios'), phase: 2 },
 ];
 
 const ShortcutsContext = createContext<() => void>(() => {});
@@ -42,6 +43,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 export function ShortcutsProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { t } = useI18n();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -60,8 +62,8 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
       <Dialog
         open={open}
         onOpenChange={setOpen}
-        title="Atalhos do teclado"
-        description="Tudo no Larnape funciona só com o teclado."
+        title={t('Atalhos do teclado')}
+        description={t('Tudo no Larnape funciona só com o teclado.')}
       >
         <dl className="divide-y divide-line">
           {SHORTCUTS.map((shortcut) => (
@@ -70,17 +72,17 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
                 {shortcut.keys.map((key) => (
                   <kbd
                     key={key}
-                    className="rounded-sm border border-line-strong bg-sunken px-2 py-0.5 font-mono text-sm text-text"
+                    className="rounded-[3px] border border-line-strong bg-sunken px-2 py-0.5 font-mono text-sm text-text"
                   >
-                    {key}
+                    {t(key)}
                   </kbd>
                 ))}
               </dt>
               <dd className="text-right text-sm text-muted">
-                {shortcut.action}
+                {t(shortcut.action)}
                 {shortcut.phase && (
                   <Badge className="ml-2" tone="neutral">
-                    chega na Fase {shortcut.phase}
+                    {t('chega na Fase {phase}', { phase: shortcut.phase })}
                   </Badge>
                 )}
               </dd>

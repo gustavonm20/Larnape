@@ -1,14 +1,20 @@
 /**
- * Layout of the app after the onboarding: skip link, side menu, header with
- * theme, sound and shortcuts, and the page itself.
+ * Layout of the app after the onboarding (docs/adr/0015).
+ * - Computer: a rail on the left with the whole menu, like the header column of a
+ *   stripboard.
+ * - Phone: a tab bar at the bottom, within reach of the thumb, with the four main
+ *   screens and "Mais" for the rest.
+ * Focus moves to the new page after each navigation, so screen readers announce it.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { NAV_ITEMS } from './navigation.ts';
+import { NAV_ITEMS, PHONE_TABS } from './navigation.ts';
 import { useOpenShortcuts } from './shortcuts.tsx';
 import { Wordmark } from '../components/brand/Brand.tsx';
 import { IconButton } from '../components/ui/Button.tsx';
+import { Dialog } from '../components/ui/Dialog.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
+import { useI18n } from '../i18n/index.tsx';
 import { useActivePerson, useSaveSettings } from '../lib/api.ts';
 import { cn } from '../lib/cn.ts';
 import { resolvedTheme } from '../lib/preferences.ts';
@@ -17,6 +23,7 @@ function HeaderActions() {
   const person = useActivePerson();
   const save = useSaveSettings();
   const openShortcuts = useOpenShortcuts();
+  const { t } = useI18n();
   if (!person) return null;
   const { settings } = person;
   const isDark = resolvedTheme(settings.theme) === 'dark';
@@ -26,36 +33,130 @@ function HeaderActions() {
       {/* On a phone only the icon shows; the name stays in the accessible label. */}
       <Link
         to="/pessoas"
-        aria-label={`${person.name}: trocar de pessoa`}
-        title="Trocar de pessoa"
-        className="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center gap-2 rounded-md px-2 text-sm font-bold text-text no-underline hover:bg-raised sm:mr-1"
+        aria-label={t('{name}: trocar de pessoa', { name: person.name })}
+        title={t('Trocar de pessoa')}
+        className="inline-flex min-h-11 max-w-[12rem] min-w-11 items-center justify-center gap-2 rounded-[4px] px-2 text-sm font-bold text-text no-underline hover:bg-raised sm:mr-1"
       >
         <Icon name="users" />
         <span className="hidden truncate sm:inline">{person.name}</span>
       </Link>
       <IconButton
         icon={isDark ? 'sun' : 'moon'}
-        label={isDark ? 'Usar o tema claro' : 'Usar o tema escuro'}
+        label={isDark ? t('Usar o tema claro') : t('Usar o tema escuro')}
         onClick={() => save.mutate({ ...settings, theme: isDark ? 'light' : 'dark' })}
       />
       <IconButton
         icon={settings.sound ? 'volume' : 'mute'}
-        label={settings.sound ? 'Desligar os sons' : 'Ligar os sons'}
+        label={settings.sound ? t('Desligar os sons') : t('Ligar os sons')}
         aria-pressed={!settings.sound}
         onClick={() => save.mutate({ ...settings, sound: !settings.sound })}
       />
       {/* Keyboard shortcuts do not help on a touch screen; "?" still opens them. */}
       <span className="hidden sm:contents">
-        <IconButton icon="keyboard" label="Atalhos do teclado (?)" onClick={openShortcuts} />
+        <IconButton icon="keyboard" label={t('Atalhos do teclado (?)')} onClick={openShortcuts} />
       </span>
     </div>
   );
 }
 
+function RailLink({
+  item,
+  onNavigate,
+}: {
+  item: (typeof NAV_ITEMS)[number];
+  onNavigate?: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'relative flex min-h-11 items-center gap-3 rounded-[4px] py-2 pr-3 pl-4 no-underline transition-colors duration-150',
+          isActive ? 'bg-raised text-text' : 'text-muted hover:bg-raised hover:text-text',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {/* The active screen carries a tape tab, like the selected strip on a board. */}
+          <span
+            aria-hidden
+            className={cn(
+              'absolute inset-y-1.5 left-0 w-1 rounded-r-[2px]',
+              isActive ? 'bg-accent' : 'bg-transparent',
+            )}
+          />
+          <Icon name={item.icon} className={isActive ? 'text-accent-text' : undefined} />
+          <span className="leading-tight">
+            <span className="block font-bold">{t(item.label)}</span>
+            <span className="block text-xs text-subtle">{t(item.plain)}</span>
+          </span>
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+function PhoneTabBar({ onMore }: { onMore: () => void }) {
+  const { t } = useI18n();
+  const tabs = NAV_ITEMS.filter((item) => (PHONE_TABS as readonly string[]).includes(item.to));
+  return (
+    <nav
+      aria-label={t('Atalhos principais')}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {tabs.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold no-underline',
+                  isActive ? 'text-text' : 'text-muted',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'absolute inset-x-4 top-0 h-1 rounded-b-[2px]',
+                      isActive ? 'bg-accent' : 'bg-transparent',
+                    )}
+                  />
+                  <Icon name={item.icon} className={isActive ? 'text-accent-text' : undefined} />
+                  <span className="max-w-full truncate">{t(item.label)}</span>
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+        <li>
+          <button
+            type="button"
+            onClick={onMore}
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold text-muted"
+          >
+            <Icon name="menu" />
+            {t('Mais')}
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
 export function AppShell() {
   const { pathname } = useLocation();
+  const { t } = useI18n();
   const mainRef = useRef<HTMLElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const previousPath = useRef(pathname);
 
   // After a navigation, focus moves to the new page, so screen readers announce it.
@@ -67,80 +168,50 @@ export function AppShell() {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
       <a
         href="#conteudo"
-        className="sr-only z-50 rounded-md bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-[4px] bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
-        Pular para o conteúdo
+        {t('Pular para o conteúdo')}
       </a>
 
-      <aside
-        className={cn(
-          'border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r',
-          menuOpen ? 'block border-b' : 'hidden',
-        )}
-        id="menu-principal"
-      >
-        <div className="hidden px-5 pt-6 pb-4 lg:block">
-          <Link to="/" className="text-text no-underline" aria-label="Larnape, ir para o Início">
+      <aside className="hidden border-r border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+        <div className="px-5 pt-6 pb-4">
+          <Link
+            to="/"
+            className="text-text no-underline"
+            aria-label={t('Larnape, ir para o Início')}
+          >
             <Wordmark />
           </Link>
         </div>
-        <nav aria-label="Principal" className="flex-1 overflow-y-auto px-3 py-2">
+        <nav aria-label={t('Principal')} className="flex-1 overflow-y-auto px-3 py-2">
           <ul className="space-y-0.5">
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => setMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded-md px-3 py-2 no-underline transition-colors duration-150',
-                      isActive
-                        ? 'bg-raised text-text shadow-card'
-                        : 'text-muted hover:bg-raised hover:text-text',
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon
-                        name={item.icon}
-                        className={isActive ? 'text-accent-text' : undefined}
-                      />
-                      <span className="leading-tight">
-                        <span className="block font-bold">{item.label}</span>
-                        <span className="block text-xs text-subtle">{item.plain}</span>
-                      </span>
-                    </>
-                  )}
-                </NavLink>
+                <RailLink item={item} />
               </li>
             ))}
           </ul>
         </nav>
         <div className="border-t border-line px-5 py-4 text-xs text-subtle">
           <Link to="/styleguide" className="text-subtle">
-            Styleguide (interno)
+            {t('Styleguide (interno)')}
           </Link>
-          <p className="mt-1">Tudo fica no seu PC. Nenhuma telemetria.</p>
+          <p className="mt-1">{t('Tudo fica no seu computador. Nenhuma telemetria.')}</p>
         </div>
       </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-bg/90 px-3 py-2 backdrop-blur sm:px-4 lg:px-8">
+      <div className="min-w-0 pb-20 lg:pb-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-bg/95 px-3 py-1.5 sm:px-4 lg:px-8">
           {/* On narrow screens with large text, the wordmark is cut before the page overflows. */}
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden lg:hidden">
-            <IconButton
-              icon={menuOpen ? 'close' : 'menu'}
-              label={menuOpen ? 'Fechar o menu' : 'Abrir o menu'}
-              aria-expanded={menuOpen}
-              aria-controls="menu-principal"
-              onClick={() => setMenuOpen((open) => !open)}
-            />
-            <Link to="/" className="text-text no-underline" aria-label="Larnape, ir para o Início">
+          <div className="flex min-w-0 items-center overflow-hidden lg:hidden">
+            <Link
+              to="/"
+              className="text-text no-underline"
+              aria-label={t('Larnape, ir para o Início')}
+            >
               <Wordmark className="text-lg" />
             </Link>
           </div>
@@ -152,11 +223,24 @@ export function AppShell() {
           id="conteudo"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl px-4 py-8 outline-none lg:px-8"
+          className="mx-auto w-full max-w-5xl px-4 py-8 outline-none lg:px-8"
         >
           <Outlet />
         </main>
       </div>
+
+      <PhoneTabBar onMore={() => setMoreOpen(true)} />
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen} title={t('Menu')}>
+        <nav aria-label={t('Principal')}>
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <RailLink item={item} onNavigate={() => setMoreOpen(false)} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Dialog>
     </div>
   );
 }

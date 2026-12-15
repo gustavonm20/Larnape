@@ -164,37 +164,57 @@ export function localDay(
 
 export type DatePrecision = 'day' | 'month' | 'quarter';
 
-const longFormatter = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'UTC',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'UTC',
-  month: 'long',
-  year: 'numeric',
-});
-const shortFormatter = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
+/** Locales for dates. English uses day-month-year (en-GB), so dates read the same way as in Brazil. */
+export type DateLocale = 'pt-BR' | 'en';
+const INTL_LOCALE: Record<DateLocale, string> = { 'pt-BR': 'pt-BR', en: 'en-GB' };
 
-/** Formats a plain date in Brazilian Portuguese, respecting how precise the date is. */
-export function formatDateBR(date: IsoDate, precision: DatePrecision | 'short' = 'day'): string {
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(locale: DateLocale, kind: 'long' | 'month' | 'short' | 'weekday') {
+  const key = `${locale}:${kind}`;
+  let found = formatters.get(key);
+  if (!found) {
+    const options: Intl.DateTimeFormatOptions =
+      kind === 'long'
+        ? { day: 'numeric', month: 'long', year: 'numeric' }
+        : kind === 'month'
+          ? { month: 'long', year: 'numeric' }
+          : kind === 'short'
+            ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+            : { weekday: 'long' };
+    found = new Intl.DateTimeFormat(INTL_LOCALE[locale], { timeZone: 'UTC', ...options });
+    formatters.set(key, found);
+  }
+  return found;
+}
+
+/** Formats a plain date in the given language, respecting how precise the date is. */
+export function formatDate(
+  date: IsoDate,
+  precision: DatePrecision | 'short' = 'day',
+  locale: DateLocale = 'pt-BR',
+): string {
   const ms = toUtcMs(date);
   switch (precision) {
     case 'short':
-      return shortFormatter.format(ms);
+      return formatter(locale, 'short').format(ms);
     case 'month':
-      return monthFormatter.format(ms);
+      return formatter(locale, 'month').format(ms);
     case 'quarter': {
       const [y, m] = date.split('-').map(Number) as [number, number];
-      return `${Math.ceil(m / 3)}º trimestre de ${y}`;
+      const quarter = Math.ceil(m / 3);
+      return locale === 'en' ? `Q${quarter} ${y}` : `${quarter}º trimestre de ${y}`;
     }
     default:
-      return longFormatter.format(ms);
+      return formatter(locale, 'long').format(ms);
   }
+}
+
+/** The weekday name of a date ("segunda-feira", "Monday"). */
+export function formatWeekday(date: IsoDate, locale: DateLocale = 'pt-BR'): string {
+  return formatter(locale, 'weekday').format(toUtcMs(date));
+}
+
+/** Formats a plain date in Brazilian Portuguese, respecting how precise the date is. */
+export function formatDateBR(date: IsoDate, precision: DatePrecision | 'short' = 'day'): string {
+  return formatDate(date, precision, 'pt-BR');
 }

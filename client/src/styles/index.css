@@ -29,12 +29,37 @@
   --color-series-security: var(--series-security);
   --color-series-languages: var(--series-languages);
   --color-series-career: var(--series-career);
-  --shadow-card: var(--shadow-card);
+  --color-strip-ink: var(--strip-ink);
+  --color-strip-ink-muted: var(--strip-ink-muted);
+  --color-strip-data: var(--strip-data);
+  --color-strip-code: var(--strip-code);
+  --color-strip-tools: var(--strip-tools);
+  --color-strip-systems: var(--strip-systems);
+  --color-strip-cloud: var(--strip-cloud);
+  --color-strip-security: var(--strip-security);
+  --color-strip-languages: var(--strip-languages);
+  --color-strip-career: var(--strip-career);
+  --color-strip-plain: var(--strip-plain);
+  --color-tab-data: var(--tab-data);
+  --color-tab-code: var(--tab-code);
+  --color-tab-tools: var(--tab-tools);
+  --color-tab-systems: var(--tab-systems);
+  --color-tab-cloud: var(--tab-cloud);
+  --color-tab-security: var(--tab-security);
+  --color-tab-languages: var(--tab-languages);
+  --color-tab-career: var(--tab-career);
+  --color-tab-plain: var(--tab-plain);
+  --color-break: var(--break);
+  --color-on-break: var(--on-break);
+  --shadow-overlay: var(--shadow-overlay);
   --ease-standard: var(--ease-standard);
 }
 
 @theme {
   --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  /* Courier Prime: the screenplay face, only for page titles (docs/adr/0015). */
+  --font-display: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+  /* JetBrains Mono: only for code. */
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Type scale 1.25 (major third), base 16px */
@@ -72,11 +97,17 @@
     min-height: 100dvh;
   }
 
-  h1,
+  /* Page titles look like the title page of a screenplay; the rest stays in the reading face. */
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
   h2,
   h3 {
-    font-family: var(--font-mono);
-    letter-spacing: -0.01em;
+    font-weight: 700;
     text-wrap: balance;
   }
 
@@ -142,10 +173,25 @@ html[data-text-size='larger'] {
   }
 }
 
+/* The one orchestrated moment: the tab of today's strip is drawn when the page opens. */
+@keyframes tab-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-tab {
+  transform-origin: top;
+  animation: tab-draw var(--duration-enter) var(--ease-standard) both;
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -161,6 +207,7 @@ html[data-text-size='larger'] {
   animation: rise-in var(--duration-enter) var(--ease-standard) both;
 }
 
-.spotlight {
-  background-image: var(--spotlight);
+/* Numbers that line up in columns (dates, counts, scene numbers). */
+.figures {
+  font-variant-numeric: tabular-nums;
 }

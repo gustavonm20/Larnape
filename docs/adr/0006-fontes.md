@@ -13,6 +13,8 @@ O app precisa funcionar offline e não pode chamar serviços de terceiros sem ne
 - **JetBrains Mono** (500 e 700) para a marca, os "slugs" de cena, códigos e números.
 - As duas têm licença **SIL Open Font License 1.1** e vêm pelos pacotes `@fontsource`, importados em `client/src/main.tsx`. Os arquivos entram no build, sem CDN.
 
+**Atualização em 15/12/2026 (ADR 0015):** os títulos de página passaram a usar **Courier Prime** (700), a fonte feita para roteiros, também sob a SIL OFL 1.1, via `@fontsource/courier-prime`. A JetBrains Mono ficou só para código.
+
 ## Consequências
 
 - Nenhuma requisição externa para fontes. A CSP não precisa liberar outro domínio.

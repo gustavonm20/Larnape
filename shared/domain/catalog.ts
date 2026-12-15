@@ -184,6 +184,28 @@ export const STUDY_FOCUS_LABELS: Record<StudyFocus, string> = {
   rest: 'Folga planejada',
 };
 
+/** The strip color of each focus of the rhythm (null: a plain strip). */
+export const FOCUS_SERIES: Record<StudyFocus, Series | null> = {
+  'python-cs50': 'code',
+  'cs50-python': 'code',
+  sql: 'data',
+  'git-linux': 'tools',
+  python: 'code',
+  git: 'tools',
+  linux: 'systems',
+  cloud: 'cloud',
+  http: 'cloud',
+  'docker-cicd': 'tools',
+  networking: 'systems',
+  security: 'security',
+  testing: 'code',
+  english: 'languages',
+  'own-theme': 'career',
+  review: null,
+  special: 'career',
+  rest: null,
+};
+
 export type WeekdayKey = `${Weekday}`;
 export type Rhythm = Record<WeekdayKey, StudyFocus>;
 

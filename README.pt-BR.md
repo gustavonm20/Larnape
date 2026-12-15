@@ -47,7 +47,8 @@ Depois abra http://127.0.0.1:3717.
 ## Primeiro uso
 
 1. O app abre no **onboarding**, igual para qualquer pessoa e em branco: quem é você (estudos e trabalho), para onde você quer ir (objetivo, interesses e prazo), seu ponto de partida, do seu jeito (como você aprende e o que ajuda, como texto maior ou sem sons), seu tempo e a prévia do seu roteiro. Só aparecem as perguntas que valem para você. Leva poucos minutos e dá para fazer só com o teclado: Tab para andar, Enter para avançar. Se o servidor cair no meio, as respostas ficam guardadas no aparelho.
-2. Mais de uma pessoa pode usar o mesmo Larnape: em **Pessoas** (o ícone no topo) você troca de pessoa ou adiciona alguém. Não há senha entre pessoas.
+2. O app inteiro funciona em português ou em inglês: escolha no próprio onboarding (botões "Português | English") ou depois em Configurações → Idioma e aparência.
+3. Mais de uma pessoa pode usar o mesmo Larnape: em **Pessoas** (o ícone no topo) você troca de pessoa ou adiciona alguém. Não há senha entre pessoas.
 2. Ao confirmar, você vai para **Seu roteiro**, com as temporadas e os marcos com data, fonte e status. Cada marco pode ser editado ou marcado como feito.
 3. Em **Configurações** você muda o perfil, o ritmo da semana, as folgas, os períodos de prova, o tema, o som e faz o backup.
 4. Aperte `?` em qualquer tela para ver os atalhos.

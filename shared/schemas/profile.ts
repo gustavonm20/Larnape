@@ -378,7 +378,17 @@ export const TEXT_SIZE_LABELS: Record<(typeof TEXT_SIZES)[number], string> = {
   larger: 'Maior',
 };
 
+/** Languages of the whole app (docs/adr/0014). Portuguese is the source. */
+export const LANGUAGES = ['pt-BR', 'en'] as const;
+export type Language = (typeof LANGUAGES)[number];
+/** Each language named in itself, so anyone can find their own. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  'pt-BR': 'Português (Brasil)',
+  en: 'English',
+};
+
 export const settingsSchema = z.object({
+  language: z.enum(LANGUAGES),
   theme: z.enum(['dark', 'light', 'system']),
   sound: z.boolean(),
   motion: z.enum(['system', 'reduced']),
@@ -395,6 +405,7 @@ export const settingsSchema = z.object({
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'pt-BR',
   theme: 'dark',
   sound: true,
   motion: 'system',

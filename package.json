@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",

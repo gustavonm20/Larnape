@@ -92,12 +92,12 @@ describe('onboarding', () => {
     await next(user);
 
     await heading('Seu roteiro');
-    expect(await screen.findByText('Temporada 1 · Teste s1')).toBeTruthy();
+    expect(await screen.findByText('Temporada 1: Teste s1')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Seu foco, em ordem' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Confirmar e começar' }));
 
     // After saving, the app opens the generated roteiro of the new person.
-    expect(await screen.findByText(/Plano por temporada até o seu prazo/)).toBeTruthy();
+    expect(await screen.findByText(/As datas são um ritmo sugerido/)).toBeTruthy();
     const saved = calls.find((c) => c.method === 'POST' && c.path === '/api/people');
     const body = saved?.body as OnboardingInput;
     expect(body.profile).toMatchObject({
@@ -169,7 +169,7 @@ describe('onboarding', () => {
 
     api.state.down = false;
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByText('Temporada 1 · Teste s1')).toBeTruthy();
+    expect(await screen.findByText('Temporada 1: Teste s1')).toBeTruthy();
 
     // Closing the tab and coming back resumes the same step with the same answers.
     first.unmount();
@@ -184,6 +184,40 @@ describe('onboarding', () => {
     expect((screen.getByRole('checkbox', { name: 'Dados e BI' }) as HTMLInputElement).checked).toBe(
       true,
     );
+  });
+});
+
+describe('language', () => {
+  it('switches the whole onboarding to English and keeps the choice for the new person', async () => {
+    const { calls } = installFakeApi();
+    const user = userEvent.setup();
+    renderApp('/onboarding');
+    await heading('Quem é você');
+
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    expect(await heading('Who you are')).toBeTruthy();
+    expect(document.documentElement.lang).toBe('en');
+
+    // Validation messages follow the language too.
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('alert').textContent).toContain('Tell us what to call you.');
+
+    await user.type(screen.getByLabelText('What should we call you'), 'Sam');
+    await user.click(screen.getByRole('radio', { name: /I am not studying right now/ }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await heading('Where you want to go');
+    await user.click(screen.getByRole('checkbox', { name: 'Data and BI' }));
+    for (const step of ['Your starting point', 'Your way', 'Your time']) {
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await heading(step);
+    }
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await heading('Your script');
+    expect(await screen.findByRole('heading', { name: 'Your focus, in order' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Confirm and start' }));
+
+    const saved = calls.find((c) => c.method === 'POST' && c.path === '/api/people');
+    expect((saved?.body as OnboardingInput).settings.language).toBe('en');
   });
 });
 

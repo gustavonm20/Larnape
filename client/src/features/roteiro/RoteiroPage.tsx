@@ -1,9 +1,14 @@
-/** "Seu roteiro": the seasons with real dates and the milestone timeline. */
+/**
+ * "Seu roteiro": the plan of the active person. Dates are the suggested pace;
+ * episodes open when the ones before them are done (docs/adr/0013).
+ */
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/Field.tsx';
+import { PageHeader } from '../../components/ui/Strip.tsx';
+import { msg, useI18n } from '../../i18n/index.tsx';
 import {
   errorMessage,
   useActivePerson,
@@ -11,8 +16,9 @@ import {
   usePlan,
   useRecalculateMilestones,
 } from '../../lib/api.ts';
+import { milestoneTitle } from '../../lib/labels.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
-import { formatDateBR, isAppDate } from '../../../../shared/domain/calendar.ts';
+import { isAppDate, isoWeekday } from '../../../../shared/domain/calendar.ts';
 import type { Milestone, MilestonePatch } from '../../../../shared/schemas/api.ts';
 import {
   DeadlineSummary,
@@ -25,9 +31,9 @@ import {
 } from './parts.tsx';
 
 const PRECISION_OPTIONS = [
-  { value: 'day', label: 'Dia exato' },
-  { value: 'month', label: 'Até o fim do mês' },
-  { value: 'quarter', label: 'Até o fim do trimestre' },
+  { value: 'day', label: msg('Dia exato') },
+  { value: 'month', label: msg('Até o fim do mês') },
+  { value: 'quarter', label: msg('Até o fim do trimestre') },
 ];
 
 function EditMilestoneDialog({
@@ -37,6 +43,7 @@ function EditMilestoneDialog({
   milestone: Milestone;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const patch = usePatchMilestone();
   const [date, setDate] = useState(milestone.date);
   const [precision, setPrecision] = useState(milestone.precision);
@@ -44,7 +51,7 @@ function EditMilestoneDialog({
   const [done, setDone] = useState(!!milestone.doneAt);
   const [tried, setTried] = useState(false);
   const dateError =
-    tried && !isAppDate(date) ? 'Informe uma data válida, com dia, mês e ano.' : undefined;
+    tried && !isAppDate(date) ? msg('Informe uma data válida, com dia, mês e ano.') : undefined;
 
   function save() {
     setTried(true);
@@ -63,8 +70,8 @@ function EditMilestoneDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Editar marco"
-      description={milestone.title}
+      title={t('Editar marco')}
+      description={milestoneTitle(milestone, t)}
     >
       <form
         className="grid gap-5"
@@ -75,43 +82,43 @@ function EditMilestoneDialog({
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
-            label="Data"
+            label={t('Data')}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             error={dateError}
           />
           <SelectField
-            label="Precisão"
+            label={t('Precisão')}
             value={precision}
             onChange={(e) => setPrecision(e.target.value as Milestone['precision'])}
-            options={PRECISION_OPTIONS}
+            options={PRECISION_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
           />
         </div>
         {milestone.ruleId && (
           <p className="text-sm text-muted">
-            Se você mudar a data, ela deixa de ser recalculada quando o perfil mudar.
+            {t('Se você mudar a data, ela deixa de ser recalculada quando o perfil mudar.')}
           </p>
         )}
         <TextAreaField
-          label="Notas"
+          label={t('Notas')}
           optional
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           maxLength={2000}
         />
-        <Switch label="Marco concluído" checked={done} onCheckedChange={setDone} />
+        <Switch label={t('Marco concluído')} checked={done} onCheckedChange={setDone} />
         {patch.isError && (
           <Callout tone="danger" role="alert">
-            {errorMessage(patch.error)}
+            {errorMessage(patch.error, t)}
           </Callout>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" type="submit" icon="check" disabled={patch.isPending}>
-            Salvar
+            {t('Salvar')}
           </Button>
         </div>
       </form>
@@ -121,17 +128,18 @@ function EditMilestoneDialog({
 
 export function RoteiroPage() {
   usePageTitle('Seu roteiro');
+  const { t, date } = useI18n();
   const { data, isPending, isError, error } = usePlan();
   const person = useActivePerson();
   const patch = usePatchMilestone();
   const recalculate = useRecalculateMilestones();
   const [editing, setEditing] = useState<Milestone | null>(null);
 
-  if (isPending) return <Spinner label="Montando seu roteiro…" />;
+  if (isPending) return <Spinner label={t('Montando seu roteiro…')} />;
   if (isError) {
     return (
-      <Callout tone="danger" role="alert" title="Não foi possível carregar o roteiro">
-        {errorMessage(error)}
+      <Callout tone="danger" role="alert" title={t('Não foi possível carregar o roteiro')}>
+        {errorMessage(error, t)}
       </Callout>
     );
   }
@@ -141,51 +149,62 @@ export function RoteiroPage() {
   const done = milestones.filter((m) => m.doneAt);
   const past = milestones.filter((m) => !m.doneAt && m.date < today);
 
-  const actionsFor = (milestone: Milestone) => (
-    <>
-      {/* The hidden part tells screen readers which of the many "Editar" buttons this is. */}
-      <Button size="sm" icon="edit" onClick={() => setEditing(milestone)}>
-        Editar<span className="sr-only">: {milestone.title}</span>
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={milestone.doneAt ? 'refresh' : 'check'}
-        disabled={patch.isPending}
-        onClick={() => patch.mutate({ id: milestone.id, patch: { done: !milestone.doneAt } })}
-      >
-        {milestone.doneAt ? 'Desmarcar' : 'Marcar como feito'}
-        <span className="sr-only">: {milestone.title}</span>
-      </Button>
-    </>
+  const actionsFor = (milestone: Milestone) => {
+    const title = milestoneTitle(milestone, t);
+    return (
+      <>
+        {/* The hidden part tells screen readers which of the many "Editar" buttons this is. */}
+        <Button size="sm" icon="edit" onClick={() => setEditing(milestone)}>
+          {t('Editar')}
+          <span className="sr-only">: {title}</span>
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={milestone.doneAt ? 'refresh' : 'check'}
+          disabled={patch.isPending}
+          onClick={() => patch.mutate({ id: milestone.id, patch: { done: !milestone.doneAt } })}
+        >
+          {milestone.doneAt ? t('Desmarcar') : t('Marcar como feito')}
+          <span className="sr-only">: {title}</span>
+        </Button>
+      </>
+    );
+  };
+
+  const milestoneList = (list: Milestone[]) => (
+    <ol className="grid gap-3">
+      {list.map((milestone) => (
+        <li key={milestone.id}>
+          <MilestoneCard milestone={milestone} today={today} actions={actionsFor(milestone)} />
+        </li>
+      ))}
+    </ol>
   );
 
   return (
-    <div className="space-y-10">
-      <header className="space-y-3">
-        <p className="font-mono text-sm text-accent-text">
-          INT. SEU ROTEIRO — ATÉ {formatDateBR(plan.deadline.date, 'month').toUpperCase()}
-        </p>
-        <h1 className="text-3xl font-bold">Seu roteiro</h1>
-        <p className="text-muted">
-          Plano por temporada até o seu prazo, feito a partir das suas respostas. Hoje é{' '}
-          <strong className="text-text">{formatDateBR(today)}</strong>; o plano foi gerado a partir
-          de {formatDateBR(planStart)}.
-        </p>
+    <div className="space-y-12">
+      <PageHeader
+        title={t('Seu roteiro')}
+        lead={t(
+          'O plano até {date}, feito a partir das suas respostas e gerado em {start}. As datas são um ritmo sugerido: cada episódio abre quando você conclui os anteriores.',
+          { date: date(plan.deadline.date, 'month'), start: date(planStart) },
+        )}
+      >
         <DeadlineSummary deadline={plan.deadline} />
         <PlanNotes notes={plan.notes} />
-      </header>
+      </PageHeader>
 
       {plan.priorities.length > 0 && (
         <section aria-labelledby="foco" className="space-y-4">
-          <div>
-            <h2 id="foco" className="text-xl font-bold">
-              Seu foco
+          <div className="space-y-1">
+            <h2 id="foco" className="text-xl">
+              {t('Seu foco')}
             </h2>
-            <p className="text-sm text-muted">
-              Os fundamentos em ordem: o que mais importa para os seus interesses e você conhece
-              menos vem primeiro. É uma sugestão do app; mude seu nível em Configurações e a ordem
-              se ajusta.
+            <p className="max-w-[65ch] text-sm text-muted">
+              {t(
+                'Os fundamentos em ordem: o que mais importa para os seus interesses e você conhece menos vem primeiro. É uma sugestão do app; mude seu nível em Configurações e a ordem se ajusta.',
+              )}
             </p>
           </div>
           <PrioritiesList priorities={plan.priorities} />
@@ -194,18 +213,18 @@ export function RoteiroPage() {
 
       {person && (
         <section aria-labelledby="semana" className="space-y-4">
-          <h2 id="semana" className="text-xl font-bold">
-            Sua semana
+          <h2 id="semana" className="text-xl">
+            {t('Sua semana')}
           </h2>
-          <RhythmWeek rhythm={person.settings.rhythm} />
+          <RhythmWeek rhythm={person.settings.rhythm} today={isoWeekday(today)} />
         </section>
       )}
 
-      <section aria-labelledby="temporadas" className="space-y-4">
-        <h2 id="temporadas" className="text-xl font-bold">
-          Temporadas
+      <section aria-labelledby="temporadas" className="space-y-6">
+        <h2 id="temporadas" className="text-xl">
+          {t('Temporadas')}
         </h2>
-        <ol className="grid gap-4">
+        <ol className="grid gap-8">
           {plan.seasons.map((season) => (
             <li key={season.id}>
               <SeasonCard season={season} today={today} />
@@ -216,12 +235,12 @@ export function RoteiroPage() {
 
       <section aria-labelledby="marcos" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="marcos" className="text-xl font-bold">
-              Marcos
+          <div className="space-y-1">
+            <h2 id="marcos" className="text-xl">
+              {t('Marcos')}
             </h2>
             <p className="text-sm text-muted">
-              Datas editáveis, cada uma com fonte e status (dados de dez/2026).
+              {t('Datas editáveis, cada uma com fonte e status (dados de dez/2026).')}
             </p>
           </div>
           <Button
@@ -230,69 +249,45 @@ export function RoteiroPage() {
             disabled={recalculate.isPending}
             onClick={() => recalculate.mutate()}
           >
-            Recalcular a partir do perfil
+            {t('Recalcular a partir do perfil')}
           </Button>
         </div>
         {recalculate.isSuccess && (
           <Callout tone="success" role="status">
-            Marcos recalculados. Os que você editou ficaram como estavam.
+            {t('Marcos recalculados. Os que você editou ficaram como estavam.')}
           </Callout>
         )}
         {(patch.isError || recalculate.isError) && (
           <Callout tone="danger" role="alert">
-            {errorMessage(patch.error ?? recalculate.error)}
+            {errorMessage(patch.error ?? recalculate.error, t)}
           </Callout>
         )}
 
-        <h3 className="font-mono text-sm font-bold text-muted uppercase">
-          Próximos ({upcoming.length})
-        </h3>
-        <ol className="grid gap-3">
-          {upcoming.map((milestone) => (
-            <li key={milestone.id}>
-              <MilestoneCard milestone={milestone} today={today} actions={actionsFor(milestone)} />
-            </li>
-          ))}
-        </ol>
+        <h3 className="text-base text-muted">{t('Próximos ({n})', { n: upcoming.length })}</h3>
+        {milestoneList(upcoming)}
 
         {done.length > 0 && (
-          <details className="rounded-md border border-line p-4">
-            <summary className="cursor-pointer font-bold">Concluídos ({done.length})</summary>
-            <ol className="mt-3 grid gap-3">
-              {done.map((milestone) => (
-                <li key={milestone.id}>
-                  <MilestoneCard
-                    milestone={milestone}
-                    today={today}
-                    actions={actionsFor(milestone)}
-                  />
-                </li>
-              ))}
-            </ol>
+          <details className="rounded-[3px] border border-line p-4">
+            <summary className="cursor-pointer font-bold">
+              {t('Concluídos ({n})', { n: done.length })}
+            </summary>
+            <div className="mt-3">{milestoneList(done)}</div>
           </details>
         )}
 
         {past.length > 0 && (
-          <details className="rounded-md border border-line p-4">
-            <summary className="cursor-pointer font-bold">Já passaram ({past.length})</summary>
-            <ol className="mt-3 grid gap-3">
-              {past.map((milestone) => (
-                <li key={milestone.id}>
-                  <MilestoneCard
-                    milestone={milestone}
-                    today={today}
-                    actions={actionsFor(milestone)}
-                  />
-                </li>
-              ))}
-            </ol>
+          <details className="rounded-[3px] border border-line p-4">
+            <summary className="cursor-pointer font-bold">
+              {t('Já passaram ({n})', { n: past.length })}
+            </summary>
+            <div className="mt-3">{milestoneList(past)}</div>
           </details>
         )}
       </section>
 
       <section aria-labelledby="legenda" className="space-y-3">
-        <h2 id="legenda" className="text-lg font-bold">
-          O que significam os selos
+        <h2 id="legenda" className="text-lg">
+          {t('O que significam os selos')}
         </h2>
         <StatusLegend />
       </section>

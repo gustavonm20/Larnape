@@ -8,6 +8,7 @@ import { useId, type ReactNode } from 'react';
 import { RadioGroup } from 'radix-ui';
 import { cn } from '../../lib/cn.ts';
 import { Icon } from './Icon.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 
 interface Option<T> {
   value: T;
@@ -25,6 +26,7 @@ interface GroupShellProps {
 }
 
 function GroupShell({ legendId, legend, hint, error, children, className }: GroupShellProps) {
+  const { t } = useI18n();
   return (
     <div className={cn('space-y-2', className)}>
       <p id={legendId} className="font-bold text-text">
@@ -38,7 +40,7 @@ function GroupShell({ legendId, legend, hint, error, children, className }: Grou
       {children}
       {error && (
         <p id={`${legendId}-error`} className="text-sm font-bold text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -46,7 +48,7 @@ function GroupShell({ legendId, legend, hint, error, children, className }: Grou
 }
 
 const CARD =
-  'flex items-start gap-3 rounded-md border border-line-strong bg-sunken px-4 py-3 text-left ' +
+  'flex min-h-11 items-start gap-3 rounded-[4px] border border-line-strong bg-sunken px-4 py-3 text-left ' +
   'transition-colors duration-150 hover:border-text';
 const CARD_CHECKED = 'border-accent-border bg-raised';
 
@@ -214,6 +216,7 @@ interface ScaleProps {
 
 export function Scale({ legend, hint, value, onChange, minLabel, maxLabel }: ScaleProps) {
   const legendId = useId();
+  const { t } = useI18n();
   return (
     <GroupShell legendId={legendId} legend={legend} hint={hint}>
       <RadioGroup.Root
@@ -230,9 +233,11 @@ export function Scale({ legend, hint, value, onChange, minLabel, maxLabel }: Sca
           <RadioGroup.Item
             key={n}
             value={String(n)}
-            aria-label={`${n} de 5${n === 1 ? ` (${minLabel})` : n === 5 ? ` (${maxLabel})` : ''}`}
+            aria-label={
+              t('{n} de 5', { n }) + (n === 1 ? ` (${minLabel})` : n === 5 ? ` (${maxLabel})` : '')
+            }
             className={cn(
-              'h-11 w-11 rounded-md border font-mono font-bold transition-colors duration-150',
+              'figures h-11 w-11 rounded-[4px] border font-bold transition-colors duration-150',
               value === n
                 ? 'border-accent-border bg-accent text-on-accent'
                 : 'border-line-strong bg-sunken text-text hover:border-text',

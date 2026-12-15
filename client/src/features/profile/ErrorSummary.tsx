@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { useI18n } from '../../i18n/index.tsx';
 import { errorLabel, type FieldErrors } from './validation.ts';
 
 /**
@@ -7,6 +8,7 @@ import { errorLabel, type FieldErrors } from './validation.ts';
  */
 export const ErrorSummary = forwardRef<HTMLDivElement, { errors: FieldErrors }>(
   function ErrorSummary({ errors }, ref) {
+    const { t } = useI18n();
     const entries = Object.entries(errors);
     if (entries.length === 0) return null;
     return (
@@ -14,17 +16,18 @@ export const ErrorSummary = forwardRef<HTMLDivElement, { errors: FieldErrors }>(
         ref={ref}
         tabIndex={-1}
         role="alert"
-        className="rounded-md border-l-4 border-danger bg-sunken p-4"
+        className="rounded-[4px] border-l-4 border-danger bg-sunken p-4"
       >
         <p className="font-bold text-text">
           {entries.length === 1
-            ? 'Falta ajustar 1 campo:'
-            : `Falta ajustar ${entries.length} campos:`}
+            ? t('Falta ajustar 1 campo:')
+            : t('Falta ajustar {n} campos:', { n: entries.length })}
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
           {entries.map(([key, message]) => (
             <li key={key}>
-              <span className="font-bold text-text">{errorLabel(key)}:</span> {message}
+              <span className="font-bold text-text">{t(errorLabel(key))}:</span>{' '}
+              {message ? t(message) : ''}
             </li>
           ))}
         </ul>

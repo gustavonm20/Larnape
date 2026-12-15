@@ -154,6 +154,14 @@ Respondidas:
 
 ## Evolução
 
+### v5 · 15/12/2026
+Três decisões de hoje mudam o modo Trabalho:
+- **Visual (ADR 0015):** cada chamado vira uma tira do quadro de produção. A cor é a da categoria, o número fica na coluna da esquerda e o status na da direita. Só os chamados de prioridade alta ganham a cartolina colorida; os outros ficam em cartolina neutra com a aba colorida, como as prioridades do roteiro. Os cadernos de anotações são separados por barras de separação, e "aguardando usuário" ou "aguardando terceiro" usam a borda tracejada de "ainda não aberto".
+- **Idioma (ADR 0014):** a interface do modo Trabalho segue o idioma da pessoa. As categorias, os status e os modelos (diário do turno, procedimento) entram no dicionário. O que a pessoa escreve nunca é traduzido. O texto gerado para colar no sistema da empresa sai no idioma escolhido para aquele chamado (novo campo "idioma do texto copiado"), porque o app pode estar em inglês e a empresa usar português, ou o contrário.
+- **Progressão por conclusão (ADR 0013):** um chamado pode depender de outro ("só dá para fechar depois de A"), usando a mesma regra `requires` das atividades. Um chamado bloqueado mostra "aguardando A" em vez de um prazo.
+
+Motivo: o modo Trabalho ganha o mesmo vocabulário visual e as mesmas regras do resto do app, sem um sistema à parte para aprender.
+
 ### v4 · 14/12/2026
 Entrou a consulta sem conexão (seção 7): uma cópia somente leitura, no celular, dos chamados abertos e das anotações com estrela. Motivo: a v2 resolveu anotar sem conexão, mas no atendimento também é preciso consultar (um procedimento, o histórico de um chamado) quando o PC de casa não responde. A cópia é pequena e só de leitura, então não cria conflito de edição.
 

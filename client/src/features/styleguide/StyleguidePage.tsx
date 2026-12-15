@@ -1,6 +1,7 @@
 /**
- * Internal design-system page: tokens with contrast measured live in the
- * current theme, typography, components, mascot and sounds.
+ * Internal design-system page (docs/adr/0015): tokens with contrast measured
+ * live in the current theme, the strips, typography, components, mascot and
+ * sounds.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Clapper, Wordmark } from '../../components/brand/Brand.tsx';
@@ -10,6 +11,8 @@ import { CheckboxGroup, ChoiceCards, Scale } from '../../components/ui/Choices.t
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
+import { DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
+import { msg, useI18n } from '../../i18n/index.tsx';
 import { useActivePerson } from '../../lib/api.ts';
 import { playCue, type Cue } from '../../lib/audio.ts';
 import { cn } from '../../lib/cn.ts';
@@ -25,28 +28,28 @@ import {
 const BACKGROUNDS = ['bg', 'surface', 'raised', 'sunken'] as const;
 
 const TOKEN_ROWS: ReadonlyArray<{ token: string; use: string; min: number }> = [
-  { token: 'text', use: 'Texto principal', min: MIN_TEXT_CONTRAST },
-  { token: 'text-muted', use: 'Texto secundário', min: MIN_TEXT_CONTRAST },
-  { token: 'text-subtle', use: 'Legendas', min: MIN_TEXT_CONTRAST },
-  { token: 'accent-text', use: 'Links e destaques', min: MIN_TEXT_CONTRAST },
-  { token: 'success', use: 'Acerto', min: MIN_TEXT_CONTRAST },
-  { token: 'danger', use: 'Erro (coral suave)', min: MIN_TEXT_CONTRAST },
-  { token: 'info', use: 'Dicas', min: MIN_TEXT_CONTRAST },
+  { token: 'text', use: msg('Texto principal'), min: MIN_TEXT_CONTRAST },
+  { token: 'text-muted', use: msg('Texto secundário'), min: MIN_TEXT_CONTRAST },
+  { token: 'text-subtle', use: msg('Legendas'), min: MIN_TEXT_CONTRAST },
+  { token: 'accent-text', use: msg('Links e destaques'), min: MIN_TEXT_CONTRAST },
+  { token: 'success', use: msg('Acerto'), min: MIN_TEXT_CONTRAST },
+  { token: 'danger', use: msg('Erro (coral suave)'), min: MIN_TEXT_CONTRAST },
+  { token: 'info', use: msg('Dicas'), min: MIN_TEXT_CONTRAST },
   ...SERIES.map((series) => ({
     token: `series-${series}`,
-    use: `Série ${SERIES_LABELS[series]}`,
+    use: SERIES_LABELS[series],
     min: MIN_TEXT_CONTRAST,
   })),
-  { token: 'focus', use: 'Anel de foco', min: MIN_UI_CONTRAST },
-  { token: 'border-strong', use: 'Bordas de controles', min: MIN_UI_CONTRAST },
+  { token: 'focus', use: msg('Anel de foco'), min: MIN_UI_CONTRAST },
+  { token: 'border-strong', use: msg('Bordas de controles'), min: MIN_UI_CONTRAST },
 ];
 
 const CUES: ReadonlyArray<{ cue: Cue; label: string }> = [
-  { cue: 'correct', label: 'Acerto' },
-  { cue: 'wrong', label: 'Erro' },
-  { cue: 'sceneEnd', label: 'Fim de cena' },
-  { cue: 'streak', label: 'Ofensiva mantida' },
-  { cue: 'finale', label: 'Season finale' },
+  { cue: 'correct', label: msg('Acerto') },
+  { cue: 'wrong', label: msg('Erro') },
+  { cue: 'sceneEnd', label: msg('Fim de cena') },
+  { cue: 'streak', label: msg('Ofensiva mantida') },
+  { cue: 'finale', label: msg('Season finale') },
 ];
 
 const TYPE_SCALE = [
@@ -94,6 +97,8 @@ const ICONS: IconName[] = [
   'flag',
   'palette',
   'clock',
+  'users',
+  'target',
 ];
 
 /** Reads the token values the browser is using right now. */
@@ -103,7 +108,14 @@ function useLiveTokens(theme: string | undefined) {
     // Waits one frame so <html data-theme> already has the new theme.
     const frame = requestAnimationFrame(() => {
       const style = getComputedStyle(document.documentElement);
-      const names = [...BACKGROUNDS, ...TOKEN_ROWS.map((r) => r.token), 'accent', 'on-accent'];
+      const names = [
+        ...BACKGROUNDS,
+        ...TOKEN_ROWS.map((r) => r.token),
+        'accent',
+        'on-accent',
+        'strip-ink',
+        ...SERIES.map((s) => `strip-${s}`),
+      ];
       setTokens(
         Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()])),
       );
@@ -113,7 +125,11 @@ function useLiveTokens(theme: string | undefined) {
   return tokens;
 }
 
+const formatRatio = (value: number) =>
+  Number.isNaN(value) ? '—' : value.toFixed(2).replace('.', ',');
+
 function ContrastTable({ tokens }: { tokens: Record<string, string> }) {
+  const { t } = useI18n();
   const ready = BACKGROUNDS.every((bg) => tokens[bg]);
   if (!ready) return null;
   const ratio = (fg: string, bg: string) => {
@@ -130,16 +146,17 @@ function ContrastTable({ tokens }: { tokens: Record<string, string> }) {
     <div className="relative overflow-x-auto">
       <table className="w-full min-w-[40rem] border-collapse text-sm">
         <caption className="mb-2 text-left text-muted">
-          Razão de contraste WCAG 2.2 de cada cor sobre cada fundo do tema atual. Mínimo: 4,5 para
-          texto e 3 para foco e bordas.
+          {t(
+            'Razão de contraste WCAG 2.2 de cada cor sobre cada fundo do tema atual. Mínimo: 4,5 para texto e 3 para foco e bordas.',
+          )}
         </caption>
         <thead>
           <tr className="border-b border-line text-left">
             <th scope="col" className="py-2 pr-3">
-              Token
+              {t('Token')}
             </th>
             <th scope="col" className="py-2 pr-3">
-              Uso
+              {t('Uso')}
             </th>
             {BACKGROUNDS.map((bg) => (
               <th key={bg} scope="col" className="py-2 pr-3 font-mono">
@@ -155,22 +172,22 @@ function ContrastTable({ tokens }: { tokens: Record<string, string> }) {
                 <span className="inline-flex items-center gap-2 font-mono font-normal">
                   <span
                     aria-hidden
-                    className="h-4 w-4 rounded-sm border border-line"
+                    className="h-4 w-4 rounded-[2px] border border-line"
                     style={{ background: tokens[row.token] }}
                   />
                   {row.token}
                 </span>
               </th>
-              <td className="py-2 pr-3 text-muted">{row.use}</td>
+              <td className="py-2 pr-3 text-muted">{t(row.use)}</td>
               {BACKGROUNDS.map((bg) => {
                 const value = ratio(row.token, bg);
                 const ok = value >= row.min;
                 return (
-                  <td key={bg} className="py-2 pr-3 font-mono">
+                  <td key={bg} className="figures py-2 pr-3">
                     <span className={ok ? 'text-text' : 'font-bold text-danger'}>
-                      {Number.isNaN(value) ? '—' : value.toFixed(2).replace('.', ',')}
+                      {formatRatio(value)}
                     </span>
-                    <span className="sr-only">{ok ? ' (passa)' : ' (não passa)'}</span>
+                    <span className="sr-only">{ok ? t(' (passa)') : t(' (não passa)')}</span>
                     {!ok && <Icon name="alert" size={14} className="ml-1 inline text-danger" />}
                   </td>
                 );
@@ -186,8 +203,8 @@ function ContrastTable({ tokens }: { tokens: Record<string, string> }) {
 function Block({ title, children }: { title: string; children: ReactNode }) {
   const id = `sg-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="border-b border-line pb-2 text-xl font-bold">
+    <section aria-labelledby={id} className="space-y-4 border-t border-line pt-8">
+      <h2 id={id} className="text-2xl">
         {title}
       </h2>
       {children}
@@ -197,6 +214,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 export function StyleguidePage() {
   usePageTitle('Styleguide');
+  const { t } = useI18n();
   const person = useActivePerson();
   const theme = person?.settings.theme;
   const sound = person?.settings.sound ?? true;
@@ -210,79 +228,121 @@ export function StyleguidePage() {
 
   return (
     <div className="space-y-12">
-      <header className="space-y-2">
-        <p className="font-mono text-sm text-accent-text">INT. STYLEGUIDE — USO INTERNO</p>
-        <h1 className="text-3xl font-bold">Design system do Larnape</h1>
-        <p className="text-muted">
-          “O roteiro encontra o código”. Troque o tema no topo da página: a tabela de contraste é
-          recalculada com as cores em uso.
-        </p>
-      </header>
+      <PageHeader
+        title={t('Design system do Larnape')}
+        lead={t(
+          'O quadro de produção: tiras de cartolina coloridas num quadro de ardósia. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
+        )}
+      />
 
-      <Block title="Contraste (calculado ao vivo)">
+      <Block title={t('A tira')}>
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'O único elemento ousado da interface. Cartolina em tom pastel, tinta escura e uma aba da cor da série. Serve para tudo o que tem data ou ordem: o dia, a semana, as prioridades e os marcos.',
+          )}
+        </p>
+        <div className="grid gap-2">
+          <Strip
+            size="lg"
+            drawTab
+            tone="data"
+            lead="ter"
+            title={t('SQL e modelagem de dados')}
+            detail={t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
+          />
+          {SERIES.map((series, index) => (
+            <Strip
+              key={series}
+              tone={series}
+              lead={index + 1}
+              title={t(SERIES_LABELS[series])}
+              detail={`--strip-${series}`}
+              aside={
+                tokens['strip-ink'] && tokens[`strip-${series}`] ? (
+                  <span className="figures text-xs font-bold">
+                    {formatRatio(contrastRatio(tokens['strip-ink'], tokens[`strip-${series}`]!))}
+                  </span>
+                ) : undefined
+              }
+            />
+          ))}
+          <Strip tone="plain" size="sm" lead="dom" title={t('Folga planejada')} />
+          <Strip pending title={t('Uma tira que ainda não abriu (borda tracejada)')} />
+        </div>
+        <DayBreak>
+          <span>{t('Barra de separação: divide temporadas, meses e grupos')}</span>
+        </DayBreak>
+      </Block>
+
+      <Block title={t('Contraste (calculado ao vivo)')}>
         <ContrastTable tokens={tokens} />
         {tokens.accent && tokens['on-accent'] && (
           <p className="text-sm text-muted">
-            Texto do botão principal sobre o âmbar:{' '}
-            <strong className="font-mono text-text">
-              {contrastRatio(tokens['on-accent'], tokens.accent).toFixed(2).replace('.', ',')}
+            {t('Texto do botão principal sobre a fita crepe:')}{' '}
+            <strong className="figures text-text">
+              {formatRatio(contrastRatio(tokens['on-accent'], tokens.accent))}
             </strong>
           </p>
         )}
       </Block>
 
-      <Block title="Cores das séries">
+      <Block title={t('Cores das séries no quadro')}>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SERIES.map((series) => (
-            <li key={series} className="rounded-md border border-line bg-surface p-4">
-              <span className={cn('font-mono font-bold', SERIES_TEXT_CLASS[series])}>
-                {SERIES_LABELS[series]}
+            <li key={series} className="rounded-[4px] border border-line bg-surface p-4">
+              <span className={cn('font-bold', SERIES_TEXT_CLASS[series])}>
+                {t(SERIES_LABELS[series])}
               </span>
               <span className="block font-mono text-xs text-subtle">--series-{series}</span>
             </li>
           ))}
         </ul>
         <p className="text-sm text-muted">
-          A cor nunca é o único sinal: cada série também tem ícone e rótulo.
+          {t('A cor nunca é o único sinal: cada série também tem ícone e rótulo.')}
         </p>
       </Block>
 
-      <Block title="Tipografia">
-        <p className="text-sm text-muted">
-          Títulos, código e números em JetBrains Mono. Corpo em Atkinson Hyperlegible Next. Escala
-          de 1,25 com base de 16 px. As duas fontes têm licença OFL e vêm empacotadas.
+      <Block title={t('Tipografia')}>
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'Títulos de página em Courier Prime, a fonte feita para roteiros. O resto em Atkinson Hyperlegible Next, pensada para leitura. JetBrains Mono só em código. Escala de 1,25 com base de 16 px. As três fontes têm licença OFL e vêm empacotadas.',
+          )}
         </p>
+        <p className="font-display text-4xl font-bold">{t('Sua carreira é uma série.')}</p>
         <div className="space-y-2">
           {TYPE_SCALE.map(([size, px]) => (
-            <p key={size} className={cn(size, size.match(/xl/) ? 'font-mono font-bold' : '')}>
-              <span className="mr-3 font-mono text-xs text-subtle">{px}</span>
-              EP. 03 · SQL — Terça, noite
+            <p key={size} className={size}>
+              <span className="figures mr-3 text-xs text-subtle">{px}</span>
+              {t('Terça é dia de SQL no seu ritmo')}
             </p>
           ))}
         </div>
+        <pre className="overflow-x-auto rounded-[4px] bg-sunken p-4 font-mono text-sm">
+          SELECT nome FROM episodios WHERE temporada = 1;
+        </pre>
       </Block>
 
-      <Block title="Botões e ícones">
+      <Block title={t('Botões e ícones')}>
         <div className="flex flex-wrap gap-3">
           <Button variant="primary" icon="play">
-            Ação!
+            {t('Ação!')}
           </Button>
-          <Button>Secundário</Button>
-          <Button variant="ghost">Discreto</Button>
+          <Button>{t('Secundário')}</Button>
+          <Button variant="ghost">{t('Discreto')}</Button>
           <Button variant="danger" icon="trash">
-            Remover
+            {t('Remover')}
           </Button>
-          <Button disabled>Desabilitado</Button>
-          <Button size="sm">Pequeno</Button>
+          <Button disabled>{t('Desabilitado')}</Button>
+          <Button size="sm">{t('Pequeno')}</Button>
           <Button size="lg" variant="primary">
-            Grande
+            {t('Grande')}
           </Button>
         </div>
-        <ul className="flex flex-wrap gap-2" aria-label="Ícones">
+        <ul className="flex flex-wrap gap-2" aria-label={t('Ícones')}>
           {ICONS.map((name) => (
             <li
               key={name}
-              className="flex w-24 flex-col items-center gap-1 rounded-md border border-line p-2 text-xs text-muted"
+              className="flex w-24 flex-col items-center gap-1 rounded-[4px] border border-line p-2 text-xs text-muted"
             >
               <Icon name={name} />
               <span className="font-mono">{name}</span>
@@ -291,134 +351,139 @@ export function StyleguidePage() {
         </ul>
       </Block>
 
-      <Block title="Selos, avisos e progresso">
+      <Block title={t('Selos, avisos e progresso')}>
         <div className="flex flex-wrap gap-2">
-          <Badge>neutro</Badge>
+          <Badge>{t('neutro')}</Badge>
           <Badge tone="accent" icon="clock">
-            em 12 dias
+            {t('em {n} dias', { n: 12 })}
           </Badge>
           <Badge tone="success" icon="check">
-            Verificado pelo relatório
+            {t('Verificado pelo relatório')}
           </Badge>
-          <Badge tone="info">estimativa</Badge>
-          <Badge tone="danger">erro</Badge>
-          <Badge tone="neutral">link não verificado</Badge>
+          <Badge tone="info">{t('estimativa')}</Badge>
+          <Badge tone="danger">{t('erro')}</Badge>
+          <Badge tone="neutral">{t('link não verificado')}</Badge>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <Callout tone="info" title="Informação">
-            Dicas e contexto.
+          <Callout tone="info" title={t('Informação')}>
+            {t('Dicas e contexto.')}
           </Callout>
-          <Callout tone="accent" title="Destaque">
-            Algo que merece atenção.
+          <Callout tone="accent" title={t('Destaque')}>
+            {t('Algo que merece atenção.')}
           </Callout>
-          <Callout tone="success" title="Deu certo">
-            Ação concluída.
+          <Callout tone="success" title={t('Deu certo')}>
+            {t('Ação concluída.')}
           </Callout>
-          <Callout tone="danger" title="Erro">
-            Errar faz parte: o erro vai para a Sala de edição.
+          <Callout tone="danger" title={t('Erro')}>
+            {t('Errar faz parte: o erro vai para a Sala de edição.')}
           </Callout>
         </div>
-        <ProgressBar value={7} max={12} label="Exemplo de progresso: arco 7 de 12" />
-        <Card>Um card simples sobre a superfície.</Card>
+        <ProgressBar value={7} max={12} label={t('Exemplo de progresso: arco 7 de 12')} />
+        <Card>{t('Um painel simples sobre o quadro.')}</Card>
       </Block>
 
-      <Block title="Formulários">
+      <Block title={t('Formulários')}>
         <div className="grid gap-5 md:grid-cols-2">
-          <TextField label="Campo de texto" placeholder="Digite algo" />
-          <TextField label="Com erro" defaultValue="abc" error="Mensagem de erro específica." />
+          <TextField label={t('Campo de texto')} placeholder={t('Digite algo')} />
+          <TextField
+            label={t('Com erro')}
+            defaultValue="abc"
+            error={msg('Mensagem de erro específica.')}
+          />
           <SelectField
-            label="Seleção"
+            label={t('Seleção')}
             options={[
-              { value: 'a', label: 'Opção A' },
-              { value: 'b', label: 'Opção B' },
+              { value: 'a', label: t('Opção A') },
+              { value: 'b', label: t('Opção B') },
             ]}
           />
-          <TextAreaField label="Texto longo" optional hint="Uma dica de preenchimento." />
+          <TextAreaField label={t('Texto longo')} optional hint={t('Uma dica de preenchimento.')} />
           <ChoiceCards
-            legend="Escolha única (setas trocam a opção)"
+            legend={t('Escolha única (setas trocam a opção)')}
             value={choice}
             onChange={setChoice}
             options={[
-              { value: 'a', label: 'Primeira', description: 'Com descrição' },
-              { value: 'b', label: 'Segunda' },
+              { value: 'a', label: t('Primeira'), description: t('Com descrição') },
+              { value: 'b', label: t('Segunda') },
             ]}
           />
           <CheckboxGroup
-            legend="Várias escolhas"
+            legend={t('Várias escolhas')}
             compact
             values={checks}
             onChange={setChecks}
             options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) }))}
           />
           <Scale
-            legend="Escala de 1 a 5"
+            legend={t('Escala de 1 a 5')}
             value={scale}
             onChange={setScale}
-            minLabel="pouco"
-            maxLabel="muito"
+            minLabel={t('pouco')}
+            maxLabel={t('muito')}
           />
           <Switch
-            label="Interruptor"
-            description="Liga e desliga."
+            label={t('Interruptor')}
+            description={t('Liga e desliga.')}
             checked={toggle}
             onCheckedChange={setToggle}
           />
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setDialogOpen(true)}>Abrir diálogo</Button>
-          <IconButton icon="info" label="Botão só com ícone" />
+          <Button onClick={() => setDialogOpen(true)}>{t('Abrir diálogo')}</Button>
+          <IconButton icon="info" label={t('Botão só com ícone')} />
         </div>
         <Dialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
-          title="Diálogo"
-          description="Prende o foco, fecha com Esc e devolve o foco ao botão que o abriu."
+          title={t('Diálogo')}
+          description={t('Prende o foco, fecha com Esc e devolve o foco ao botão que o abriu.')}
         >
           <Button variant="primary" onClick={() => setDialogOpen(false)}>
-            Entendi
+            {t('Entendi')}
           </Button>
         </Dialog>
       </Block>
 
-      <Block title="Marca e mascote">
+      <Block title={t('Marca e mascote')}>
         <div className="flex flex-wrap items-center gap-8">
           <Wordmark className="text-3xl" />
           <button
             type="button"
-            className="rounded-md p-2"
-            aria-label={mood === 'idle' ? 'Animar a claquete' : 'Fechar a claquete'}
+            className="rounded-[4px] p-2"
+            aria-label={mood === 'idle' ? t('Animar a claquete') : t('Fechar a claquete')}
             onClick={() => setMood((m) => (m === 'idle' ? 'cheer' : 'idle'))}
           >
             <Clapper size={120} mood={mood} />
           </button>
         </div>
         <p className="text-sm text-muted">
-          A claquete é original, feita com formas simples em SVG e com as cores do tema.
+          {t('A claquete é original, feita com formas simples em SVG e com as cores do tema.')}
         </p>
       </Block>
 
-      <Block title="Sons">
+      <Block title={t('Sons')}>
         <p className="text-sm text-muted">
-          Tons sintetizados no navegador (Web Audio), sem nenhum arquivo de áudio de terceiros.
-          {!sound && ' Os sons estão desligados: ligue no botão de volume do topo para ouvir.'}
+          {t(
+            'Tons sintetizados no navegador (Web Audio), sem nenhum arquivo de áudio de terceiros.',
+          )}
+          {!sound &&
+            ` ${t('Os sons estão desligados: ligue no botão de volume do topo para ouvir.')}`}
         </p>
         <div className="flex flex-wrap gap-2">
           {CUES.map(({ cue, label }) => (
             <Button key={cue} size="sm" icon="volume" onClick={() => playCue(cue, sound)}>
-              {label}
+              {t(label)}
             </Button>
           ))}
         </div>
       </Block>
 
-      <Block title="Movimento">
-        <p className="text-sm text-muted">
-          Durações de 120, 200, 320 e 560 ms. Com “reduzir animações” (no Windows ou em
-          Configurações), ficam só transições muito curtas, sem deslocamento.
+      <Block title={t('Movimento')}>
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'Um único momento na abertura da página: a aba da tira de hoje é desenhada de cima para baixo (só transform, leve no celular). O resto só responde ao que você faz: abrir, marcar, confirmar. Com “reduzir animações” (no sistema ou em Configurações), ficam só transições muito curtas.',
+          )}
         </p>
-        <div className="animate-rise rounded-md border border-line bg-surface p-4">
-          Este bloco entra com a animação padrão de entrada.
-        </div>
       </Block>
     </div>
   );

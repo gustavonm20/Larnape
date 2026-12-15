@@ -4,6 +4,9 @@
  * step only asks what applies, the settings follow the "Do seu jeito" answers,
  * and the plan follows the situation, goal, interests and level.
  *
+ * The language can be picked on any step (docs/adr/0014): the onboarding has
+ * its own language provider, so a new person chooses before they exist.
+ *
  * Each step is a form, so Enter moves on. The answers are kept as a draft on this
  * device, so a closed tab or a server that went down does not lose them.
  */
@@ -21,9 +24,10 @@ import {
 } from './steps.ts';
 import { Clapper, Wordmark } from '../../components/brand/Brand.tsx';
 import { Button } from '../../components/ui/Button.tsx';
-import { Callout, ProgressBar, Spinner } from '../../components/ui/Card.tsx';
-import { api, errorMessage, useAppState } from '../../lib/api.ts';
-import { switchPerson } from '../../lib/person.ts';
+import { Callout, Spinner } from '../../components/ui/Card.tsx';
+import { I18nProvider, rememberLanguage, useI18n } from '../../i18n/index.tsx';
+import { api, errorMessage, switchPerson, useAppState } from '../../lib/api.ts';
+import { cn } from '../../lib/cn.ts';
 import { applyAppearance } from '../../lib/preferences.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { ErrorSummary } from '../profile/ErrorSummary.tsx';
@@ -45,23 +49,62 @@ import {
   SeasonCard,
 } from '../roteiro/parts.tsx';
 import { adaptSettings, suggestRhythm } from '../../../../shared/domain/personalize.ts';
-import type { Profile, Settings } from '../../../../shared/schemas/profile.ts';
+import {
+  LANGUAGES,
+  LANGUAGE_NAMES,
+  type Language,
+  type Profile,
+  type Settings,
+} from '../../../../shared/schemas/profile.ts';
+
+/** Two buttons, each language written in itself, so anyone finds their own. */
+export function LanguageSwitch({
+  value,
+  onChange,
+}: {
+  value: Language;
+  onChange: (language: Language) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div role="group" aria-label={t('Idioma do app')} className="flex gap-1">
+      {LANGUAGES.map((language) => (
+        <button
+          key={language}
+          type="button"
+          lang={language}
+          aria-pressed={value === language}
+          onClick={() => onChange(language)}
+          className={cn(
+            'min-h-11 rounded-[4px] border px-3 text-sm font-bold',
+            value === language
+              ? 'border-accent-border bg-accent text-on-accent'
+              : 'border-line-strong text-muted hover:border-text hover:text-text',
+          )}
+        >
+          {language === 'pt-BR' ? 'Português' : LANGUAGE_NAMES[language]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function PreviewStep({ profile, settings }: { profile: Profile; settings: Settings }) {
+  const { t } = useI18n();
   const preview = useQuery({
     queryKey: ['plan-preview', profile],
     queryFn: () => api.previewPlan(profile),
   });
 
-  if (preview.isPending) return <Spinner label="Gerando seu roteiro…" />;
+  if (preview.isPending) return <Spinner label={t('Gerando seu roteiro…')} />;
   if (preview.isError) {
     return (
       <div className="space-y-3">
-        <Callout tone="danger" role="alert" title="Não foi possível gerar a prévia">
-          {errorMessage(preview.error)} Suas respostas estão guardadas neste aparelho.
+        <Callout tone="danger" role="alert" title={t('Não foi possível gerar a prévia')}>
+          {errorMessage(preview.error, t)} {t('Suas respostas estão guardadas neste aparelho.')}
         </Callout>
         <Button icon="refresh" disabled={preview.isFetching} onClick={() => void preview.refetch()}>
-          {preview.isFetching ? 'Tentando…' : 'Tentar de novo'}
+          {preview.isFetching ? t('Tentando…') : t('Tentar de novo')}
         </Button>
       </div>
     );
@@ -70,31 +113,33 @@ function PreviewStep({ profile, settings }: { profile: Profile; settings: Settin
   const { today, plan, milestones } = preview.data;
   const next = milestones.filter((m) => m.date >= today).slice(0, 4);
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <div className="space-y-3">
         <DeadlineSummary deadline={plan.deadline} />
         <PlanNotes notes={plan.notes} />
       </div>
       {plan.priorities.length > 0 && (
         <section aria-labelledby="previa-foco" className="space-y-3">
-          <h2 id="previa-foco" className="text-lg font-bold">
-            Seu foco, em ordem
+          <h2 id="previa-foco" className="text-lg">
+            {t('Seu foco, em ordem')}
           </h2>
           <PrioritiesList priorities={plan.priorities} limit={5} />
         </section>
       )}
       <section aria-labelledby="previa-ritmo" className="space-y-3">
-        <h2 id="previa-ritmo" className="text-lg font-bold">
-          Sua semana
+        <h2 id="previa-ritmo" className="text-lg">
+          {t('Sua semana')}
         </h2>
         <RhythmWeek rhythm={settings.rhythm} />
-        <p className="text-sm text-muted">Dá para mudar qualquer dia depois, em Configurações.</p>
+        <p className="text-sm text-muted">
+          {t('Dá para mudar qualquer dia depois, em Configurações.')}
+        </p>
       </section>
-      <section aria-labelledby="previa-temporadas" className="space-y-3">
-        <h2 id="previa-temporadas" className="text-lg font-bold">
-          Temporadas
+      <section aria-labelledby="previa-temporadas" className="space-y-4">
+        <h2 id="previa-temporadas" className="text-lg">
+          {t('Temporadas')}
         </h2>
-        <ol className="grid gap-3">
+        <ol className="grid gap-6">
           {plan.seasons.map((season) => (
             <li key={season.id}>
               <SeasonCard season={season} today={today} compact />
@@ -104,10 +149,10 @@ function PreviewStep({ profile, settings }: { profile: Profile; settings: Settin
       </section>
       {milestones.length > 0 && (
         <section aria-labelledby="previa-marcos" className="space-y-3">
-          <h2 id="previa-marcos" className="text-lg font-bold">
-            Próximos marcos ({milestones.length} no total, todos editáveis depois)
+          <h2 id="previa-marcos" className="text-lg">
+            {t('Próximos marcos ({n} no total, todos editáveis depois)', { n: milestones.length })}
           </h2>
-          <ol className="grid gap-3">
+          <ol className="grid gap-2">
             {next.map((milestone) => (
               <li key={milestone.id}>
                 <MilestoneCard milestone={milestone} today={today} compact />
@@ -120,15 +165,61 @@ function PreviewStep({ profile, settings }: { profile: Profile; settings: Settin
   );
 }
 
-export function OnboardingPage() {
+/** Progress as a row of six small strips: done, current and still to come. */
+function StepStrips({ current }: { current: number }) {
+  const { t } = useI18n();
+  return (
+    <ol className="grid grid-cols-6 gap-1.5" aria-label={t('Passos do onboarding')}>
+      {STEPS.map((step, index) => (
+        <li
+          key={step.id}
+          aria-current={index === current ? 'step' : undefined}
+          className="space-y-1"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'block h-2 rounded-[2px]',
+              index < current && 'bg-accent',
+              index === current && 'bg-accent-text',
+              index > current && 'bg-line',
+            )}
+          />
+          <span
+            className={cn(
+              'hidden text-xs sm:block',
+              index === current ? 'font-bold text-text' : 'text-subtle',
+            )}
+          >
+            {t(step.title)}
+          </span>
+          <span className="sr-only">
+            {index < current ? t('feito') : index === current ? t('agora') : t('a seguir')}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function OnboardingContent({
+  language,
+  onLanguage,
+}: {
+  language: Language;
+  onLanguage: (language: Language) => void;
+}) {
   usePageTitle('Boas-vindas');
+  const { t } = useI18n();
   const state = useAppState();
   const client = useQueryClient();
   const navigate = useNavigate();
   const [resumed] = useState(() => loadDraft());
   const [stepIndex, setStepIndex] = useState(resumed?.stepIndex ?? 0);
   const [profile, setProfile] = useState<Profile>(resumed?.profile ?? INITIAL_PROFILE);
-  const [settings, setSettings] = useState<Settings>(resumed?.settings ?? INITIAL_SETTINGS);
+  const [settings, setSettings] = useState<Settings>(
+    resumed?.settings ?? { ...INITIAL_SETTINGS, language },
+  );
   const [adapted, setAdapted] = useState(resumed?.adapted ?? false);
   const [showResumed, setShowResumed] = useState(resumed !== null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -174,6 +265,12 @@ export function OnboardingPage() {
     applyAppearance(nextSettings);
   }
 
+  function chooseLanguage(next: Language) {
+    rememberLanguage(next);
+    updateSettings({ language: next });
+    onLanguage(next);
+  }
+
   function stepErrors(id: StepId): FieldErrors {
     const found = validateProfile(profile, STEPS.find((s) => s.id === id)!.sections);
     if (id === 'tempo') Object.assign(found, validateSettings(settings));
@@ -189,7 +286,9 @@ export function OnboardingPage() {
       await switchPerson(client, id);
       await navigate('/roteiro', { replace: true });
     } catch (error) {
-      setSubmitError(`${errorMessage(error)} Suas respostas continuam guardadas neste aparelho.`);
+      setSubmitError(
+        `${errorMessage(error, t)} ${t('Suas respostas continuam guardadas neste aparelho.')}`,
+      );
       setSubmitting(false);
     }
   }
@@ -204,8 +303,7 @@ export function OnboardingPage() {
     }
     if (step.id === 'jeito' && !adapted) {
       // Nobody touched the answers: the defaults still follow the profile.
-      const nextSettings = adaptSettings(profile, settings);
-      setSettings(nextSettings);
+      setSettings(adaptSettings(profile, settings));
       setAdapted(true);
     }
     if (STEPS[stepIndex + 1]?.id === 'roteiro') {
@@ -223,84 +321,85 @@ export function OnboardingPage() {
 
   function startOver() {
     clearDraft();
+    const fresh = { ...INITIAL_SETTINGS, language: settings.language };
     setProfile(INITIAL_PROFILE);
-    setSettings(INITIAL_SETTINGS);
+    setSettings(fresh);
     setAdapted(false);
     setStepIndex(0);
     setErrors({});
     setShowResumed(false);
-    applyAppearance(INITIAL_SETTINGS);
+    applyAppearance(fresh);
   }
 
   const fieldProps = { profile, onChange: updateProfile, errors };
 
   return (
-    <div className="spotlight min-h-dvh">
+    <div className="min-h-dvh">
       <a
         href="#passo"
-        className="sr-only z-50 rounded-md bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-[4px] bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
-        Pular para o conteúdo
+        {t('Pular para o conteúdo')}
       </a>
       <header className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 pt-6">
         <Wordmark />
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-sm text-muted">
-            Passo {stepIndex + 1} de {STEPS.length}
-          </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <LanguageSwitch value={settings.language} onChange={chooseLanguage} />
           {addingPerson && (
             <Link to="/pessoas" className="text-sm font-bold">
-              Cancelar
+              {t('Cancelar')}
             </Link>
           )}
         </div>
       </header>
 
-      <main id="passo" className="mx-auto max-w-3xl px-4 pt-6 pb-16">
+      <main id="passo" className="mx-auto max-w-3xl space-y-6 px-4 pt-8 pb-16">
         {stepIndex === 0 && (
-          <div className="mb-8 flex items-center gap-5">
-            <Clapper size={88} mood="cheer" />
-            <div>
-              <p className="text-2xl font-bold">
-                {addingPerson ? 'Uma nova pessoa no elenco.' : 'Sua carreira é uma série.'}
+          // The title page of a screenplay: one line in the screenplay face.
+          <div className="flex items-center gap-5">
+            <Clapper size={72} mood="cheer" className="shrink-0" />
+            <div className="space-y-1">
+              <p className="font-display text-2xl font-bold sm:text-3xl">
+                {addingPerson ? t('Uma nova pessoa no elenco.') : t('Sua carreira é uma série.')}
               </p>
               <p className="text-muted">
-                Aprenda para subir, um episódio por vez. Este começo leva uns 5 minutos, e o plano
-                se ajusta às suas respostas.
+                {t(
+                  'Aprenda para subir, um episódio por vez. Este começo leva uns 5 minutos, e o plano se ajusta às suas respostas.',
+                )}
               </p>
             </div>
           </div>
         )}
 
         {showResumed && (
-          <Callout tone="info" title="Continuando de onde você parou" className="mb-6">
-            <p>As respostas que você já tinha dado estavam guardadas neste aparelho.</p>
+          <Callout tone="info" title={t('Continuando de onde você parou')}>
+            <p>{t('As respostas que você já tinha dado estavam guardadas neste aparelho.')}</p>
             <Button size="sm" variant="ghost" icon="refresh" className="mt-2" onClick={startOver}>
-              Começar do zero
+              {t('Começar do zero')}
             </Button>
           </Callout>
         )}
 
-        <ProgressBar
-          value={stepIndex + 1}
-          max={STEPS.length}
-          label={`Onboarding: passo ${stepIndex + 1} de ${STEPS.length}`}
-        />
+        <div className="space-y-2">
+          <p className="figures text-sm text-muted">
+            {t('Passo {n} de {total}', { n: stepIndex + 1, total: STEPS.length })}
+          </p>
+          <StepStrips current={stepIndex} />
+        </div>
 
         <form
           noValidate
-          className="mt-6 space-y-6 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-6"
+          className="space-y-6 rounded-md border border-line bg-surface p-4 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             next();
           }}
         >
           <div className="space-y-1">
-            <p className="font-mono text-sm text-accent-text">{step.slug}</p>
-            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold outline-none">
-              {step.title}
+            <h1 ref={headingRef} tabIndex={-1} className="text-3xl outline-none">
+              {t(step.title)}
             </h1>
-            <p className="text-muted">{step.intro}</p>
+            <p className="text-muted">{t(step.intro)}</p>
           </div>
 
           <ErrorSummary ref={summaryRef} errors={errors} />
@@ -318,14 +417,14 @@ export function OnboardingPage() {
           {step.id === 'roteiro' && <PreviewStep profile={profile} settings={settings} />}
 
           {submitError && (
-            <Callout tone="danger" role="alert" title="Não foi possível salvar">
+            <Callout tone="danger" role="alert" title={t('Não foi possível salvar')}>
               {submitError}
             </Callout>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <Button variant="ghost" icon="arrowLeft" onClick={back} disabled={stepIndex === 0}>
-              Voltar
+              {t('Voltar')}
             </Button>
             <Button
               type="submit"
@@ -333,11 +432,25 @@ export function OnboardingPage() {
               iconAfter={isLast ? 'play' : 'arrowRight'}
               disabled={submitting}
             >
-              {isLast ? (submitting ? 'Salvando…' : 'Confirmar e começar') : 'Continuar'}
+              {isLast ? (submitting ? t('Salvando…') : t('Confirmar e começar')) : t('Continuar')}
             </Button>
           </div>
         </form>
       </main>
     </div>
+  );
+}
+
+export function OnboardingPage() {
+  // Starts in the language of a saved draft, or the one already on screen; the person
+  // can switch on any step.
+  const outer = useI18n();
+  const [language, setLanguage] = useState<Language>(
+    () => loadDraft()?.settings.language ?? outer.language,
+  );
+  return (
+    <I18nProvider language={language}>
+      <OnboardingContent language={language} onLanguage={setLanguage} />
+    </I18nProvider>
   );
 }

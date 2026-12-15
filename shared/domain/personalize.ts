@@ -17,6 +17,7 @@ import {
   type WeekdayKey,
 } from './catalog.ts';
 import type { Weekday } from './calendar.ts';
+import { label, text, type Text } from '../i18n/text.ts';
 import type { Condition, DeadlineReason, When } from '../schemas/content.ts';
 import {
   hasTechInterest,
@@ -75,7 +76,8 @@ export interface Priority {
   /** How much it matters for your interests, from 1 up. */
   relevance: number;
   priority: PriorityLevel;
-  reasons: string[];
+  /** Why it is in this position, in the person's language (see shared/i18n/text.ts). */
+  reasons: Text[];
 }
 
 const LEVEL_FROM_EXPERIENCE: Record<Profile['experience'], SkillLevel> = {
@@ -116,18 +118,23 @@ export function computePriorities(profile: Profile): Priority[] {
     const priority: PriorityLevel =
       level >= 3 ? 'keep' : relevance >= 4 && level <= 1 ? 'high' : 'medium';
 
-    const reasons: string[] = [];
+    const reasons: Text[] = [];
     const areas = profile.interests.filter((a) => (AREA_FUNDAMENTALS[a][fundamental.id] ?? 0) >= 2);
     if (areas.length > 0) {
-      reasons.push(`Importante para ${areas.map((a) => AREA_LABELS[a]).join(' e ')}`);
+      reasons.push(
+        text('Importante para {areas}', {
+          areas: { list: areas.map((a) => label(AREA_LABELS[a])) },
+        }),
+      );
     }
     if (REPORT_TOP_FUNDAMENTALS.includes(fundamental.id)) {
-      reasons.push('Entre os 2 fundamentos mais pedidos no relatório');
+      reasons.push(text('Entre os 2 fundamentos mais pedidos no relatório'));
     }
     reasons.push(
-      source === 'self'
-        ? `Você marcou: ${SKILL_LEVEL_LABELS[level].toLowerCase()}`
-        : `Nível estimado pela sua experiência: ${SKILL_LEVEL_LABELS[level].toLowerCase()}`,
+      text(
+        source === 'self' ? 'Você marcou: {level}' : 'Nível estimado pela sua experiência: {level}',
+        { level: label(SKILL_LEVEL_LABELS[level]) },
+      ),
     );
     return {
       item: {
@@ -252,51 +259,64 @@ export function adaptSettings(profile: Profile, settings: Settings): Settings {
 // Lines written for the person in each season
 // ---------------------------------------------------------------------------
 
-function list(labels: readonly string[]): string {
-  if (labels.length <= 1) return labels[0] ?? '';
-  return `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`;
-}
+const labels = (list: readonly Priority[]) => ({ list: list.map((p) => label(p.label)) });
 
-/** Personal lines for each season, from the priorities and interests. */
+/**
+ * Personal lines for each season, from the priorities and interests. They are
+ * texts with values, so the screen shows them in the person's language. The
+ * theme typed by the person is kept as typed.
+ */
 export function personalSeasonFocus(
   profile: Profile,
   priorities: readonly Priority[],
-): Record<'s0' | 's1' | 's2' | 's3' | 's4' | 'bridge', string[]> {
+): Record<'s0' | 's1' | 's2' | 's3' | 's4' | 'bridge', Text[]> {
   const theme = profile.otherTheme.trim();
   const tech = hasTechInterest(profile);
   const work = focusFundamentals(priorities, 6);
-  const first = work.slice(0, 3).map((p) => p.label);
-  const second = work.slice(3, 6).map((p) => p.label);
-  const keep = priorities.filter((p) => p.priority === 'keep').map((p) => p.label);
+  const first = work.slice(0, 3);
+  const second = work.slice(3, 6);
+  const keep = priorities.filter((p) => p.priority === 'keep');
   const mainArea = profile.interests.find((a) => a !== 'other');
 
   const lines = {
-    s0: [] as string[],
-    s1: [] as string[],
-    s2: [] as string[],
-    s3: [] as string[],
-    s4: [] as string[],
-    bridge: [] as string[],
+    s0: [] as Text[],
+    s1: [] as Text[],
+    s2: [] as Text[],
+    s3: [] as Text[],
+    s4: [] as Text[],
+    bridge: [] as Text[],
   };
 
   if (tech) {
-    lines.s0.push('Nivelamento nos fundamentos que mais importam para você');
-    if (first.length > 0) lines.s1.push(`Seus fundamentos prioritários: ${list(first)}`);
-    if (keep.length > 0) lines.s1.push(`Só revisão, porque você já domina: ${list(keep)}`);
-    if (second.length > 0) lines.s2.push(`Reforço: ${list(second)}`);
-    if (mainArea) lines.s3.push(`Aprofundar ${AREA_LABELS[mainArea]}, o seu interesse principal`);
+    lines.s0.push(text('Nivelamento nos fundamentos que mais importam para você'));
+    if (first.length > 0) {
+      lines.s1.push(text('Seus fundamentos prioritários: {list}', { list: labels(first) }));
+    }
+    if (keep.length > 0) {
+      lines.s1.push(text('Só revisão, porque você já domina: {list}', { list: labels(keep) }));
+    }
+    if (second.length > 0) lines.s2.push(text('Reforço: {list}', { list: labels(second) }));
+    if (mainArea) {
+      lines.s3.push(
+        text('Aprofundar {area}, o seu interesse principal', {
+          area: label(AREA_LABELS[mainArea]),
+        }),
+      );
+    }
   }
   if (theme) {
-    lines.s0.push(`Juntar materiais e fontes confiáveis sobre ${theme}`);
-    lines.s1.push(`Fundamentos de ${theme}`);
-    lines.s2.push(`Prática guiada em ${theme}`);
-    lines.s3.push(`Um projeto seu em ${theme}`);
-    lines.bridge.push(`Aprofundar ${theme} no seu ritmo`);
+    lines.s0.push(text('Juntar materiais e fontes confiáveis sobre {theme}', { theme }));
+    lines.s1.push(text('Fundamentos de {theme}', { theme }));
+    lines.s2.push(text('Prática guiada em {theme}', { theme }));
+    lines.s3.push(text('Um projeto seu em {theme}', { theme }));
+    lines.bridge.push(text('Aprofundar {theme} no seu ritmo', { theme }));
   }
   lines.s4.push(
-    profile.mainGoal === 'certification'
-      ? 'Revisão e simulados para a certificação'
-      : 'Mostrar o que você construiu: portfólio e conversas',
+    text(
+      profile.mainGoal === 'certification'
+        ? 'Revisão e simulados para a certificação'
+        : 'Mostrar o que você construiu: portfólio e conversas',
+    ),
   );
   return lines;
 }

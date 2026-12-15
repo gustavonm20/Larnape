@@ -1,13 +1,19 @@
-/** Original brand pieces: the wordmark with a code cursor and the clapperboard mascot. */
+/**
+ * Original brand pieces: the wordmark (a strip tab beside the name, set in the
+ * screenplay face) and the clapperboard mascot.
+ */
 import { cn } from '../../lib/cn.ts';
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('font-mono text-xl font-bold tracking-tight', className)}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight',
+        className,
+      )}
+    >
+      <span aria-hidden className="h-[1.1em] w-1.5 rounded-[2px] bg-accent" />
       larnape
-      <span className="animate-cursor text-accent-text" aria-hidden>
-        _
-      </span>
     </span>
   );
 }

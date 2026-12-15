@@ -16,6 +16,7 @@ import { Callout, Spinner } from '../components/ui/Card.tsx';
 import { errorMessage, useAppState, useServerHealth } from '../lib/api.ts';
 import { getActivePerson, setActivePerson } from '../lib/person.ts';
 import { applyAppearance } from '../lib/preferences.ts';
+import { I18nProvider, useDeviceLanguage, useI18n } from '../i18n/index.tsx';
 import type { Settings } from '../../../shared/schemas/profile.ts';
 
 function useAppearanceSync(settings: Settings | undefined) {
@@ -47,6 +48,7 @@ function useRememberPerson(id: number | undefined) {
 function ServerStatusBanner() {
   const health = useServerHealth();
   const client = useQueryClient();
+  const { t } = useI18n();
   const wasDown = useRef(false);
   const down = health.isError;
 
@@ -64,14 +66,15 @@ function ServerStatusBanner() {
 
   if (!down) return null;
   return (
-    <div className="sticky top-0 z-50 border-b border-danger bg-raised px-4 py-3 shadow-card">
+    <div className="sticky top-0 z-50 border-b border-danger bg-raised px-4 py-3">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
         <div role="alert" className="min-w-0 flex-1 text-sm">
-          <p className="font-bold text-text">O servidor local parou de responder.</p>
+          <p className="font-bold text-text">{t('O servidor local parou de responder.')}</p>
           <p className="text-muted">
-            O que você já preencheu continua aqui. Abra o{' '}
-            <code className="font-mono">iniciar-larnape.cmd</code> (ou confira se a janela dele
-            continua aberta) e tente de novo.
+            {t(
+              'O que você já preencheu continua aqui. Abra o {file} (ou confira se a janela dele continua aberta) e tente de novo.',
+              { file: 'iniciar-larnape.cmd' },
+            )}
           </p>
         </div>
         <Button
@@ -81,23 +84,24 @@ function ServerStatusBanner() {
           disabled={health.isFetching}
           onClick={() => void health.refetch()}
         >
-          {health.isFetching ? 'Tentando…' : 'Tentar de novo'}
+          {health.isFetching ? t('Tentando…') : t('Tentar de novo')}
         </Button>
       </div>
     </div>
   );
 }
 
-export function Root() {
+function RootContent() {
+  // Read here, not received from Root: a navigation re-renders this component
+  // alone, and a value passed down by Root could be one render behind the cache.
   const state = useAppState();
   const { pathname } = useLocation();
-  useAppearanceSync(state.data?.person?.settings);
-  useRememberPerson(state.data?.person?.id);
+  const { t } = useI18n();
 
   if (state.isPending) {
     return (
       <div className="grid min-h-dvh place-items-center">
-        <Spinner label="Abrindo o Larnape…" />
+        <Spinner label={t('Abrindo o Larnape…')} />
       </div>
     );
   }
@@ -107,18 +111,19 @@ export function Root() {
       <main className="mx-auto grid min-h-dvh max-w-xl content-center gap-6 p-6">
         <Wordmark />
         <Clapper size={80} />
-        <h1 className="text-2xl font-bold">O servidor local não respondeu</h1>
+        <h1 className="text-3xl">{t('O servidor local não respondeu')}</h1>
         <Callout tone="danger" role="alert">
-          {errorMessage(state.error)}
+          {errorMessage(state.error, t)}
         </Callout>
         <p className="text-muted">
-          Se você abriu o app pelo <code className="font-mono">iniciar-larnape.cmd</code>, confira
-          se a janela do servidor continua aberta. Em desenvolvimento, rode{' '}
-          <code className="font-mono">npm run dev</code>.
+          {t(
+            'Se você abriu o app pelo {file}, confira se a janela do servidor continua aberta. Em desenvolvimento, rode {command}.',
+            { file: 'iniciar-larnape.cmd', command: 'npm run dev' },
+          )}
         </p>
         <div>
           <Button variant="primary" icon="refresh" onClick={() => void state.refetch()}>
-            Tentar de novo
+            {t('Tentar de novo')}
           </Button>
         </div>
       </main>
@@ -138,5 +143,20 @@ export function Root() {
       <ServerStatusBanner />
       <Outlet />
     </ShortcutsProvider>
+  );
+}
+
+export function Root() {
+  const state = useAppState();
+  const [deviceLanguage] = useDeviceLanguage();
+  useAppearanceSync(state.data?.person?.settings);
+  useRememberPerson(state.data?.person?.id);
+  // The active person's language; before anyone exists, the one chosen on this device.
+  const language = state.data?.person?.settings.language ?? deviceLanguage;
+
+  return (
+    <I18nProvider language={language}>
+      <RootContent />
+    </I18nProvider>
   );
 }

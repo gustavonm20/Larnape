@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Dialog as RadixDialog, Switch as RadixSwitch } from 'radix-ui';
 import { cn } from '../../lib/cn.ts';
 import { IconButton } from './Button.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 
 interface DialogProps {
   open: boolean;
@@ -21,6 +22,7 @@ export function Dialog({
   children,
   className,
 }: DialogProps) {
+  const { t } = useI18n();
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -28,15 +30,15 @@ export function Dialog({
         <RadixDialog.Content
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2',
-            'overflow-y-auto rounded-lg border border-line-strong bg-raised p-6 shadow-card animate-rise',
+            'overflow-y-auto rounded-md border border-line-strong bg-raised p-6 shadow-overlay animate-rise',
             className,
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
-            <RadixDialog.Title className="font-mono text-xl font-bold">{title}</RadixDialog.Title>
+            <RadixDialog.Title className="text-xl font-bold">{title}</RadixDialog.Title>
             <RadixDialog.Close asChild>
-              <IconButton icon="close" label="Fechar" />
+              <IconButton icon="close" label={t('Fechar')} />
             </RadixDialog.Close>
           </div>
           {description && (
@@ -60,7 +62,7 @@ interface SwitchProps {
 
 export function Switch({ checked, onCheckedChange, label, description }: SwitchProps) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4">
+    <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4">
       <span>
         <span className="block font-bold text-text">{label}</span>
         {description && <span className="block text-sm text-muted">{description}</span>}

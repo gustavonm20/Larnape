@@ -1,12 +1,12 @@
 # Progresso do Larnape
 
-Atualizado em 14/12/2026.
+Atualizado em 15/12/2026.
 
 | Fase | Situação |
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
-| 2 · Motor de aprendizagem | Não iniciada |
+| 2 · Motor de aprendizagem | **Em andamento:** etapa 2.1 (regras) pronta |
 | 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
@@ -22,6 +22,57 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 
 ---
 
+## 15/12/2026: Fase 2.1, idioma inglês e visual novo
+
+**Fase 2.1 · Regras do motor** (todas puras e testadas em `shared/domain`)
+- `streak.ts`:
+  - ofensiva diária por replay, com meta mínima de 1 cena ou cerca de 10 min (5 min em prova);
+  - folga neutra, e hoje nunca quebra a ofensiva;
+  - protetor ganho a cada 7 dias, no máximo 2;
+  - ofensiva semanal proporcional aos dias planejados e à prova;
+  - liga contra as suas últimas 4 semanas.
+- `xp.ts`: os valores de XP do plano e os 10 níveis da equipe de filmagem (calibráveis com o uso).
+- `mastery.ts`: domínio de 0 a 5, que pesa dificuldade e primeira tentativa. Exige 15 respostas para o nível 5 e decai 0,1 por semana depois de 14 dias, nunca mais de 2 abaixo do pico.
+- **`progression.ts`: as atividades abrem quando as anteriores ficam prontas, não por data** (ADR 0013). O nivelamento libera o que você já sabe, e as datas viram ritmo sugerido (adiantado ou atrasado).
+- `director.ts`: escolhe o episódio do dia **só entre os abertos**, de forma determinística. A ordem de decisão é:
+  - a folga;
+  - a sessão desplugada no dia dela;
+  - o especial no fim de semana;
+  - o inglês 3 vezes por semana;
+  - a pontuação por ritmo, fraqueza, atraso, cards vencidos e marco próximo, sem repetir o assunto de ontem;
+  - no modo prova, a duração cai pela metade.
+
+  Os motivos saem como códigos, para aparecerem em qualquer idioma.
+
+**O app inteiro em inglês** (ADR 0014)
+- Idioma por pessoa (migração 0003), escolhido no onboarding (botões "Português | English" em todos os passos) ou em Configurações, com efeito na hora.
+- Tudo é traduzido: interface, rótulos, mensagens de validação e da API, os textos que o plano monta, o conteúdo dos YAML e as datas (dia-mês-ano).
+- Um teste garante que nenhum texto fica sem tradução e que as traduções mantêm os `{marcadores}`.
+
+**Visual novo: o quadro de produção** (ADR 0015)
+- Tiras de cartolina coloridas num quadro de ardósia: o dia de hoje, a semana, as prioridades, os marcos e as pessoas.
+- As temporadas aparecem como barras de separação.
+- Títulos em Courier Prime, a fonte de roteiro.
+- A ação principal na cor de fita crepe.
+- No celular, uma barra de navegação embaixo.
+- Uma única animação: a aba da tira de hoje.
+- Saíram os rótulos em caixa alta, a mono nos títulos, as sombras e o brilho de holofote.
+
+**Defeito corrigido.** Ao escolher uma pessoa, o app às vezes voltava sozinho para a lista de pessoas. O `Root` repassava o estado como propriedade e, numa navegação, uma parte da tela via o valor de uma renderização antes. Agora cada parte lê o estado do cache, e a troca de pessoa grava o estado novo antes de navegar.
+
+**Verificação**
+- `npm run check`: 162 testes em 13 arquivos, typecheck, lint e conteúdo, tudo passando.
+- Build ok: 694 kB (218 kB com gzip), com o dicionário inglês. Carregar o dicionário sob demanda fica para a Fase 7.
+- No navegador, com um banco temporário:
+  - Início, Roteiro, Configurações, Pessoas, Trilha, Styleguide e 404, em 1280 px e em 375 px, nos temas escuro e claro;
+  - a troca para inglês em Configurações e o onboarding em inglês no celular;
+  - nenhuma palavra em português sobrando em inglês e nenhuma rolagem horizontal em 375 px.
+
+**Próximas etapas da Fase 2**
+- 2.2: banco e API das tentativas, dos dias de estudo, do XP e dos cards.
+- 2.3: Ensaios com FSRS e CSV do Anki.
+- 2.4: o motor dos 9 tipos de exercício e o player de 5 cenas.
+- 2.5: Sala de edição, nivelamento, sessão desplugada e sons.
 ## Depois da Fase 1: onboarding para qualquer pessoa (14/12/2026)
 
 **O erro no passo 7.** A prévia do roteiro falhava com "O servidor local não respondeu". A causa provável: o teste do `iniciar-larnape.cmd` abriu uma aba no navegador e o servidor foi desligado logo depois. Os passos 1 a 6 não falam com o servidor, então o problema só aparecia no 7. Correções:
@@ -127,7 +178,7 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 
 ---
 
-## Próximo passo: Fase 2 · Motor de aprendizagem
+## Fase 2 · Motor de aprendizagem (o que falta depois da etapa 2.1)
 
 Player com 5 cenas, os 9 tipos de exercício, FSRS (Ensaios) com exportação para o Anki, XP, níveis, ofensiva diária e semanal, protetor, folga, modo prova, domínio com decaimento, o **Diretor** com "Por que este episódio hoje?", Sala de edição, nivelamento e sessão desplugada. Detalhes e aceite em `docs/plano-fase-0.md` §8.
 

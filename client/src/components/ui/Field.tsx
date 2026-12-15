@@ -10,9 +10,10 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from '../../lib/cn.ts';
+import { useI18n } from '../../i18n/index.tsx';
 
 const CONTROL =
-  'w-full rounded-md border border-line-strong bg-sunken px-3 py-2.5 text-base text-text ' +
+  'min-h-11 w-full rounded-[4px] border border-line-strong bg-sunken px-3 py-2.5 text-base text-text ' +
   'placeholder:text-subtle transition-colors duration-150 hover:border-text ' +
   'aria-[invalid=true]:border-danger';
 
@@ -27,11 +28,14 @@ interface FieldShellProps {
 }
 
 function FieldShell({ id, label, hint, error, optional, children, className }: FieldShellProps) {
+  const { t } = useI18n();
   return (
     <div className={cn('space-y-1.5', className)}>
       <label htmlFor={id} className="block font-bold text-text">
         {label}
-        {optional && <span className="ml-2 text-sm font-normal text-subtle">(opcional)</span>}
+        {optional && (
+          <span className="ml-2 text-sm font-normal text-subtle">{t('(opcional)')}</span>
+        )}
       </label>
       {hint && (
         <p id={`${id}-hint`} className="text-sm text-muted">
@@ -41,7 +45,8 @@ function FieldShell({ id, label, hint, error, optional, children, className }: F
       {children}
       {error && (
         <p id={`${id}-error`} className="text-sm font-bold text-danger">
-          {error}
+          {/* Validation messages are Portuguese keys: shown in the person's language. */}
+          {t(error)}
         </p>
       )}
     </div>

@@ -11,6 +11,9 @@ import {
   type PlanInput,
 } from './plan.ts';
 import type { Profile } from '../schemas/profile.ts';
+import { PORTUGUESE, formatText, type Text } from '../i18n/text.ts';
+
+const pt = (value: Text) => formatText(value, PORTUGUESE);
 
 let content: Content;
 beforeAll(async () => {
@@ -170,7 +173,7 @@ describe('planSeasons for an intern (the career report calendar)', () => {
     );
     expect(s0.careerFocus).toContain('GitHub Student Developer Pack');
     expect(s1.technicalFocus).toContain('LFS101 (Linux)');
-    expect(s1.personalFocus[0]).toMatch(/^Seus fundamentos prioritários: .*Redes/);
+    expect(pt(s1.personalFocus[0]!)).toMatch(/^Seus fundamentos prioritários: .*Redes/);
     expect(s4).toMatchObject({ title: 'Efetivação', origin: 'report' });
   });
 
@@ -207,11 +210,11 @@ describe('planSeasons for other situations', () => {
     const plan = planSeasons(content.seasons, { today: TODAY, profile: THEME_PROFILE });
     // 12 months from Dec/2026 fit the report calendar, so only the catalog note shows up.
     expect(plan.notes.map((n) => n.code)).toEqual(['no-catalog']);
-    expect(plan.notes[0]!.message).toContain('design de interfaces');
+    expect(pt(plan.notes[0]!.text)).toContain('Para design de interfaces');
     expect(plan.priorities).toEqual([]);
     for (const season of plan.seasons) expect(season.technicalFocus).toEqual([]);
     const s1 = plan.seasons.find((s) => s.id === 's1')!;
-    expect(s1.personalFocus).toContain('Fundamentos de design de interfaces');
+    expect(s1.personalFocus.map(pt)).toContain('Fundamentos de design de interfaces');
     expect(plan.seasons.at(-1)!.title).toBe('Projeto final');
     expectContiguous(plan);
   });
