@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { PageHeader, Strip } from '../../components/ui/Strip.tsx';
+import { BAR_FILL, PageHeader } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { playCue } from '../../lib/audio.ts';
 import { api, errorMessage, queryKeys, useActivePerson } from '../../lib/api.ts';
@@ -116,36 +116,52 @@ function Flashcard({
   }, [revealed]);
 
   return (
-    <div className="space-y-4">
-      <Strip
-        size="lg"
-        tone={topicTone(card.topic)}
-        lead={<Icon name="cards" size={22} />}
-        title={<span className="whitespace-pre-wrap break-words">{card.front}</span>}
-        detail={topicLabel(card.topic, t)}
-        aria-label={t('Frente do card')}
-      />
-
-      {revealed ? (
-        <div className="space-y-4">
-          <div className="border-l-4 border-line-strong py-1 pl-4">
+    <div className="space-y-6">
+      {/* The card is a small screen: the front in its series color, the answer below it. */}
+      <article className="overflow-hidden rounded-[var(--radius-screen)] border border-line bg-surface">
+        <div
+          className={cn(
+            'scanlines flex min-h-40 flex-col justify-between gap-6 px-6 py-6 text-ink sm:min-h-56 sm:gap-8 sm:px-10 sm:py-10',
+            BAR_FILL[topicTone(card.topic)],
+          )}
+        >
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <Icon name="cards" size={18} />
+            {topicLabel(card.topic, t)}
+          </p>
+          <p
+            aria-label={t('Frente do card')}
+            className="font-display text-[clamp(1.5rem,1.05rem+2vw,2.5rem)] leading-[1.15] font-semibold tracking-[-0.02em] break-words whitespace-pre-wrap"
+          >
+            {card.front}
+          </p>
+        </div>
+        {revealed && (
+          <div className="px-6 py-6 sm:px-10 sm:py-8">
             <h2
               ref={answerHeading}
               tabIndex={-1}
-              className="text-sm font-bold text-muted outline-none"
+              className="font-sans text-sm font-bold tracking-normal text-muted outline-none"
             >
               {t('Resposta')}
             </h2>
-            <p className="mt-1 max-w-[65ch] text-lg whitespace-pre-wrap break-words">{card.back}</p>
+            <p className="mt-2 max-w-[60ch] text-xl leading-relaxed break-words whitespace-pre-wrap">
+              {card.back}
+            </p>
           </div>
+        )}
+      </article>
+
+      {revealed ? (
+        <div className="space-y-3">
           <fieldset>
-            <legend className="mb-2 font-bold">{t('Como foi lembrar?')}</legend>
+            <legend className="mb-3 font-bold">{t('Como foi lembrar?')}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {RATINGS.map((rating, index) => (
                 <Button
                   key={rating}
                   variant={rating === 'good' ? 'primary' : 'secondary'}
-                  className="min-h-14 flex-col gap-0"
+                  className="min-h-16 flex-col gap-0"
                   disabled={busy}
                   onClick={() => onAnswer(rating)}
                   aria-keyshortcuts={String(index + 1)}
@@ -163,7 +179,7 @@ function Flashcard({
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button variant="primary" size="lg" onClick={onReveal} aria-keyshortcuts="Space">
             {t('Mostrar resposta')}
           </Button>
@@ -263,8 +279,8 @@ export function ReviewPage() {
           'Revisão espaçada: cada card volta perto do dia em que você o esqueceria. Poucos minutos por dia bastam.',
         )}
       >
-        <Link to="/ensaios/baralhos" className="inline-flex items-center gap-1 font-bold">
-          {t('Baralhos e cards')} <Icon name="arrowRight" size={16} />
+        <Link to="/ensaios/baralhos" className="inline-flex min-h-11 items-center gap-1 font-bold">
+          {t('Baralhos e cards')}
         </Link>
       </PageHeader>
 

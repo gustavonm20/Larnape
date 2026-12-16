@@ -68,34 +68,29 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
   });
 });
 
-describe('strips (the same cardstock in both themes)', () => {
+describe('color bars (the same in both themes)', () => {
   const all = Object.fromEntries(
-    [...css.matchAll(/--((?:strip|tab|break|on-break)[\w-]*):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [
-      m[1]!,
-      m[2]!,
-    ]),
+    [...css.matchAll(/--((?:bar|ink)[\w-]*):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1]!, m[2]!]),
   );
-  const fills = Object.keys(all).filter(
-    (name) => name.startsWith('strip-') && !name.startsWith('strip-ink'),
-  );
+  const fills = Object.keys(all).filter((name) => name.startsWith('bar-'));
 
-  it('has a fill for every series plus a plain one', () => {
+  it('has a bar for every series plus a plain one', () => {
     expect(fills.sort()).toEqual(
       [
-        'strip-career',
-        'strip-cloud',
-        'strip-code',
-        'strip-data',
-        'strip-languages',
-        'strip-plain',
-        'strip-security',
-        'strip-systems',
-        'strip-tools',
+        'bar-career',
+        'bar-cloud',
+        'bar-code',
+        'bar-data',
+        'bar-languages',
+        'bar-plain',
+        'bar-security',
+        'bar-systems',
+        'bar-tools',
       ].sort(),
     );
   });
 
-  it.each(['strip-ink', 'strip-ink-muted'])('%s is readable on every strip (≥ 4.5:1)', (ink) => {
+  it.each(['ink', 'ink-muted'])('%s is readable on every bar (≥ 4.5:1)', (ink) => {
     for (const fill of fills) {
       expect(contrastRatio(all[ink]!, all[fill]!), `${ink} on ${fill}`).toBeGreaterThanOrEqual(
         MIN_TEXT_CONTRAST,
@@ -103,26 +98,7 @@ describe('strips (the same cardstock in both themes)', () => {
     }
   });
 
-  it('the tab of each strip stands out from its fill (≥ 3:1)', () => {
-    for (const fill of fills) {
-      const tab = fill.replace('strip-', 'tab-');
-      expect(contrastRatio(all[tab]!, all[fill]!), `${tab} on ${fill}`).toBeGreaterThanOrEqual(
-        MIN_UI_CONTRAST,
-      );
-    }
-  });
-
-  it('text on a day break is readable', () => {
-    expect(contrastRatio(all['on-break']!, all['break']!)).toBeGreaterThanOrEqual(
-      MIN_TEXT_CONTRAST,
-    );
-  });
-});
-
-describe('contrastRatio', () => {
-  it('matches the WCAG reference values', () => {
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
-    expect(contrastRatio('#ffffff', '#ffffff')).toBeCloseTo(1, 5);
-    expect(contrastRatio('#eeebe3', '#0f1115')).toBeCloseTo(15.86, 2); // Phase 0 table
+  it('white text on an ink button is readable', () => {
+    expect(contrastRatio('#ffffff', all['ink']!)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 });

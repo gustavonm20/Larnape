@@ -22,6 +22,7 @@ import {
   saveDraft,
   type StepId,
 } from './steps.ts';
+import { BAR_FILL, COLOR_BARS } from '../../components/ui/Strip.tsx';
 import { Clapper, Wordmark } from '../../components/brand/Brand.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
@@ -77,9 +78,9 @@ export function LanguageSwitch({
           aria-pressed={value === language}
           onClick={() => onChange(language)}
           className={cn(
-            'min-h-11 rounded-[4px] border px-3 text-sm font-bold',
+            'min-h-11 rounded-full border px-4 text-sm font-bold',
             value === language
-              ? 'border-accent-border bg-accent text-on-accent'
+              ? 'border-accent bg-accent text-on-accent'
               : 'border-line-strong text-muted hover:border-text hover:text-text',
           )}
         >
@@ -167,23 +168,25 @@ function PreviewStep({ profile, settings }: { profile: Profile; settings: Settin
 }
 
 /** Progress as a row of six small strips: done, current and still to come. */
+const STEP_COLORS = COLOR_BARS.slice(1);
+
 function StepStrips({ current }: { current: number }) {
   const { t } = useI18n();
   return (
-    <ol className="grid grid-cols-6 gap-1.5" aria-label={t('Passos do onboarding')}>
+    <ol className="grid grid-cols-6 gap-1.5 sm:gap-2" aria-label={t('Passos do onboarding')}>
       {STEPS.map((step, index) => (
         <li
           key={step.id}
           aria-current={index === current ? 'step' : undefined}
           className="space-y-1"
         >
+          {/* The steps fill in with the color bars, one color per step. */}
           <span
             aria-hidden
             className={cn(
-              'block h-2 rounded-[2px]',
-              index < current && 'bg-accent',
-              index === current && 'bg-accent-text',
-              index > current && 'bg-line',
+              'block h-2.5 rounded-full',
+              index <= current ? BAR_FILL[STEP_COLORS[index] ?? 'plain'] : 'bg-line',
+              index === current && 'ring-2 ring-text ring-offset-2 ring-offset-bg',
             )}
           />
           <span
@@ -348,7 +351,7 @@ function OnboardingContent({
     <div className="min-h-dvh">
       <a
         href="#passo"
-        className="sr-only z-50 rounded-[4px] bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {t('Pular para o conteúdo')}
       </a>
@@ -357,7 +360,7 @@ function OnboardingContent({
         <div className="flex flex-wrap items-center gap-3">
           <LanguageSwitch value={settings.language} onChange={chooseLanguage} />
           {addingPerson && (
-            <Link to="/pessoas" className="text-sm font-bold">
+            <Link to="/pessoas" className="inline-flex min-h-11 items-center text-sm font-bold">
               {t('Cancelar')}
             </Link>
           )}
@@ -366,11 +369,11 @@ function OnboardingContent({
 
       <main id="passo" className="mx-auto max-w-3xl space-y-6 px-4 pt-8 pb-16">
         {stepIndex === 0 && (
-          // The title page of a screenplay: one line in the screenplay face.
-          <div className="flex items-center gap-5">
-            <Clapper size={72} mood="cheer" className="shrink-0" />
-            <div className="space-y-1">
-              <p className="font-display text-2xl font-bold sm:text-3xl">
+          // The opening of the series: one line in the ident face.
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <Clapper size={84} mood="cheer" className="shrink-0" />
+            <div className="space-y-2">
+              <p className="font-display text-[clamp(1.75rem,1.2rem+2.4vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.02em]">
                 {addingPerson ? t('Uma nova pessoa no elenco.') : t('Sua carreira é uma série.')}
               </p>
               <p className="text-muted">
@@ -392,7 +395,7 @@ function OnboardingContent({
         )}
 
         <div className="space-y-2">
-          <p className="figures text-sm text-muted">
+          <p className="figures text-sm font-bold text-muted">
             {t('Passo {n} de {total}', { n: stepIndex + 1, total: STEPS.length })}
           </p>
           <StepStrips current={stepIndex} />
@@ -400,14 +403,14 @@ function OnboardingContent({
 
         <form
           noValidate
-          className="space-y-6 rounded-md border border-line bg-surface p-4 sm:p-6"
+          className="space-y-7 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-8"
           onSubmit={(event) => {
             event.preventDefault();
             next();
           }}
         >
           <div className="space-y-1">
-            <h1 ref={headingRef} tabIndex={-1} className="text-3xl outline-none">
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
               {t(step.title)}
             </h1>
             <p className="text-muted">{t(step.intro)}</p>

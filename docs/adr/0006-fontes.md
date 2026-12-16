@@ -15,6 +15,8 @@ O app precisa funcionar offline e não pode chamar serviços de terceiros sem ne
 
 **Atualização em 15/12/2026 (ADR 0015):** os títulos de página passaram a usar **Courier Prime** (700), a fonte feita para roteiros, também sob a SIL OFL 1.1, via `@fontsource/courier-prime`. A JetBrains Mono ficou só para código.
 
+**Atualização em 16/12/2026 (ADR 0017):** a Courier Prime saiu. Os títulos e os números grandes usam a **Unbounded** (variável, SIL OFL 1.1), via `@fontsource-variable/unbounded`, só com o pedaço latino carregado.
+
 ## Consequências
 
 - Nenhuma requisição externa para fontes. A CSP não precisa liberar outro domínio.

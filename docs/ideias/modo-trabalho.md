@@ -157,6 +157,15 @@ Respondidas:
 
 ## Evolução
 
+### v8 · 16/12/2026
+O app ganhou um visual novo ("horário nobre", ADR 0017), e a v5 deste documento (chamados como tiras de cartolina) ficou para trás. O modo Trabalho passa a usar a mesma regra do resto do app: **moldura neutra e cor só no conteúdo**. Isso combina com o princípio de ser discreto no trabalho:
+- **Sem tela "no ar" e sem barras de cor no topo.** O modo Trabalho abre direto na lista, com a moldura neutra, e nada chama a atenção de quem passa atrás de você.
+- **Cor só onde ajuda a decidir.** Cada chamado é uma linha com uma ficha. A cor da ficha diz a prioridade (alta, média ou baixa, sempre com o texto ao lado), e não a categoria. Assim, o que é urgente salta à vista e o resto fica quieto. A categoria vai como texto.
+- **Status pela forma, não só pela cor.** "Aguardando usuário" ou "aguardando terceiro" usam a borda tracejada de "ainda não aberto", como as linhas pendentes do app.
+- **No celular,** o conteúdo da direita (status, prazo) desce para baixo do título, como nas linhas do app. O título do chamado fica sempre inteiro.
+
+Motivo: o modo Trabalho tem que ser legível com uma olhada e discreto na frente dos colegas. Com a moldura neutra, a cor fica para a única coisa que importa num chamado aberto, a prioridade.
+
 ### v7 · 16/12/2026
 A etapa 2.3 trouxe os Ensaios (flashcards com FSRS e exportação para o Anki). Duas ideias entram aqui:
 - **Do procedimento para o card** (§6). Decorar o passo a passo de um procedimento que se repete é o tipo de coisa que a revisão espaçada resolve bem. Mas um card do trabalho não pode sair do aparelho sem você decidir: por isso fica fora do arquivo do Anki, a menos que você marque a opção.

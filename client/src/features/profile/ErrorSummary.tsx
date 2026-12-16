@@ -16,7 +16,7 @@ export const ErrorSummary = forwardRef<HTMLDivElement, { errors: FieldErrors }>(
         ref={ref}
         tabIndex={-1}
         role="alert"
-        className="rounded-[4px] border-l-4 border-danger bg-sunken p-4"
+        className="rounded-[var(--radius-row)] border border-danger bg-raised p-4"
       >
         <p className="font-bold text-text">
           {entries.length === 1

@@ -108,8 +108,8 @@ function AppearanceSection({ settings }: { settings: Settings }) {
         value={settings.theme}
         onChange={(theme) => set({ theme })}
         options={[
-          { value: 'dark', label: t('Escuro'), description: t('Quadro de produção') },
-          { value: 'light', label: t('Claro'), description: t('Quadro à luz do dia') },
+          { value: 'dark', label: t('Escuro'), description: t('Azul da noite') },
+          { value: 'light', label: t('Claro'), description: t('Claro como o dia') },
           { value: 'system', label: t('Seguir o sistema') },
         ]}
       />
@@ -258,7 +258,7 @@ function ExamPeriodsEditor({
         {periods.map((period, index) => (
           <li
             key={index}
-            className="grid items-end gap-3 rounded-[4px] border border-line bg-sunken p-3 sm:grid-cols-[1fr_1fr_1.5fr_auto]"
+            className="grid items-end gap-3 rounded-[var(--radius-row)] border border-line bg-sunken p-3 sm:grid-cols-[1fr_1fr_1.5fr_auto]"
           >
             <TextField
               label={t('Início')}

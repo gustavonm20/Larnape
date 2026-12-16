@@ -25,7 +25,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 - **Para qualquer pessoa:** nada de dados de uma pessoa específica no código ou no formulário em branco. Conteúdo que só vale para algumas situações leva `when` no YAML. Sugestões do app (pesos, ritmo, margens) aparecem marcadas como sugestão. Um tema fora de tecnologia tem roteiro, mas o app avisa que não tem catálogo.
 - **Dois idiomas (ADR 0014):** todo texto da interface passa por `t('texto em português')` (ou `msg()` em dados), o domínio devolve `Text` (chave e parâmetros) em vez de frases prontas, e toda chave nova precisa de entrada em `client/src/i18n/en.ts`. O `coverage.node.test.ts` falha se faltar.
 - **Progressão por conclusão (ADR 0013):** uma atividade abre quando o que ela exige está pronto. Datas são ritmo sugerido e nunca travam nada.
-- **Visual (ADR 0015):** o quadro de produção. Listas com data ou ordem usam a tira (`Strip`); grupos usam a barra de separação (`DayBreak`). Nada em caixa alta, nada de sombra em cartões, só a animação da tira de hoje.
+- **Visual (ADR 0017):** horário nobre. Moldura neutra (navegação, botões, bordas); a cor vem só do conteúdo, nas oito barras de cor das séries, sempre com tinta escura por cima. Listas com data ou ordem usam a linha (`Strip`, com ficha na cor da série); grupos usam `DayBreak`. No máximo uma "tela" grande por página. Nada em caixa alta, nada de sombra em cartões, nenhum degradê decorativo, e o único movimento automático é o das barras da semana no Início.
 - **Pessoas:** todo dado pessoal pertence a uma pessoa (`person_id`). A API recebe quem é pelo cabeçalho `X-Larnape-Person`. Não há senha entre pessoas (ADR 0011).
 - **Celular:** o app tem que rodar no celular. Toda tela nova é conferida em 375 px, com toque e alvos de pelo menos 44 × 44 px. O acesso do celular ao app (plano §12.1) só é ligado com o "sim" do usuário, pelo protocolo §11.
 - **Modo Trabalho (documento vivo):** ao final de **cada tarefa**, revisar e melhorar a ideia em `docs/ideias/modo-trabalho.md` e registrar uma entrada nova em "Evolução" (o que mudou e por quê). Dados do modo Trabalho nunca saem dos aparelhos do usuário, e o app não se conecta ao sistema de chamados da empresa.
@@ -39,7 +39,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 | Servidor | Hono 5 + `@hono/node-server`, Zod 4 + `@hono/zod-validator` (ADR 0001). |
 | Banco | `node:sqlite` + Drizzle (`sqlite-proxy`), migrações SQL à mão em `server/db/migrations/` (ADR 0002). |
 | Cliente | React 19, React Router 8 (modo de dados), TanStack Query 5, Radix UI (`radix-ui`), Tailwind 4 com tokens em CSS, Vite 8 (ADR 0007). |
-| Fontes | Atkinson Hyperlegible Next (texto), Courier Prime (títulos) e JetBrains Mono (código) via `@fontsource`, locais (ADR 0006 e 0015). |
+| Fontes | Atkinson Hyperlegible Next (texto), Unbounded (títulos e números grandes) e JetBrains Mono (código) via `@fontsource`, locais (ADR 0006 e 0017). |
 | Qualidade | Vitest 5 + Testing Library (jsdom), ESLint 9 + jsx-a11y + react-hooks 7, Prettier, TypeScript ~6.0.3 estrito (ADR 0008). |
 | Revisão espaçada | `ts-fsrs` 6 nos Ensaios, envolvido em `shared/domain/review.ts` (ADR 0016). |
 | Datas | Strings ISO + `Intl` com America/Sao_Paulo, sem date-fns. Faixa aceita: 2000 a 2100 (ADR 0009). |

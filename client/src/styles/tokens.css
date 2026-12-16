@@ -1,7 +1,11 @@
 /*
- * Larnape design tokens: the production stripboard (docs/adr/0015).
- * A board where each scene is a strip of colored cardstock. The board changes
- * with the theme; the strips are the same cardstock in both themes.
+ * Larnape design tokens: "Horário nobre" (docs/adr/0017).
+ *
+ * Larnape is your channel and the week is your programming schedule. The
+ * chrome (navigation, buttons, borders) stays neutral, like a TV set; color
+ * belongs to the content: eight series colors taken from the color bars of a
+ * test pattern, always with dark ink on top.
+ *
  * Contrast is re-checked by client/src/styles/tokens.node.test.ts on every
  * `npm run check`.
  */
@@ -10,119 +14,103 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* The board: blue slate, not black */
-  --bg: #1d2129;
-  --surface: #242932;
-  --raised: #2c323c;
-  --sunken: #181b22;
+  /* Night: deep navy, the hour most people study. Not black. */
+  --bg: #14162e;
+  --surface: #1b1e3a;
+  --raised: #242848;
+  --sunken: #0f1126;
 
-  /* Text */
-  --text: #eceae4;
-  --text-muted: #b8bec9;
-  --text-subtle: #a2a9b5;
+  --text: #f3f1ff;
+  --text-muted: #b9b7dc;
+  --text-subtle: #a09ec8;
 
-  /* Masking tape: the main action and links */
-  --accent: #f0dc9c;
-  --accent-hover: #f7e8bb;
-  --on-accent: #1c1f26;
-  --accent-text: #f0dc9c;
-  --accent-border: #f0dc9c;
-  --focus: #f7e1a0;
+  /* The main action is a light pill: the chrome has no color of its own. */
+  --accent: #f3f1ff;
+  --accent-hover: #ffffff;
+  --on-accent: #14162e;
+  --accent-text: #f3f1ff;
+  --accent-border: #f3f1ff;
+  --focus: #ffd84d;
 
-  /* Lines */
-  --border-subtle: #353b47;
-  --border-strong: #808999;
+  --border-subtle: #2f3359;
+  --border-strong: #7077a8;
 
-  /* Feedback (errors are a soft coral, never an alarm) */
-  --success: #74d6a0;
-  --danger: #ff9d93;
-  --info: #93c5ff;
+  /* Feedback: errors are a soft coral, never an alarm. */
+  --success: #6ee2a5;
+  --danger: #ff8f99;
+  --info: #8fb8ff;
 
-  /* Series colors as text and icons on the board */
-  --series-data: #4fd3cb;
-  --series-code: #7fb8ff;
-  --series-tools: #f6a676;
-  --series-systems: #8fd67e;
-  --series-cloud: #a9b3ff;
-  --series-security: #f58eab;
-  --series-languages: #cba8f8;
-  --series-career: #f0dc9c;
+  /* Series colors as text and icons: the bars themselves read well on navy. */
+  --series-data: #4fd8eb;
+  --series-code: #ffd84d;
+  --series-tools: #74e08e;
+  --series-systems: #f57ad6;
+  --series-cloud: #8ca2ff;
+  --series-security: #ff8a8a;
+  --series-languages: #ffab5e;
+  --series-career: #c9b6ff;
 
-  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
-  --board-line: rgb(255 255 255 / 0.04);
+  --shadow-overlay: 0 18px 48px rgb(5 6 20 / 0.6);
 }
 
 [data-theme='light'] {
   color-scheme: light;
 
-  /* The board in daylight: cool grey */
-  --bg: #e9ebef;
+  /* Daylight: a cool, quiet grey-blue, so the series colors carry the page. */
+  --bg: #eceef6;
   --surface: #ffffff;
-  --raised: #ffffff;
-  --sunken: #f1f2f5;
+  --raised: #f7f8fc;
+  --sunken: #e2e5f1;
 
-  --text: #1c1f26;
-  --text-muted: #4a505d;
-  --text-subtle: #575d6a;
+  --text: #171a33;
+  --text-muted: #464a6d;
+  --text-subtle: #555a7e;
 
-  --accent: #f0dc9c;
-  --accent-hover: #f6e7b8;
-  --on-accent: #1c1f26;
-  --accent-text: #6b5200;
-  /* Tape on white is pale, so tape buttons get a dark edge. */
-  --accent-border: #6b5200;
-  --focus: #6b5200;
+  --accent: #171a33;
+  --accent-hover: #2b2f55;
+  --on-accent: #ffffff;
+  --accent-text: #171a33;
+  --accent-border: #171a33;
+  --focus: #4a3fd6;
 
-  --border-subtle: #d3d7de;
-  --border-strong: #6f7684;
+  --border-subtle: #d6d9ea;
+  --border-strong: #737aa2;
 
-  --success: #19693f;
-  --danger: #a8342e;
-  --info: #1d58b3;
+  --success: #1c6b43;
+  --danger: #ad2a36;
+  --info: #2452b8;
 
-  --series-data: #0a6863;
-  --series-code: #1d58b3;
-  --series-tools: #9a4210;
-  --series-systems: #286a21;
-  --series-cloud: #444fbd;
-  --series-security: #a52352;
-  --series-languages: #6a3bb5;
-  --series-career: #6b5200;
+  /* On daylight the series need their deep versions to be read as text. */
+  --series-data: #00616f;
+  --series-code: #684c00;
+  --series-tools: #1a6130;
+  --series-systems: #8c1a74;
+  --series-cloud: #3040b8;
+  --series-security: #a3222b;
+  --series-languages: #874100;
+  --series-career: #5534ad;
 
-  --shadow-overlay: 0 12px 32px rgb(28 31 38 / 0.18);
-  --board-line: rgb(28 31 38 / 0.05);
+  --shadow-overlay: 0 18px 48px rgb(23 26 51 / 0.2);
 }
 
 :root {
-  /* Strips: colored cardstock with dark ink, the same in both themes. */
-  --strip-ink: #1c1f26;
-  --strip-ink-muted: #3d424d;
-  --strip-data: #bfe8e3;
-  --strip-code: #c9dcf7;
-  --strip-tools: #f6d2b8;
-  --strip-systems: #d3ecc4;
-  --strip-cloud: #d6d8f6;
-  --strip-security: #f5cbd8;
-  --strip-languages: #e3d3f6;
-  --strip-career: #f3e3a8;
-  --strip-plain: #e4e6ea;
-  /* The tab on the left edge of a strip: the deep version of its series color. */
-  --tab-data: #0a6863;
-  --tab-code: #1d58b3;
-  --tab-tools: #9a4210;
-  --tab-systems: #286a21;
-  --tab-cloud: #444fbd;
-  --tab-security: #a52352;
-  --tab-languages: #6a3bb5;
-  --tab-career: #6b5200;
-  --tab-plain: #575d6a;
-  /* A "day break": the dark bar that separates days on a real board. */
-  --break: #11141a;
-  --on-break: #eceae4;
+  /* The color bars: the same in both themes, always under dark ink. */
+  --ink: #14162e;
+  --ink-muted: #2f3256;
+  --bar-data: #4fd8eb;
+  --bar-code: #ffd84d;
+  --bar-tools: #74e08e;
+  --bar-systems: #f57ad6;
+  --bar-cloud: #8ca2ff;
+  --bar-security: #ff8080;
+  --bar-languages: #ffab5e;
+  --bar-career: #c9b6ff;
+  --bar-plain: #c5c8dc;
 
   /* Motion */
   --duration-fast: 120ms;
   --duration-base: 200ms;
-  --duration-enter: 320ms;
+  --duration-enter: 420ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }

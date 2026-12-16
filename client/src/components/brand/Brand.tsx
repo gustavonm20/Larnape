@@ -1,18 +1,19 @@
 /**
- * Original brand pieces: the wordmark (a strip tab beside the name, set in the
- * screenplay face) and the clapperboard mascot.
+ * Original brand pieces: the wordmark (a small screen showing color bars,
+ * beside the name in the ident face) and the clapperboard mascot.
  */
 import { cn } from '../../lib/cn.ts';
+import { ColorBars } from '../ui/Strip.tsx';
 
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight',
+        'inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-[0.02em]',
         className,
       )}
     >
-      <span aria-hidden className="h-[1.1em] w-1.5 rounded-[2px] bg-accent" />
+      <ColorBars className="text-[1.05em]" />
       larnape
     </span>
   );
@@ -25,6 +26,9 @@ interface ClapperProps {
   className?: string;
   title?: string;
 }
+
+/** The stripes of the hinged bar, in the colors of the series. */
+const STRIPES = ['var(--bar-code)', 'var(--bar-data)', 'var(--bar-tools)', 'var(--bar-systems)'];
 
 /**
  * Mascot: a clapperboard with a face. Simple shapes, theme colors, no external art.
@@ -41,7 +45,7 @@ export function Clapper({ size = 96, mood = 'idle', className, title }: ClapperP
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      {/* hinged top bar */}
+      {/* hinged top bar, striped with the series colors */}
       <g
         style={{
           transformOrigin: '14px 34px',
@@ -49,14 +53,13 @@ export function Clapper({ size = 96, mood = 'idle', className, title }: ClapperP
           transition: 'transform var(--duration-base) var(--ease-spring)',
         }}
       >
-        <rect x="12" y="22" width="72" height="12" rx="3" fill="var(--accent)" />
-        {[24, 40, 56, 72].map((x) => (
-          <path key={x} d={`M${x} 22 l-8 12`} stroke="var(--bg)" strokeWidth="5" />
+        <rect x="12" y="22" width="72" height="12" rx="4" fill="var(--ink)" />
+        {STRIPES.map((color, i) => (
+          <path key={color} d={`M${22 + i * 16} 22 h8 l-8 12 h-8z`} fill={color} />
         ))}
       </g>
       {/* slate body */}
-      <rect x="12" y="36" width="72" height="46" rx="6" fill="var(--text)" />
-      <rect x="18" y="42" width="60" height="4" rx="2" fill="var(--bg)" opacity="0.15" />
+      <rect x="12" y="36" width="72" height="46" rx="10" fill="var(--text)" />
       {/* face */}
       <circle cx="38" cy="58" r="4.5" fill="var(--bg)" />
       <circle cx="58" cy="58" r="4.5" fill="var(--bg)" />

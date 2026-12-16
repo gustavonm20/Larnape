@@ -27,6 +27,8 @@ import {
   PrioritiesList,
   RhythmWeek,
   SeasonCard,
+  SeasonTimeline,
+  seasonTone,
   StatusLegend,
 } from './parts.tsx';
 
@@ -195,6 +197,8 @@ export function RoteiroPage() {
         <PlanNotes notes={plan.notes} />
       </PageHeader>
 
+      <SeasonTimeline seasons={plan.seasons} today={today} />
+
       {plan.priorities.length > 0 && (
         <section aria-labelledby="foco" className="space-y-4">
           <div className="space-y-1">
@@ -224,10 +228,10 @@ export function RoteiroPage() {
         <h2 id="temporadas" className="text-xl">
           {t('Temporadas')}
         </h2>
-        <ol className="grid gap-8">
-          {plan.seasons.map((season) => (
+        <ol className="grid gap-4">
+          {plan.seasons.map((season, index) => (
             <li key={season.id}>
-              <SeasonCard season={season} today={today} />
+              <SeasonCard season={season} today={today} tone={seasonTone(index)} />
             </li>
           ))}
         </ol>
@@ -267,7 +271,7 @@ export function RoteiroPage() {
         {milestoneList(upcoming)}
 
         {done.length > 0 && (
-          <details className="rounded-[3px] border border-line p-4">
+          <details className="rounded-[var(--radius-row)] border border-line p-4">
             <summary className="cursor-pointer font-bold">
               {t('Concluídos ({n})', { n: done.length })}
             </summary>
@@ -276,7 +280,7 @@ export function RoteiroPage() {
         )}
 
         {past.length > 0 && (
-          <details className="rounded-[3px] border border-line p-4">
+          <details className="rounded-[var(--radius-row)] border border-line p-4">
             <summary className="cursor-pointer font-bold">
               {t('Já passaram ({n})', { n: past.length })}
             </summary>

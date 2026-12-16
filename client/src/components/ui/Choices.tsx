@@ -48,9 +48,9 @@ function GroupShell({ legendId, legend, hint, error, children, className }: Grou
 }
 
 const CARD =
-  'flex min-h-11 items-start gap-3 rounded-[4px] border border-line-strong bg-sunken px-4 py-3 text-left ' +
+  'flex min-h-11 items-start gap-3 rounded-[var(--radius-row)] border border-line-strong bg-surface px-4 py-3 text-left ' +
   'transition-colors duration-150 hover:border-text';
-const CARD_CHECKED = 'border-accent-border bg-raised';
+const CARD_CHECKED = 'border-text bg-raised ring-1 ring-text';
 
 interface ChoiceCardsProps<T extends string | number> {
   legend: string;
@@ -100,10 +100,10 @@ export function ChoiceCards<T extends string | number>({
                 aria-hidden
                 className={cn(
                   'mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2',
-                  checked ? 'border-accent-border' : 'border-line-strong',
+                  checked ? 'border-text' : 'border-line-strong',
                 )}
               >
-                <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-accent" />
+                <RadioGroup.Indicator className="h-2 w-2 rounded-full bg-text" />
               </span>
               <span>
                 <span className="block font-bold text-text">{option.label}</span>
@@ -183,9 +183,9 @@ export function CheckboxGroup<T extends string | number>({
               <span
                 aria-hidden
                 className={cn(
-                  'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border-2',
+                  'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2',
                   'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
-                  checked ? 'border-accent-border bg-accent text-on-accent' : 'border-line-strong',
+                  checked ? 'border-accent bg-accent text-on-accent' : 'border-line-strong',
                 )}
               >
                 {checked && <Icon name="check" size={14} />}
@@ -237,10 +237,10 @@ export function Scale({ legend, hint, value, onChange, minLabel, maxLabel }: Sca
               t('{n} de 5', { n }) + (n === 1 ? ` (${minLabel})` : n === 5 ? ` (${maxLabel})` : '')
             }
             className={cn(
-              'figures h-11 w-11 rounded-[4px] border font-bold transition-colors duration-150',
+              'figures h-11 w-11 rounded-full border font-display font-semibold transition-colors duration-150',
               value === n
-                ? 'border-accent-border bg-accent text-on-accent'
-                : 'border-line-strong bg-sunken text-text hover:border-text',
+                ? 'border-accent bg-accent text-on-accent'
+                : 'border-line-strong bg-surface text-text hover:border-text',
             )}
           >
             {n}

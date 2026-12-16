@@ -1,7 +1,7 @@
 /**
- * Internal design-system page (docs/adr/0015): tokens with contrast measured
- * live in the current theme, the strips, typography, components, mascot and
- * sounds.
+ * Internal design-system page (docs/adr/0017): the screen, the color bars,
+ * the rows, tokens with contrast measured live in the current theme,
+ * typography, components, mascot and sounds.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Clapper, Wordmark } from '../../components/brand/Brand.tsx';
@@ -11,7 +11,7 @@ import { CheckboxGroup, ChoiceCards, Scale } from '../../components/ui/Choices.t
 import { Dialog, Switch } from '../../components/ui/Dialog.tsx';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/Field.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
-import { DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
+import { BAR_FILL, DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
 import { msg, useI18n } from '../../i18n/index.tsx';
 import { useActivePerson } from '../../lib/api.ts';
 import { playCue, type Cue } from '../../lib/audio.ts';
@@ -113,8 +113,8 @@ function useLiveTokens(theme: string | undefined) {
         ...TOKEN_ROWS.map((r) => r.token),
         'accent',
         'on-accent',
-        'strip-ink',
-        ...SERIES.map((s) => `strip-${s}`),
+        'ink',
+        ...SERIES.map((s) => `bar-${s}`),
       ];
       setTokens(
         Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()])),
@@ -231,14 +231,74 @@ export function StyleguidePage() {
       <PageHeader
         title={t('Design system do Larnape')}
         lead={t(
-          'O quadro de produção: tiras de cartolina coloridas num quadro de ardósia. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
+          'Horário nobre: o Larnape é o seu canal e a semana é a sua grade. A moldura fica neutra e a cor vem das séries, nas barras de cor de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
         )}
       />
 
-      <Block title={t('A tira')}>
+      <Block title={t('A tela no ar')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
-            'O único elemento ousado da interface. Cartolina em tom pastel, tinta escura e uma aba da cor da série. Serve para tudo o que tem data ou ordem: o dia, a semana, as prioridades e os marcos.',
+            'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece no Início (o que está no ar hoje) e no card dos Ensaios. Uma por página.',
+          )}
+        </p>
+        <div
+          className={cn(
+            'scanlines rounded-[var(--radius-screen)] px-6 py-8 text-ink sm:px-10',
+            BAR_FILL.data,
+          )}
+        >
+          <p className="text-sm font-bold">{t(WEEKDAY_LABELS[2].long)}</p>
+          <p className="mt-2 font-display text-3xl font-bold tracking-[-0.03em]">
+            {t('SQL e modelagem de dados')}
+          </p>
+          <p className="mt-2 text-ink-muted">
+            {t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
+          </p>
+        </div>
+      </Block>
+
+      <Block title={t('As barras de cor')}>
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana, na linha do tempo das temporadas e na marca. A cor nunca é o único sinal: o texto sempre diz a série.',
+          )}
+        </p>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SERIES.map((series) => (
+            <li
+              key={series}
+              className={cn(
+                'flex min-h-24 flex-col justify-between rounded-[14px] p-3 text-ink',
+                BAR_FILL[series],
+              )}
+            >
+              <span className="font-bold">{t(SERIES_LABELS[series])}</span>
+              <span className="figures text-xs">
+                {tokens.ink && tokens[`bar-${series}`]
+                  ? t('tinta: {ratio}', {
+                      ratio: formatRatio(contrastRatio(tokens.ink, tokens[`bar-${series}`]!)),
+                    })
+                  : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SERIES.map((series) => (
+            <li key={series} className="rounded-[14px] border border-line bg-surface p-4">
+              <span className={cn('font-bold', SERIES_TEXT_CLASS[series])}>
+                {t(SERIES_LABELS[series])}
+              </span>
+              <span className="block font-mono text-xs text-subtle">--series-{series}</span>
+            </li>
+          ))}
+        </ul>
+      </Block>
+
+      <Block title={t('Linhas da grade')}>
+        <p className="max-w-[65ch] text-sm text-muted">
+          {t(
+            'Tudo o que tem data ou ordem é uma linha neutra com uma ficha na cor da série, como o número do canal. A ficha contornada guarda a cor cheia para o que importa mais.',
           )}
         </p>
         <div className="grid gap-2">
@@ -250,40 +310,30 @@ export function StyleguidePage() {
             title={t('SQL e modelagem de dados')}
             detail={t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
           />
-          {SERIES.map((series, index) => (
-            <Strip
-              key={series}
-              tone={series}
-              lead={index + 1}
-              title={t(SERIES_LABELS[series])}
-              detail={`--strip-${series}`}
-              aside={
-                tokens['strip-ink'] && tokens[`strip-${series}`] ? (
-                  <span className="figures text-xs font-bold">
-                    {formatRatio(contrastRatio(tokens['strip-ink'], tokens[`strip-${series}`]!))}
-                  </span>
-                ) : undefined
-              }
-            />
-          ))}
+          <Strip tone="code" lead={1} title={t(SERIES_LABELS.code)} detail={t('ficha cheia')} />
+          <Strip
+            quiet
+            tone="tools"
+            lead={2}
+            title={t(SERIES_LABELS.tools)}
+            detail={t('ficha contornada')}
+          />
           <Strip
             tone="plain"
             size="sm"
             lead={t(WEEKDAY_LABELS[7].short)}
             title={t('Folga planejada')}
           />
-          <Strip pending title={t('Uma tira que ainda não abriu (borda tracejada)')} />
+          <Strip pending title={t('Uma linha que ainda não abriu (borda tracejada)')} />
         </div>
-        <DayBreak>
-          <span>{t('Barra de separação: divide temporadas, meses e grupos')}</span>
-        </DayBreak>
+        <DayBreak>{t('Nome de um grupo de linhas')}</DayBreak>
       </Block>
 
       <Block title={t('Contraste (calculado ao vivo)')}>
         <ContrastTable tokens={tokens} />
         {tokens.accent && tokens['on-accent'] && (
           <p className="text-sm text-muted">
-            {t('Texto do botão principal sobre a fita crepe:')}{' '}
+            {t('Texto do botão principal:')}{' '}
             <strong className="figures text-text">
               {formatRatio(contrastRatio(tokens['on-accent'], tokens.accent))}
             </strong>
@@ -291,29 +341,15 @@ export function StyleguidePage() {
         )}
       </Block>
 
-      <Block title={t('Cores das séries no quadro')}>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SERIES.map((series) => (
-            <li key={series} className="rounded-[4px] border border-line bg-surface p-4">
-              <span className={cn('font-bold', SERIES_TEXT_CLASS[series])}>
-                {t(SERIES_LABELS[series])}
-              </span>
-              <span className="block font-mono text-xs text-subtle">--series-{series}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted">
-          {t('A cor nunca é o único sinal: cada série também tem ícone e rótulo.')}
-        </p>
-      </Block>
-
       <Block title={t('Tipografia')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
-            'Títulos de página em Courier Prime, a fonte feita para roteiros. O resto em Atkinson Hyperlegible Next, pensada para leitura. JetBrains Mono só em código. Escala de 1,25 com base de 16 px. As três fontes têm licença OFL e vêm empacotadas.',
+            'Títulos e números grandes em Unbounded, larga e arredondada como a vinheta de um canal. O resto em Atkinson Hyperlegible Next, pensada para leitura. JetBrains Mono só em código. Escala de 1,25 com base de 16 px. As três fontes têm licença OFL e vêm empacotadas.',
           )}
         </p>
-        <p className="font-display text-4xl font-bold">{t('Sua carreira é uma série.')}</p>
+        <p className="font-display text-4xl font-bold tracking-[-0.03em]">
+          {t('Sua carreira é uma série.')}
+        </p>
         <div className="space-y-2">
           {TYPE_SCALE.map(([size, px]) => (
             <p key={size} className={size}>
@@ -322,7 +358,7 @@ export function StyleguidePage() {
             </p>
           ))}
         </div>
-        <pre className="overflow-x-auto rounded-[4px] bg-sunken p-4 font-mono text-sm">
+        <pre className="overflow-x-auto rounded-[14px] bg-sunken p-4 font-mono text-sm">
           SELECT nome FROM episodios WHERE temporada = 1;
         </pre>
       </Block>
@@ -347,7 +383,7 @@ export function StyleguidePage() {
           {ICONS.map((name) => (
             <li
               key={name}
-              className="flex w-24 flex-col items-center gap-1 rounded-[4px] border border-line p-2 text-xs text-muted"
+              className="flex w-24 flex-col items-center gap-1 rounded-[12px] border border-line p-2 text-xs text-muted"
             >
               <Icon name={name} />
               <span className="font-mono">{name}</span>
@@ -454,7 +490,7 @@ export function StyleguidePage() {
           <Wordmark className="text-3xl" />
           <button
             type="button"
-            className="rounded-[4px] p-2"
+            className="rounded-[12px] p-2"
             aria-label={mood === 'idle' ? t('Animar a claquete') : t('Fechar a claquete')}
             onClick={() => setMood((m) => (m === 'idle' ? 'cheer' : 'idle'))}
           >

@@ -13,7 +13,7 @@ import { cn } from '../../lib/cn.ts';
 import { useI18n } from '../../i18n/index.tsx';
 
 const CONTROL =
-  'min-h-11 w-full rounded-[4px] border border-line-strong bg-sunken px-3 py-2.5 text-base text-text ' +
+  'min-h-12 w-full rounded-[12px] border border-line-strong bg-sunken px-4 py-2.5 text-base text-text ' +
   'placeholder:text-subtle transition-colors duration-150 hover:border-text ' +
   'aria-[invalid=true]:border-danger';
 

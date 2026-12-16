@@ -86,6 +86,6 @@ Ao receber o arquivo, colocar em `docs/contexto/` e gerar o conteúdo com a skil
 | Seu celular: Android ou iPhone | Muda como o Larnape é instalado como app (PWA) e como a fila de notas sem conexão se comporta em segundo plano. |
 | Busca de texto completo (FTS5) no `node:sqlite` | Conferir se vem habilitada no SQLite embutido no Node 26. Sem ela, a busca do modo Trabalho usa `LIKE`. |
 | Dicionário inglês (`client/src/i18n/en.ts`) | Escrito pelo Claude em 15/12/2026. Vale uma revisão humana, principalmente dos termos da Lei do Estágio (efetivação, termo de compromisso, recesso) e dos nomes das funções de filmagem nos níveis. |
-| Courier Prime | Licença SIL OFL 1.1 conferida no pacote `@fontsource/courier-prime` 5.3.1 (npm, 15/12/2026). |
+| Unbounded | Licença SIL OFL 1.1 conferida no pacote `@fontsource-variable/unbounded` 5.3.1 (npm, 16/12/2026). Substituiu a Courier Prime (ADR 0017). |
 | `ts-fsrs` 6.0.1 (Ensaios) | Licença MIT conferida no LICENSE do pacote (npm, 16/12/2026). Traz uma dependência, `@open-spaced-repetition/srs-kit` 1.0.1, com licença BSD-3-Clause (permissiva; pede manter o aviso de copyright ao redistribuir). |
 | Navegadores do Playwright | Não instalados. Só com sua autorização (Fase 7). |

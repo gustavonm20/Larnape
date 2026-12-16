@@ -4,8 +4,7 @@ import { createRoot } from 'react-dom/client';
 // Fonts are bundled from npm (@fontsource), so the app works offline (docs/adr/0006).
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import '@fontsource/courier-prime/400.css';
-import '@fontsource/courier-prime/700.css';
+import '@fontsource-variable/unbounded/wght.css';
 import '@fontsource/jetbrains-mono/500.css';
 import './styles/index.css';
 import { App } from './app/App.tsx';

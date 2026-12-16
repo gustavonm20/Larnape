@@ -26,17 +26,19 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[#0a0b1c]/70" />
         <RadixDialog.Content
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2',
-            'overflow-y-auto rounded-md border border-line-strong bg-raised p-6 shadow-overlay animate-rise',
+            'overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-overlay animate-rise',
             className,
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
-            <RadixDialog.Title className="text-xl font-bold">{title}</RadixDialog.Title>
+            <RadixDialog.Title className="font-display text-xl font-semibold tracking-tight">
+              {title}
+            </RadixDialog.Title>
             <RadixDialog.Close asChild>
               <IconButton icon="close" label={t('Fechar')} />
             </RadixDialog.Close>
@@ -72,7 +74,7 @@ export function Switch({ checked, onCheckedChange, label, description }: SwitchP
         onCheckedChange={onCheckedChange}
         className={cn(
           'relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors duration-150',
-          checked ? 'border-accent-border bg-accent' : 'border-line-strong bg-sunken',
+          checked ? 'border-accent bg-accent' : 'border-line-strong bg-sunken',
         )}
       >
         <RadixSwitch.Thumb

@@ -1,6 +1,6 @@
 # 0015. Visual: o quadro de produção (stripboard)
 
-- Status: aceito (substitui a direção "o roteiro encontra o código" do plano §4)
+- Status: substituído pelo ADR 0017 em 16/12/2026 (antes: aceito, substituindo a direção "o roteiro encontra o código" do plano §4)
 - Data: 15/12/2026
 
 ## Contexto

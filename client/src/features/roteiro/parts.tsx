@@ -1,13 +1,13 @@
 /**
  * Pieces of "Seu roteiro", shared by the Roteiro page, the Início and the
- * onboarding preview. On the stripboard (docs/adr/0015), seasons are day breaks
- * and everything with a date or an order (milestones, priorities, days of the
- * week) is a strip.
+ * onboarding preview (docs/adr/0017). Seasons are cards with their number;
+ * everything with a date or an order (milestones, priorities, days of the
+ * week) is a row with a chip in the series color.
  */
 import type { ReactNode } from 'react';
 import { Badge, Callout, ProgressBar } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { DayBreak, Strip } from '../../components/ui/Strip.tsx';
+import { BAR_FILL, COLOR_BARS, Strip, type StripTone } from '../../components/ui/Strip.tsx';
 import { msg, useI18n, type I18n } from '../../i18n/index.tsx';
 import { cn } from '../../lib/cn.ts';
 import {
@@ -93,14 +93,96 @@ export function PlanNotes({ notes }: { notes: readonly PlanNote[] }) {
   );
 }
 
+/** Each season keeps one color of the bars, on the timeline and on its card. */
+export function seasonTone(index: number): StripTone {
+  return COLOR_BARS[(index % (COLOR_BARS.length - 1)) + 1] ?? 'plain';
+}
+
+/**
+ * The whole plan at a glance: one bar per season, as wide as it lasts, and a
+ * line where today is.
+ */
+export function SeasonTimeline({
+  seasons,
+  today,
+}: {
+  seasons: readonly PlannedSeason[];
+  today: IsoDate;
+}) {
+  const { t, date } = useI18n();
+  const first = seasons[0];
+  const last = seasons.at(-1);
+  if (!first || !last) return null;
+  const total = daysBetween(first.start, last.end) + 1;
+  const showToday = today >= first.start && today <= last.end;
+  const todayAt = (daysBetween(first.start, today) / total) * 100;
+
+  return (
+    <figure className="space-y-2">
+      <figcaption className="sr-only">{t('Linha do tempo das temporadas')}</figcaption>
+      <div className="relative pt-7">
+        {showToday && (
+          <span
+            aria-hidden
+            className={cn(
+              'absolute top-0 bottom-0 flex flex-col',
+              // Near the ends the label leans inward, so it never leaves the page.
+              todayAt < 10
+                ? 'items-start'
+                : todayAt > 90
+                  ? '-translate-x-full items-end'
+                  : '-translate-x-1/2 items-center',
+            )}
+            style={{ left: `${todayAt}%` }}
+          >
+            <span className="rounded-full bg-text px-2 text-xs leading-5 font-bold text-bg">
+              {t('hoje')}
+            </span>
+            <span className="w-0.5 flex-1 bg-text" />
+          </span>
+        )}
+        <ol className="flex h-20 gap-1 sm:h-24">
+          {seasons.map((season, index) => {
+            const days = daysBetween(season.start, season.end) + 1;
+            const current = season.start <= today && today <= season.end;
+            return (
+              <li
+                key={season.id}
+                style={{ flex: `${days} 1 0` }}
+                className={cn(
+                  'flex min-w-7 items-end overflow-hidden rounded-[10px] p-2 font-display text-lg font-bold text-ink sm:text-xl',
+                  BAR_FILL[seasonTone(index)],
+                )}
+              >
+                <span aria-hidden>{season.number ?? '+'}</span>
+                <span className="sr-only">
+                  {seasonName(season, t)}, {date(season.start, 'short')} –{' '}
+                  {date(season.end, 'short')}
+                  {current ? `, ${t('em andamento')}` : ''}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <p aria-hidden className="figures flex justify-between text-sm text-muted">
+        <span>{date(first.start, 'month')}</span>
+        <span>{date(last.end, 'month')}</span>
+      </p>
+    </figure>
+  );
+}
+
 interface SeasonProps {
   season: PlannedSeason;
   today: IsoDate;
   compact?: boolean;
+  /** The season's color on the timeline. */
+  tone?: StripTone;
 }
 
-/** A season: a day break with its dates, then what it holds for this person. */
-export function SeasonCard({ season, today, compact }: SeasonProps) {
+/** A season: its number and dates, then what it holds for this person. */
+export function SeasonCard({ season, today, compact, tone = 'plain' }: SeasonProps) {
   const { t, tx, date } = useI18n();
   const isCurrent = season.start <= today && today <= season.end;
   const isPast = season.end < today;
@@ -109,15 +191,32 @@ export function SeasonCard({ season, today, compact }: SeasonProps) {
   const name = seasonName(season, t);
 
   return (
-    <article aria-label={name} className="space-y-3">
-      <DayBreak>
-        <span className="min-w-0 truncate">{name}</span>
-        <span className="figures shrink-0 font-normal">
-          {date(season.start, 'short')} – {date(season.end, 'short')}
+    <article
+      aria-label={name}
+      className={cn(
+        'space-y-4 rounded-[var(--radius-card)] border bg-surface p-5 sm:p-6',
+        isCurrent ? 'border-text' : 'border-line',
+      )}
+    >
+      <header className="flex items-start gap-4">
+        <span
+          aria-hidden
+          className={cn(
+            'flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] font-display text-2xl font-bold tracking-tight text-ink',
+            BAR_FILL[tone],
+          )}
+        >
+          {season.number ?? '+'}
         </span>
-      </DayBreak>
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-lg font-bold">{name}</h3>
+          <p className="figures text-sm text-muted">
+            {date(season.start, 'short')} – {date(season.end, 'short')}
+          </p>
+        </div>
+      </header>
 
-      <div className="space-y-3 px-1">
+      <div className="space-y-3">
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span>{t('{n} semanas', { n: weeks(season.start, season.end) })}</span>
           {isCurrent && (
@@ -145,7 +244,7 @@ export function SeasonCard({ season, today, compact }: SeasonProps) {
           <ul className="space-y-1" aria-label={t('Para você nesta temporada')}>
             {season.personalFocus.map((line) => (
               <li key={line.key + JSON.stringify(line.params ?? {})} className="flex gap-2">
-                <Icon name="target" size={18} className="mt-0.5 shrink-0 text-accent-text" />
+                <Icon name="target" size={18} className="mt-0.5 shrink-0 text-muted" />
                 <span>{tx(line)}</span>
               </li>
             ))}
@@ -237,7 +336,7 @@ export function MilestoneCard({ milestone, today, actions, compact }: MilestoneC
     <article
       aria-label={title}
       className={cn(
-        'overflow-hidden rounded-[3px] border border-line bg-surface',
+        'overflow-hidden rounded-[var(--radius-row)] border border-line bg-surface',
         done && 'opacity-90',
       )}
     >
@@ -257,7 +356,7 @@ export function MilestoneCard({ milestone, today, actions, compact }: MilestoneC
             </span>
           )
         }
-        className="rounded-none border-0"
+        className="rounded-none border-transparent"
       />
 
       {!compact && (
@@ -289,7 +388,7 @@ export function MilestoneCard({ milestone, today, actions, compact }: MilestoneC
             </p>
           )}
           {full.notes && (
-            <p className="rounded-[3px] bg-sunken px-3 py-2 text-muted">
+            <p className="rounded-[10px] bg-sunken px-3 py-2 text-muted">
               <strong className="text-text">{t('Suas notas:')}</strong> {full.notes}
             </p>
           )}
@@ -358,9 +457,9 @@ export function PrioritiesList({
           title={t(p.label)}
           detail={p.reasons.map(tx).join('; ')}
           aside={
-            <span className="rounded-full border border-black/30 px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+            <Badge tone={p.priority === 'high' ? 'accent' : 'neutral'}>
               {t(PRIORITY_LABELS[p.priority])}
-            </span>
+            </Badge>
           }
         />
       ))}
@@ -386,7 +485,7 @@ export function RhythmWeek({ rhythm, today }: { rhythm: Rhythm; today?: Weekday 
             title={t(STUDY_FOCUS_LABELS[focus])}
             aside={isToday ? <span className="text-xs font-bold">{t('hoje')}</span> : undefined}
             aria-current={isToday ? 'date' : undefined}
-            className={cn(isToday && 'outline-2 outline-offset-2 outline-accent-border')}
+            drawTab={isToday}
           />
         );
       })}

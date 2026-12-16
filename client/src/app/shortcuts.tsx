@@ -73,7 +73,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
                 {shortcut.keys.map((key) => (
                   <kbd
                     key={key}
-                    className="rounded-[3px] border border-line-strong bg-sunken px-2 py-0.5 font-mono text-sm text-text"
+                    className="rounded-[8px] border border-line-strong bg-sunken px-2 py-0.5 font-mono text-sm text-text"
                   >
                     {t(key)}
                   </kbd>

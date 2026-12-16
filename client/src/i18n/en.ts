@@ -9,6 +9,33 @@
  * Streak, Efetivação → getting hired full-time.
  */
 export const EN: Record<string, string> = {
+  'A tela no ar': 'The on-air screen',
+  'Abrir o roteiro': 'Open your script',
+  'As barras de cor': 'The color bars',
+  'Caminho até o próximo nível': 'Progress to the next level',
+  'Horário nobre: o Larnape é o seu canal e a semana é a sua grade. A moldura fica neutra e a cor vem das séries, nas barras de cor de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.':
+    'Prime time: Larnape is your channel and the week is your schedule. The frame stays neutral and the color comes from the series, in the color bars of a test pattern. Switch the theme at the top of the page: the contrast table is recalculated with the colors in use.',
+  'Linha do tempo das temporadas': 'Timeline of the seasons',
+  'Linhas da grade': 'Schedule rows',
+  'No ar hoje, {weekday}': 'On air today, {weekday}',
+  'Nome de um grupo de linhas': 'Name of a group of rows',
+  'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece no Início (o que está no ar hoje) e no card dos Ensaios. Uma por página.':
+    'The bold element of each page: a big screen in the series color, with the fine lines of a tube TV. It shows up on Home (what is on air today) and on the Rehearsals card. One per page.',
+  'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana, na linha do tempo das temporadas e na marca. A cor nunca é o único sinal: o texto sempre diz a série.':
+    'Eight series colors, the same in both themes, always under dark ink. They appear on the row chips, the weekly schedule, the season timeline and the brand. Color is never the only signal: the text always names the series.',
+  'Revisar 1 card nos Ensaios': 'Review 1 card in the Rehearsals',
+  'Revisar {n} cards nos Ensaios': 'Review {n} cards in the Rehearsals',
+  'Sua grade da semana': "Your week's schedule",
+  'Texto do botão principal:': 'Text on the main button:',
+  'Tudo o que tem data ou ordem é uma linha neutra com uma ficha na cor da série, como o número do canal. A ficha contornada guarda a cor cheia para o que importa mais.':
+    'Everything with a date or an order is a neutral row with a chip in the series color, like a channel number. The outlined chip keeps the full color for what matters most.',
+  'Títulos e números grandes em Unbounded, larga e arredondada como a vinheta de um canal. O resto em Atkinson Hyperlegible Next, pensada para leitura. JetBrains Mono só em código. Escala de 1,25 com base de 16 px. As três fontes têm licença OFL e vêm empacotadas.':
+    'Titles and big numbers in Unbounded, wide and round like a channel ident. The rest in Atkinson Hyperlegible Next, made for reading. JetBrains Mono only for code. A 1.25 scale on a 16 px base. All three fonts are OFL licensed and bundled.',
+  'Uma linha que ainda não abriu (borda tracejada)': 'A row that has not opened yet (dashed edge)',
+  estudado: 'studied',
+  'ficha cheia': 'filled chip',
+  'ficha contornada': 'outlined chip',
+  'tinta: {ratio}': 'ink: {ratio}',
   'novo hoje': 'new today',
   'respondido hoje': 'answered today',
   '1 ano': '1 year',
@@ -784,8 +811,8 @@ export const EN: Record<string, string> = {
   'Python em profundidade': 'Python in depth',
   'Página não encontrada': 'Page not found',
   'Pós-graduação': 'Graduate studies',
-  'Quadro de produção': 'Production board',
-  'Quadro à luz do dia': 'Board in daylight',
+  'Azul da noite': 'Night blue',
+  'Claro como o dia': 'Bright as day',
   'Qual é o seu tema?': 'What is your theme?',
   'Qualquer coisa que o plano deva levar em conta.': 'Anything the plan should take into account.',
   'Qualquer pessoa que abrir este Larnape vê todas as pessoas daqui. Os dados ficam só neste computador.':

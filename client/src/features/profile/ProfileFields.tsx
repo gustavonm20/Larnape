@@ -510,7 +510,7 @@ export function StartingPointFields({ profile, onChange, errors }: ProfilePartPr
             ))}
           </div>
           {others.length > 0 && (
-            <details className="rounded-[3px] border border-line p-4">
+            <details className="rounded-[var(--radius-row)] border border-line p-4">
               <summary className="cursor-pointer font-bold">
                 {t('Outros fundamentos ({n})', { n: others.length })}
               </summary>

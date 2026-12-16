@@ -22,6 +22,25 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 
 ---
 
+## 16/12/2026: visual novo, "horário nobre" (ADR 0017)
+
+Você achou o visual sem graça e feio, e pediu algo bonito. O app foi redesenhado inteiro:
+- **Conceito:** o Larnape é o seu canal, a semana é a sua grade e o foco de hoje está "no ar". A cor vem das oito barras de cor das séries; a navegação, os botões e as bordas ficam neutros.
+- **Início:** abre com uma tela grande na cor da série de hoje, com as linhas finas de uma TV de tubo e o atalho para os Ensaios. Depois vêm a grade da semana em barras de cor (com o foco escrito dentro e um sinal nos dias estudados), o boletim num cartão só, a temporada atual e os próximos marcos.
+- **Roteiro:** linha do tempo das temporadas em barras de cor, proporcionais à duração, com a marca de hoje. Cada temporada guarda a sua cor.
+- **Ensaios:** o card virou uma tela na cor da série.
+- **Também:** a marca com a pequena tela de barras de cor, a claquete listrada, os passos do onboarding nas cores das barras, Pessoas, Configurações e o Styleguide reescrito.
+- **Tipos:** Unbounded nos títulos e números grandes; a Courier Prime saiu.
+- **Conferido no navegador** em 1280 px e 375 px, escuro e claro. Correções feitas na conferência:
+  - na marca, o "rn" grudado se lia "m";
+  - o "0" da Unbounded parecia "O" nos títulos das temporadas;
+  - links de texto com só 22 px de toque passaram a ter 44;
+  - o rótulo "hoje" saía da tela na ponta da linha do tempo;
+  - os selos espremiam os títulos das linhas no celular.
+- **Contraste:** testado nos dois temas e com a tinta sobre cada barra. O teste pegou a tinta secundária sobre o azul (4,48:1), que foi escurecida.
+
+---
+
 ## 16/12/2026: Fase 2.3 (Ensaios com FSRS)
 
 - **Regras** (`shared/domain/review.ts`, com `ts-fsrs` 6, MIT): agendamento FSRS, o que vence hoje (dia inteiro para cards em revisão, minuto exato em aprendizado, com a virada às 3 h), até 10 cards novos por dia (sugestão), os intervalos dos quatro botões e o arquivo do Anki. ADR 0016.

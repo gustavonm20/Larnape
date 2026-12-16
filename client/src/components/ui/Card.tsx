@@ -5,7 +5,13 @@ import { useI18n } from '../../i18n/index.tsx';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('rounded-md border border-line bg-surface p-5', className)} {...rest} />
+    <div
+      className={cn(
+        'rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6',
+        className,
+      )}
+      {...rest}
+    />
   );
 }
 
@@ -13,7 +19,7 @@ type Tone = 'neutral' | 'accent' | 'success' | 'danger' | 'info' | 'series';
 
 const BADGE_TONES: Record<Tone, string> = {
   neutral: 'border-line-strong text-muted',
-  accent: 'border-accent-border text-accent-text',
+  accent: 'border-text text-text',
   success: 'border-success text-success',
   danger: 'border-danger text-danger',
   info: 'border-info text-info',
@@ -34,7 +40,7 @@ export function Badge({ tone = 'neutral', icon, className, title, children }: Ba
     <span
       title={title}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
         BADGE_TONES[tone],
         className,
       )}
@@ -48,9 +54,9 @@ export function Badge({ tone = 'neutral', icon, className, title, children }: Ba
 const CALLOUT_TONES = {
   info: { border: 'border-info', icon: 'info' as const, iconClass: 'text-info' },
   accent: {
-    border: 'border-accent-border',
+    border: 'border-line-strong',
     icon: 'sparkle' as const,
-    iconClass: 'text-accent-text',
+    iconClass: 'text-text',
   },
   danger: { border: 'border-danger', icon: 'alert' as const, iconClass: 'text-danger' },
   success: { border: 'border-success', icon: 'check' as const, iconClass: 'text-success' },
@@ -70,7 +76,7 @@ export function Callout({ tone = 'info', title, children, className, role }: Cal
     <div
       role={role}
       className={cn(
-        'flex gap-3 rounded-[4px] border-l-4 bg-sunken p-4 text-sm',
+        'flex gap-3 rounded-[var(--radius-row)] border bg-raised p-4 text-sm',
         style.border,
         className,
       )}
@@ -102,10 +108,10 @@ export function ProgressBar({ value, max, label, className }: ProgressBarProps) 
         aria-valuemax={max}
         aria-valuenow={value}
         aria-valuetext={`${percent}%`}
-        className="h-2 overflow-hidden rounded-full bg-sunken"
+        className="h-2.5 overflow-hidden rounded-full bg-sunken"
       >
         <div
-          className="h-full rounded-full bg-accent transition-[width] duration-300 ease-standard"
+          className="h-full rounded-full bg-text transition-[width] duration-300 ease-standard"
           style={{ width: `${percent}%` }}
         />
       </div>

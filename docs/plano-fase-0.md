@@ -575,6 +575,7 @@ Pedidos seus no começo da Fase 2:
 - **Atividades abrem por conclusão, não por data** (ADR 0013). Cada episódio, especial ou season finale abre quando o que ele exige está concluído ou foi pulado pelo nivelamento. As datas das temporadas viram ritmo sugerido. O Diretor só escolhe entre atividades abertas e usa o atraso como um dos critérios. No mapa de telas (§3), a Trilha mostra "conclua X para liberar" nas atividades bloqueadas.
 - **O app inteiro em inglês** (ADR 0014). Idioma por pessoa, escolhido no onboarding ou em Configurações. A trilha de inglês continua sendo conteúdo de estudo, nos dois idiomas. Todo conteúdo novo (Fase 3) entra com tradução, conferida pelo `check`.
 - **Visual novo: o quadro de produção** (ADR 0015), no lugar da direção do §4 ("o roteiro encontra o código"). Os tokens e o contraste estão em `client/src/styles/tokens.css` e no teste `tokens.node.test.ts`.
+- **Visual atual: horário nobre** (ADR 0017, 16/12/2026), no lugar do quadro de produção: moldura neutra, a cor das séries nas barras de cor, a tela "no ar" no Início e a fonte Unbounded nos títulos.
 
 A Fase 2 foi dividida em etapas:
 - 2.1: as regras puras (pronta em 15/12/2026);

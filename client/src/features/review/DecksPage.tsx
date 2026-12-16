@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button.tsx';
-import { Badge, Callout, Spinner } from '../../components/ui/Card.tsx';
+import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { SelectField, TextAreaField } from '../../components/ui/Field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
@@ -35,15 +35,9 @@ function DeckStrip({ deck }: { deck: DeckView }) {
   return (
     <Strip
       as="li"
-      quiet
       tone={topicTone(deck.topic)}
-      lead={<span className="inline-block w-10">{deck.cards}</span>}
-      title={
-        <span className="inline-flex flex-wrap items-center gap-2">
-          {deck.name}
-          {deck.sample && <Badge tone="neutral">{t('amostra')}</Badge>}
-        </span>
-      }
+      lead={deck.cards}
+      title={deck.name}
       detail={
         <>
           {deck.description} {cardCount(deck.cards, t)}.
@@ -294,7 +288,7 @@ export function DecksPage() {
         title={t('Baralhos e cards')}
         lead={t('Escolha o que entra nos seus Ensaios. Dá para misturar baralhos e cards seus.')}
       >
-        <Link to="/ensaios" className="inline-flex items-center gap-1 font-bold">
+        <Link to="/ensaios" className="inline-flex min-h-11 items-center gap-1 font-bold">
           <Icon name="arrowLeft" size={16} /> {t('Voltar aos Ensaios')}
         </Link>
       </PageHeader>

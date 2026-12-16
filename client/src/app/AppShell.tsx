@@ -1,7 +1,7 @@
 /**
- * Layout of the app after the onboarding (docs/adr/0015).
- * - Computer: a rail on the left with the whole menu, like the header column of a
- *   stripboard.
+ * Layout of the app after the onboarding (docs/adr/0017).
+ * - Computer: a rail on the left with the whole menu, like the channel list of
+ *   a TV guide.
  * - Phone: a tab bar at the bottom, within reach of the thumb, with the four main
  *   screens and "Mais" for the rest.
  * Focus moves to the new page after each navigation, so screen readers announce it.
@@ -35,7 +35,7 @@ function HeaderActions() {
         to="/pessoas"
         aria-label={t('{name}: trocar de pessoa', { name: person.name })}
         title={t('Trocar de pessoa')}
-        className="inline-flex min-h-11 max-w-[12rem] min-w-11 items-center justify-center gap-2 rounded-[4px] px-2 text-sm font-bold text-text no-underline hover:bg-raised sm:mr-1"
+        className="inline-flex min-h-11 max-w-[12rem] min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-bold text-text no-underline hover:bg-raised sm:mr-1 sm:border sm:border-line"
       >
         <Icon name="users" />
         <span className="hidden truncate sm:inline">{person.name}</span>
@@ -74,22 +74,23 @@ function RailLink({
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'relative flex min-h-11 items-center gap-3 rounded-[4px] py-2 pr-3 pl-4 no-underline transition-colors duration-150',
+          'flex min-h-12 items-center gap-3 rounded-[var(--radius-row)] py-1.5 pr-3 pl-1.5 no-underline transition-colors duration-150',
           isActive ? 'bg-raised text-text' : 'text-muted hover:bg-raised hover:text-text',
         )
       }
     >
       {({ isActive }) => (
         <>
-          {/* The active screen carries a tape tab, like the selected strip on a board. */}
+          {/* The screen you are on has its icon lit, like the selected channel. */}
           <span
             aria-hidden
             className={cn(
-              'absolute inset-y-1.5 left-0 w-1 rounded-r-[2px]',
-              isActive ? 'bg-accent' : 'bg-transparent',
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-colors duration-150',
+              isActive ? 'bg-text text-bg' : 'text-muted',
             )}
-          />
-          <Icon name={item.icon} className={isActive ? 'text-accent-text' : undefined} />
+          >
+            <Icon name={item.icon} />
+          </span>
           <span className="leading-tight">
             <span className="block font-bold">{t(item.label)}</span>
             <span className="block text-xs text-subtle">{t(item.plain)}</span>
@@ -116,7 +117,7 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold no-underline',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-bold no-underline',
                   isActive ? 'text-text' : 'text-muted',
                 )
               }
@@ -126,11 +127,12 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
                   <span
                     aria-hidden
                     className={cn(
-                      'absolute inset-x-4 top-0 h-1 rounded-b-[2px]',
-                      isActive ? 'bg-accent' : 'bg-transparent',
+                      'flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150',
+                      isActive ? 'bg-text text-bg' : undefined,
                     )}
-                  />
-                  <Icon name={item.icon} className={isActive ? 'text-accent-text' : undefined} />
+                  >
+                    <Icon name={item.icon} />
+                  </span>
                   <span className="max-w-full truncate">{t(item.label)}</span>
                 </>
               )}
@@ -141,9 +143,11 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
           <button
             type="button"
             onClick={onMore}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold text-muted"
+            className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-bold text-muted"
           >
-            <Icon name="menu" />
+            <span aria-hidden className="flex h-8 w-14 items-center justify-center">
+              <Icon name="menu" />
+            </span>
             {t('Mais')}
           </button>
         </li>
@@ -168,16 +172,16 @@ export function AppShell() {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       <a
         href="#conteudo"
-        className="sr-only z-50 rounded-[4px] bg-accent px-4 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {t('Pular para o conteúdo')}
       </a>
 
       <aside className="hidden border-r border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="px-5 pt-6 pb-4">
+        <div className="px-5 pt-7 pb-6">
           <Link
             to="/"
             className="text-text no-underline"
@@ -203,8 +207,8 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="min-w-0 pb-20 lg:pb-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-bg/95 px-3 py-1.5 sm:px-4 lg:px-8">
+      <div className="min-w-0 pb-24 lg:pb-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-bg/95 px-3 py-2 sm:px-4 lg:px-10">
           {/* On narrow screens with large text, the wordmark is cut before the page overflows. */}
           <div className="flex min-w-0 items-center overflow-hidden lg:hidden">
             <Link
@@ -223,7 +227,7 @@ export function AppShell() {
           id="conteudo"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-5xl px-4 py-8 outline-none lg:px-8"
+          className="mx-auto w-full max-w-5xl px-4 pt-4 pb-12 outline-none sm:pt-6 lg:px-10"
         >
           <Outlet />
         </main>
