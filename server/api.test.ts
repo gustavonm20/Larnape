@@ -247,7 +247,7 @@ describe('backup', () => {
     const result = await call('POST', '/api/backup', { ...before.json, schemaVersion: 99 });
     expect(result).toMatchObject({
       status: 422,
-      json: { error: 'backup', params: { backup: 99, current: 3 } },
+      json: { error: 'backup', params: { backup: 99, current: 4 } },
     });
     expect(result.json.message).toContain('{backup}');
   });

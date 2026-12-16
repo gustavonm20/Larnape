@@ -6,6 +6,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5717
+    },
+    {
+      "name": "larnape-preview-data",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5717,
+      "env": { "LARNAPE_DATA_DIR": "data/preview" }
     }
   ]
 }

@@ -17,9 +17,11 @@ export function freshDatabase(): Database {
   return database;
 }
 
-export async function testApp(database = freshDatabase(), now = FIXED_NOW) {
+/** `now` may be a function, so a test can move the clock between calls. */
+export async function testApp(database = freshDatabase(), now: Date | (() => Date) = FIXED_NOW) {
   const content = await loadContent(CONTENT_DIR);
-  const app = createApp({ database, content, clock: () => now });
+  const clock = typeof now === 'function' ? now : () => now;
+  const app = createApp({ database, content, clock });
   /** Calls the API; `person` goes in the X-Larnape-Person header. */
   const call = async (method: string, path: string, body?: unknown, person?: number) => {
     const headers: Record<string, string> = {};

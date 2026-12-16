@@ -6,7 +6,7 @@ Atualizado em 15/12/2026.
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
-| 2 · Motor de aprendizagem | **Em andamento:** etapa 2.1 (regras) pronta |
+| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras) e 2.2 (banco e API) prontas |
 | 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
@@ -19,6 +19,28 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 15/12/2026: revisão de código e Fase 2.2 (banco e API do motor)
+
+**Revisão de código** (6 achados, todos corrigidos)
+- Cancelar o onboarding de uma pessoa nova em inglês deixava a página marcada como inglês e as mensagens de validação em inglês. Agora o idioma volta ao da pessoa ativa.
+- A aparência escolhida no onboarding ("texto maior", "menos animação") vazava para a pessoa ativa ao cancelar. Agora volta.
+- Mensagens de erro do servidor e do backup não tinham tradução. Viraram chaves com `{valores}`, e o teste de cobertura passou a ler esses arquivos.
+- Um backup da Fase 1 não importava mais. Agora um backup de versão antiga passa pelas migrações num banco temporário antes de entrar.
+- Um formulário em branco em inglês era guardado como rascunho; o styleguide tinha dois textos sem `t()`.
+
+**Fase 2.2 · Banco e API do motor**
+- Migração `0004_engine.sql`: `study_session` (sessões), `attempt` (respostas, com confiança, uso de IA, dicas e tempo), `activity_progress` (concluída, pulada, dominada, melhor nota) e `xp_event` (cada ganho de XP). A ofensiva, o nível e o domínio continuam derivados por replay (ADR 0003).
+- Rotas novas (`server/services/progress.ts`): `POST /api/sessions`, `POST /api/attempts`, `POST /api/sessions/:id/finish` (devolve o XP ganho, o nível e se a atividade ficou pronta), `GET /api/progress`, `GET /api/activities` e `POST /api/activities/:id/skip`.
+- Regras: o bônus de primeira tentativa vale uma vez por exercício; o XP da meta completa do dia vale uma vez por dia; terminar de novo nunca desfaz "concluída" nem "dominada"; dia de prova usa metade da meta. Uma resposta resolvida pela IA ("solução") fica no histórico, mas não conta para o domínio nem para o XP de primeira tentativa: a IA é professora, não autora.
+- Uma sessão de outra pessoa, desconhecida ou já terminada é recusada (404 ou 409).
+- **Início:** novo bloco "Boletim da semana" com a ofensiva diária, a ofensiva semanal, o nível e os últimos 14 dias. Cada dia tem formato próprio (não só cor) e texto para leitor de tela. A comparação é só com você mesmo.
+- Testes: 9 de API do motor (incluindo backup de ida e volta e dias seguidos com folga) e 2 de interface. Conferido no navegador em 1280 px e 375 px, claro e escuro, português e inglês, com um banco de teste separado (`data/preview`, apagado depois).
+- Bug achado na conferência e corrigido: uma resposta vazia (`answer: null`) dava erro 500.
+
+**Próximo:** 2.3, Ensaios com FSRS e exportação para o Anki.
 
 ---
 

@@ -26,9 +26,9 @@ afterEach(() => {
 describe('migrations', () => {
   it('apply once, in order, and record the version', () => {
     const database = openDatabase(':memory:');
-    expect(runMigrations(database.sqlite)).toEqual(['0001', '0002', '0003']);
+    expect(runMigrations(database.sqlite)).toEqual(['0001', '0002', '0003', '0004']);
     expect(runMigrations(database.sqlite)).toEqual([]);
-    expect(schemaVersion(database.sqlite)).toBe(3);
+    expect(schemaVersion(database.sqlite)).toBe(4);
   });
 
   it('match the Drizzle schema column by column', () => {
@@ -85,7 +85,7 @@ describe('migrations', () => {
         'Combinar com o gestor.', 'x', 'x');
     `);
 
-    expect(runMigrations(database.sqlite)).toEqual(['0002', '0003']);
+    expect(runMigrations(database.sqlite)).toEqual(['0002', '0003', '0004']);
     const person = await getPerson(database.db, 1);
     expect(person).toMatchObject({ id: 1, name: 'Você', onboardedAt: '2026-12-11T15:00:00.000Z' });
     expect(person!.profile).toMatchObject({

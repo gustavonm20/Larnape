@@ -127,7 +127,9 @@ Decidido em 14/12/2026: você usa o celular também no trabalho, pelos dados mó
 
 - `work_note.id` é gerado no aparelho que cria a nota (UUID). É o que permite a fila do celular reenviar sem duplicar.
 
-- Entram no backup como as outras tabelas.
+- Entram no backup como as outras tabelas. Na hora de exportar, uma opção **"sem o modo Trabalho"** gera um backup só de estudo, para levar a outro PC ou mostrar a alguém sem levar anotações do trabalho. Um backup antigo, sem essas tabelas, continua importando: ele passa pelas mesmas migrações antes (como já acontece desde a etapa 2.2).
+- O modo Trabalho **não grava nada no motor de estudo** (`study_session`, `attempt`, `xp_event`, `streak_day`). Trabalhar não dá XP nem conta para a ofensiva: estudo e trabalho ficam separados, e o modo continua discreto.
+- O texto colado nos campos segue a regra das respostas dos exercícios (`attempt.answer`): é guardado como texto, nunca interpretado nem executado.
 - Busca: avaliar a busca de texto completo do SQLite (FTS5) no `node:sqlite`. Se não estiver disponível, usar `LIKE` (ver pendências).
 
 ## 9. MVP (Fase 2B) e depois
@@ -153,6 +155,14 @@ Respondidas:
 ---
 
 ## Evolução
+
+### v6 · 15/12/2026
+A etapa 2.2 criou o banco do motor de estudo (sessões, respostas, XP e progresso por atividade), e três aprendizados dela entram aqui (§8):
+- **Trabalho não vira XP.** O motor deriva ofensiva, nível e domínio do histórico de estudo. Misturar chamados nessa conta faria o app premiar volume de trabalho e mostrar números do trabalho no Início. Por isso o modo Trabalho não grava nada nas tabelas do motor.
+- **Backup sem o modo Trabalho.** O backup leva tudo de todas as pessoas. Como as anotações do trabalho nunca devem sair dos seus aparelhos sem você querer, a exportação ganha a opção de deixá-las de fora.
+- **Backups antigos continuam valendo.** A revisão de código desta tarefa achou que um backup da Fase 1 não importava mais. Agora o backup antigo passa pelas migrações antes de entrar. Quando as tabelas do modo Trabalho chegarem (migração nova), os backups de hoje vão continuar importando.
+
+Motivo: manter o modo Trabalho discreto e separado do jogo do estudo, e garantir que os dados dele fiquem sob o seu controle.
 
 ### v5 · 15/12/2026
 Três decisões de hoje mudam o modo Trabalho:

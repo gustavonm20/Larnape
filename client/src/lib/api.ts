@@ -1,4 +1,12 @@
 /** Typed calls to the local API (server/api.ts) plus TanStack Query hooks. */
+import type {
+  ActivityState,
+  AttemptInput,
+  ProgressSummary,
+  SessionFinish,
+  SessionResult,
+  SessionStart,
+} from '../../../shared/schemas/engine.ts';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getActivePerson, setActivePerson } from './person.ts';
 import { msg } from '../i18n/index.tsx';
@@ -75,12 +83,22 @@ export const api = {
   exportBackup: () => request<BackupFile>('GET', '/api/backup'),
   importBackup: (backup: unknown) =>
     request<{ tables: number; rows: number }>('POST', '/api/backup', backup),
+  progress: () => request<ProgressSummary>('GET', '/api/progress'),
+  activities: () => request<ActivityState[]>('GET', '/api/activities'),
+  skipActivity: (id: string) =>
+    request<ActivityState[]>('POST', `/api/activities/${encodeURIComponent(id)}/skip`),
+  startSession: (input: SessionStart) => request<{ id: number }>('POST', '/api/sessions', input),
+  recordAttempt: (input: AttemptInput) => request<{ id: number }>('POST', '/api/attempts', input),
+  finishSession: (id: number, finish: SessionFinish) =>
+    request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish),
 };
 
 export const queryKeys = {
   state: ['state'] as const,
   plan: ['plan'] as const,
   health: ['health'] as const,
+  progress: ['progress'] as const,
+  activities: ['activities'] as const,
 };
 
 export function useAppState() {
@@ -91,6 +109,11 @@ export function useAppState() {
 export function useActivePerson() {
   const { data } = useAppState();
   return data?.person ?? null;
+}
+
+/** Streaks, week, level and mastery: derived on the server from the study history. */
+export function useProgress() {
+  return useQuery({ queryKey: queryKeys.progress, queryFn: api.progress });
 }
 
 export function usePlan() {

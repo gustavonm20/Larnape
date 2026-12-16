@@ -9,6 +9,35 @@
  * Streak, Efetivação → getting hired full-time.
  */
 export const EN: Record<string, string> = {
+  'Atividade inválida.': 'Invalid activity.',
+  'Boletim da semana': 'This week’s report',
+  'Esta sessão de estudo já terminou.': 'This study session has already ended.',
+  'Esta é a sua primeira semana. A comparação é só com você mesmo e começa na próxima.':
+    'This is your first week. The only comparison is with yourself, and it starts next week.',
+  'Mais {n} dias seguidos e você ganha um protetor.':
+    '{n} more days in a row and you earn a shield.',
+  'Melhor: {n}.': 'Best: {n}.',
+  'Nada planejado nesta semana.': 'Nothing planned this week.',
+  'Nesta semana: {minutes} de {target} min planejados.':
+    'This week: {minutes} of {target} planned min.',
+  'Nesta semana: {now} min. Sua média nas últimas {weeks} semanas: {average} min.':
+    'This week: {now} min. Your average over the last {weeks} weeks: {average} min.',
+  'Nível {n}: {name}': 'Level {n}: {name}',
+  'Ofensiva (dias seguidos de estudo)': 'Streak (days in a row of study)',
+  'Ofensiva semanal (semanas com a meta cumprida)': 'Weekly streak (weeks with the goal met)',
+  'Protetores guardados: {n}.': 'Shields saved: {n}.',
+  'Sessão de estudo não encontrada.': 'Study session not found.',
+  'The answer was not saved.': 'The answer was not saved.',
+  'The study session was not created.': 'The study session was not created.',
+  'folga planejada': 'planned rest',
+  'hoje, ainda em aberto': 'today, still open',
+  'meta mínima cumprida': 'minimum goal met',
+  'protegido por um protetor': 'covered by a shield',
+  'sem estudo': 'no study',
+  '{xp} XP (pontos de experiência). Faltam {left} XP para o próximo nível.':
+    '{xp} XP (experience points). {left} XP to the next level.',
+  '{xp} XP (pontos de experiência). Último nível.': '{xp} XP (experience points). Last level.',
+  'Últimos 14 dias': 'Last 14 days',
   ' (não passa)': ' (fails)',
   ' (passa)': ' (passes)',
   '(opcional)': '(optional)',

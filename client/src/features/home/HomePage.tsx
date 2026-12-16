@@ -1,6 +1,7 @@
 /**
  * Provisional Início, laid out like the call sheet of a shoot (docs/adr/0015):
  * today's strip first, then the week, the current season and what comes next.
+ * The production report (streaks, week, level) comes from the engine (Phase 2.2).
  * The catalog with "Episódio de hoje" and the rows arrives in Phases 2 and 3.
  */
 import { Link } from 'react-router';
@@ -17,6 +18,7 @@ import {
   WEEKDAY_LABELS,
   type WeekdayKey,
 } from '../../../../shared/domain/catalog.ts';
+import { Boletim } from './Boletim.tsx';
 import { MilestoneCard, RhythmWeek, SeasonCard, currentSeason } from '../roteiro/parts.tsx';
 
 export function HomePage() {
@@ -71,6 +73,8 @@ export function HomePage() {
           )}
         </p>
       </section>
+
+      <Boletim />
 
       <section aria-labelledby="semana" className="space-y-3">
         <div className="flex items-end justify-between gap-3">

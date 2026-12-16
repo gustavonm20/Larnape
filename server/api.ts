@@ -24,6 +24,16 @@ import {
   type StoredPerson,
 } from './repositories/people.ts';
 import { BackupError, exportBackup, importBackup } from './services/backup.ts';
+import {
+  ProgressError,
+  finishSession,
+  listActivityProgress,
+  progressSummary,
+  recordAttempt,
+  skipActivity,
+  startSession,
+  streakRules,
+} from './services/progress.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
 import { localDay } from '../shared/domain/calendar.ts';
 import {
@@ -39,6 +49,13 @@ import {
   type PlanResponse,
 } from '../shared/schemas/api.ts';
 import { onboardingInputSchema, settingsSchema } from '../shared/schemas/profile.ts';
+import {
+  attemptInputSchema,
+  sessionFinishSchema,
+  sessionStartSchema,
+  type ProgressSummary,
+  type SessionResult,
+} from '../shared/schemas/engine.ts';
 
 export interface ApiDeps {
   database: Database;
@@ -206,6 +223,80 @@ export function createApi({ database, content, clock }: ApiDeps) {
     const planStart = planStartOf(person.onboardedAt, await todayFor(person.id));
     await recalculateMilestones(db, person.id, content, person.profile, planStart, clock());
     return c.json(await listMilestones(db, person.id));
+  });
+
+  // ---- The learning engine (Phase 2.2) ----
+
+  /** Session errors: an unknown session is 404, a finished one is 409. */
+  function progressFail(c: Context, error: unknown) {
+    if (error instanceof ProgressError) {
+      return fail(c, error.code === 'not-found' ? 404 : 409, error.code, error.message);
+    }
+    throw error;
+  }
+
+  api.get('/progress', requirePerson, async (c) => {
+    const person = c.get('person');
+    const settings = await getSettings(db, person.id);
+    const today = await todayFor(person.id);
+    const rules = streakRules(
+      person.profile,
+      settings,
+      planStartOf(person.onboardedAt, today),
+      today,
+    );
+    return c.json<ProgressSummary>(await progressSummary(db, person.id, rules));
+  });
+
+  api.get('/activities', requirePerson, async (c) =>
+    c.json(await listActivityProgress(db, c.get('person').id)),
+  );
+
+  api.post('/activities/:id/skip', requirePerson, async (c) => {
+    const id = c.req.param('id');
+    if (id.length === 0 || id.length > 120)
+      return fail(c, 400, 'validation', 'Atividade inválida.');
+    await skipActivity(db, c.get('person').id, id, clock());
+    return c.json(await listActivityProgress(db, c.get('person').id));
+  });
+
+  api.post('/sessions', requirePerson, jsonBody(sessionStartSchema), async (c) => {
+    const id = await startSession(db, c.get('person').id, c.req.valid('json'), clock());
+    return c.json({ id }, 201);
+  });
+
+  api.post('/attempts', requirePerson, jsonBody(attemptInputSchema), async (c) => {
+    const person = c.get('person');
+    try {
+      const id = await recordAttempt(
+        db,
+        person.id,
+        c.req.valid('json'),
+        await todayFor(person.id),
+        clock(),
+      );
+      return c.json({ id }, 201);
+    } catch (error) {
+      return progressFail(c, error);
+    }
+  });
+
+  api.post('/sessions/:id/finish', requirePerson, jsonBody(sessionFinishSchema), async (c) => {
+    const person = c.get('person');
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || id < 1) {
+      return fail(c, 404, 'not-found', 'Sessão de estudo não encontrada.');
+    }
+    const settings = await getSettings(db, person.id);
+    const today = await todayFor(person.id);
+    try {
+      const result = await inTransaction(database, () =>
+        finishSession(db, person.id, id, c.req.valid('json'), settings, today, clock()),
+      );
+      return c.json<SessionResult>(result);
+    } catch (error) {
+      return progressFail(c, error);
+    }
   });
 
   // The backup holds everyone in this Larnape, so it can be moved to another PC as a whole.

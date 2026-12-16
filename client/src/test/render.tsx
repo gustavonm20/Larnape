@@ -11,6 +11,8 @@ import { routes } from '../app/router.tsx';
 import { generateMilestones, planSeasons } from '../../../shared/domain/plan.ts';
 import { DEFAULT_SETTINGS, type Profile, type Settings } from '../../../shared/schemas/profile.ts';
 import type { MilestoneRule, SeasonContent } from '../../../shared/schemas/content.ts';
+import { levelFor } from '../../../shared/domain/xp.ts';
+import type { ProgressSummary } from '../../../shared/schemas/engine.ts';
 import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
 
 export const TODAY = '2026-12-14';
@@ -57,6 +59,28 @@ interface FakeState {
   people: FakePerson[];
   /** While true, every request fails as if the server window were closed. */
   down: boolean;
+  /** What GET /api/progress answers; an empty history when left out. */
+  progress?: ProgressSummary;
+}
+
+/** The progress of someone who has not studied yet, on TODAY. */
+export function emptyProgress(): ProgressSummary {
+  const week = { start: TODAY, minutes: 0, target: 360, met: false, inProgress: true };
+  return {
+    today: TODAY,
+    xp: { total: 0, level: levelFor(0) },
+    daily: {
+      current: 0,
+      best: 0,
+      shields: 0,
+      daysToNextShield: 7,
+      today: 'pending',
+      recent: [{ day: TODAY, kind: 'pending', minutes: 0 }],
+    },
+    weekly: { current: 0, best: 0, thisWeek: week },
+    league: { thisWeek: 0, average: null, weeksCompared: 0, difference: null },
+    mastery: [],
+  };
 }
 
 export interface ApiCall {
@@ -122,6 +146,9 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           notes: '',
         }));
         return json(200, { today: TODAY, planStart: TODAY, plan, milestones: stored });
+      }
+      if (method === 'GET' && path === '/api/progress' && active) {
+        return json(200, state.progress ?? emptyProgress());
       }
       if (method === 'PUT' && path === '/api/settings' && active) {
         active.settings = body as Settings;

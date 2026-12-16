@@ -39,7 +39,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 | Servidor | Hono 5 + `@hono/node-server`, Zod 4 + `@hono/zod-validator` (ADR 0001). |
 | Banco | `node:sqlite` + Drizzle (`sqlite-proxy`), migrações SQL à mão em `server/db/migrations/` (ADR 0002). |
 | Cliente | React 19, React Router 8 (modo de dados), TanStack Query 5, Radix UI (`radix-ui`), Tailwind 4 com tokens em CSS, Vite 8 (ADR 0007). |
-| Fontes | Atkinson Hyperlegible Next e JetBrains Mono via `@fontsource`, locais (ADR 0006). |
+| Fontes | Atkinson Hyperlegible Next (texto), Courier Prime (títulos) e JetBrains Mono (código) via `@fontsource`, locais (ADR 0006 e 0015). |
 | Qualidade | Vitest 5 + Testing Library (jsdom), ESLint 9 + jsx-a11y + react-hooks 7, Prettier, TypeScript ~6.0.3 estrito (ADR 0008). |
 | Datas | Strings ISO + `Intl` com America/Sao_Paulo, sem date-fns. Faixa aceita: 2000 a 2100 (ADR 0009). |
 | Portas | 3717 (API e produção) e 5717 (Vite em dev, com proxy de `/api`). Mudam no `.env`. |
