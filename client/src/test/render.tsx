@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS, type Profile, type Settings } from '../../../shared/s
 import type { MilestoneRule, SeasonContent } from '../../../shared/schemas/content.ts';
 import { levelFor } from '../../../shared/domain/xp.ts';
 import type { ProgressSummary } from '../../../shared/schemas/engine.ts';
+import type { ReviewQueue } from '../../../shared/schemas/review.ts';
 import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
 
 export const TODAY = '2026-12-14';
@@ -61,6 +62,19 @@ interface FakeState {
   down: boolean;
   /** What GET /api/progress answers; an empty history when left out. */
   progress?: ProgressSummary;
+  /** What GET /api/review answers; answering a card removes it from the queue. */
+  review?: ReviewQueue;
+}
+
+/** A queue with nothing in it. */
+export function emptyReview(): ReviewQueue {
+  return {
+    today: TODAY,
+    queue: [],
+    counts: { due: 0, newToday: 0, newLimit: 10, reviewedToday: 0, total: 0, suspended: 0 },
+    dueByTopic: {},
+    nextDue: null,
+  };
 }
 
 /** The progress of someone who has not studied yet, on TODAY. */
@@ -146,6 +160,30 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           notes: '',
         }));
         return json(200, { today: TODAY, planStart: TODAY, plan, milestones: stored });
+      }
+      if (method === 'GET' && path === '/api/review' && active) {
+        return json(200, state.review ?? emptyReview());
+      }
+      const answered = /^\/api\/review\/(\d+)$/.exec(path);
+      if (method === 'POST' && answered && active) {
+        const review = state.review ?? emptyReview();
+        const queue = review.queue.filter((c) => c.id !== Number(answered[1]));
+        state.review = {
+          ...review,
+          queue,
+          counts: { ...review.counts, reviewedToday: review.counts.reviewedToday + 1 },
+        };
+        return json(200, state.review);
+      }
+      if (method === 'POST' && path === '/api/sessions' && active) return json(201, { id: 1 });
+      if (method === 'POST' && path === '/api/sessions/1/finish' && active) {
+        return json(200, {
+          xp: [],
+          totalXp: 0,
+          level: levelFor(0),
+          activityDone: false,
+          mastered: false,
+        });
       }
       if (method === 'GET' && path === '/api/progress' && active) {
         return json(200, state.progress ?? emptyProgress());

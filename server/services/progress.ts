@@ -215,13 +215,24 @@ export async function finishSession(
     answers.filter((a) => a.firstTry && a.correct && countsAsOwn(a)).map((a) => a.exerciseId),
   ).size;
 
-  const gains = xpForEpisode({
-    scenesCompleted: finish.scenesCompleted,
-    firstTryCorrect,
-    completed: finish.completed,
-    kind: episodeKind(session.kind as SessionKind),
-    reachedDailyGoal,
-  });
+  // A review sitting (the Ensaios) is not an episode: its minutes count for the
+  // day, and it can complete the day's goal, but it has no scenes to reward.
+  const reviewing = session.kind === 'review';
+  const gains = reviewing
+    ? xpForEpisode({
+        scenesCompleted: 0,
+        firstTryCorrect: 0,
+        completed: false,
+        kind: 'regular',
+        reachedDailyGoal,
+      })
+    : xpForEpisode({
+        scenesCompleted: finish.scenesCompleted,
+        firstTryCorrect,
+        completed: finish.completed,
+        kind: episodeKind(session.kind as SessionKind),
+        reachedDailyGoal,
+      });
   if (gains.length > 0) {
     await db.insert(xpEvent).values(
       gains.map((g) => ({
@@ -233,6 +244,17 @@ export async function finishSession(
         createdAt: stamp,
       })),
     );
+  }
+
+  if (reviewing) {
+    const total = await totalXpOf(db, personId);
+    return {
+      xp: gains,
+      totalXp: total,
+      level: levelFor(total),
+      activityDone: false,
+      mastered: false,
+    };
   }
 
   const own = answers.filter(countsAsOwn);

@@ -77,20 +77,6 @@ export const COMING_SOON: Record<string, ComingSoon> = {
       msg('Season finale com entrega real ao fim de cada temporada'),
     ],
   },
-  '/ensaios': {
-    title: msg('Ensaios'),
-    plain: msg('revisão espaçada'),
-    phase: 2,
-    serves: msg('R1 · fundamentos'),
-    description: msg(
-      'Flashcards revisados no momento certo pelo algoritmo FSRS, com baralhos por fundamento e de inglês técnico.',
-    ),
-    items: [
-      msg('Comandos de Bash, PowerShell e Git, SQL, HTTP, redes e vocabulário técnico'),
-      msg('Seus erros viram cards automaticamente'),
-      msg('Importação e exportação em CSV compatível com o Anki'),
-    ],
-  },
   '/sala-de-edicao': {
     title: msg('Sala de edição'),
     plain: msg('revisão de erros'),

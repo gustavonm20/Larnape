@@ -7,7 +7,7 @@ const contentDir = fileURLToPath(new URL('../content/', import.meta.url));
 try {
   const content = await loadContent(contentDir);
   console.log(
-    `Conteúdo válido: ${content.seasons.length} temporadas, ${content.milestoneRules.length} regras de marcos.`,
+    `Conteúdo válido: ${content.seasons.length} temporadas, ${content.milestoneRules.length} regras de marcos, ${content.decks.length} baralhos (${content.decks.reduce((n, d) => n + d.cards.length, 0)} cards).`,
   );
 } catch (error) {
   if (error instanceof ContentError) {

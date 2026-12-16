@@ -1,0 +1,141 @@
+# Baralhos dos Ensaios (revisão espaçada com FSRS). Ver docs/adr/0016.
+#
+# Cada card traz o texto em português (pt) e em inglês (en). O texto é lido
+# daqui na hora de mostrar: uma correção neste arquivo chega a todo mundo que
+# já adicionou o baralho, sem perder o histórico de revisões.
+#
+# Os baralhos completos (200 cards) chegam na Fase 3. Estes dois são amostras
+# para usar os Ensaios desde já. São fatos de uso diário das ferramentas, sem
+# datas, preços, links ou estatísticas.
+
+- id: git-basico
+  sample: true
+  topic: git
+  when: { tech: true }
+  name:
+    pt: Git do dia a dia (amostra)
+    en: Everyday Git (sample)
+  description:
+    pt: Os comandos que você usa em quase todo projeto.
+    en: The commands you use in almost every project.
+  cards:
+    - id: status
+      tags: [git]
+      front: { pt: git status, en: git status }
+      back:
+        pt: Mostra o que mudou na pasta de trabalho e o que já está preparado para o próximo commit.
+        en: Shows what changed in the working tree and what is already staged for the next commit.
+    - id: add
+      tags: [git]
+      front: { pt: git add <arquivo>, en: git add <file> }
+      back:
+        pt: Coloca as mudanças do arquivo na área de preparação (staging), para entrarem no próximo commit.
+        en: Puts the file's changes in the staging area, so they go into the next commit.
+    - id: commit
+      tags: [git]
+      front: { pt: 'git commit -m "mensagem"', en: 'git commit -m "message"' }
+      back:
+        pt: Grava as mudanças preparadas como um commit, com a mensagem dada.
+        en: Records the staged changes as a commit, with the given message.
+    - id: log-oneline
+      tags: [git]
+      front: { pt: git log --oneline, en: git log --oneline }
+      back:
+        pt: Lista os commits, um por linha, com o hash curto e a mensagem.
+        en: Lists the commits, one per line, with the short hash and the message.
+    - id: diff
+      tags: [git]
+      front: { pt: git diff (sem argumentos), en: git diff (no arguments) }
+      back:
+        pt: Mostra as mudanças da pasta de trabalho que ainda não foram preparadas.
+        en: Shows the changes in the working tree that are not staged yet.
+    - id: switch-c
+      tags: [git, branch]
+      front: { pt: git switch -c <nome>, en: git switch -c <name> }
+      back:
+        pt: Cria um branch novo com esse nome e já muda para ele.
+        en: Creates a new branch with that name and switches to it.
+    - id: restore
+      tags: [git]
+      front: { pt: git restore <arquivo>, en: git restore <file> }
+      back:
+        pt: Descarta as mudanças ainda não preparadas do arquivo, voltando ao que está na área de preparação.
+        en: Discards the file's unstaged changes, going back to what is in the staging area.
+    - id: clone
+      tags: [git, remoto]
+      front: { pt: git clone <url>, en: git clone <url> }
+      back:
+        pt: Copia um repositório remoto para uma pasta nova, com todo o histórico.
+        en: Copies a remote repository into a new folder, with its whole history.
+    - id: pull
+      tags: [git, remoto]
+      front: { pt: git pull, en: git pull }
+      back:
+        pt: Busca as mudanças do remoto e as junta ao branch atual (fetch e depois merge, ou rebase se estiver configurado).
+        en: Fetches the changes from the remote and joins them into the current branch (fetch, then merge, or rebase if configured).
+    - id: gitignore
+      tags: [git]
+      front: { pt: Para que serve o arquivo .gitignore?, en: What is the .gitignore file for? }
+      back:
+        pt: Lista padrões de arquivos que o Git não deve rastrear, como dependências instaladas e arquivos de configuração local.
+        en: It lists patterns of files Git should not track, such as installed dependencies and local configuration files.
+
+- id: sql-basico
+  sample: true
+  topic: sql
+  when: { tech: true }
+  name:
+    pt: SQL essencial (amostra)
+    en: Essential SQL (sample)
+  description:
+    pt: Conceitos que aparecem em toda consulta e em toda entrevista.
+    en: Concepts that show up in every query and every interview.
+  cards:
+    - id: where
+      tags: [sql, filtro]
+      front: { pt: O que o WHERE filtra?, en: What does WHERE filter? }
+      back:
+        pt: As linhas, antes de qualquer agrupamento.
+        en: Rows, before any grouping.
+    - id: having
+      tags: [sql, filtro]
+      front: { pt: O que o HAVING filtra?, en: What does HAVING filter? }
+      back:
+        pt: Os grupos, depois do GROUP BY. Por isso ele pode usar funções de agregação, como COUNT e SUM.
+        en: Groups, after GROUP BY. That is why it can use aggregate functions, such as COUNT and SUM.
+    - id: inner-join
+      tags: [sql, join]
+      front: { pt: O que o INNER JOIN devolve?, en: What does INNER JOIN return? }
+      back:
+        pt: Só as linhas que têm correspondência nas duas tabelas.
+        en: Only the rows that have a match in both tables.
+    - id: left-join
+      tags: [sql, join]
+      front: { pt: O que o LEFT JOIN devolve?, en: What does LEFT JOIN return? }
+      back:
+        pt: Todas as linhas da tabela da esquerda. Quando não há correspondência, as colunas da tabela da direita vêm como NULL.
+        en: Every row of the left table. When there is no match, the columns of the right table come as NULL.
+    - id: is-null
+      tags: [sql, nulos]
+      front: { pt: Como testar se uma coluna está vazia (NULL)?, en: How do you test whether a column is empty (NULL)? }
+      back:
+        pt: Com "coluna IS NULL". Comparar com "= NULL" nunca dá verdadeiro.
+        en: With "column IS NULL". Comparing with "= NULL" is never true.
+    - id: count
+      tags: [sql, agregacao]
+      front: { pt: Qual a diferença entre COUNT(*) e COUNT(coluna)?, en: What is the difference between COUNT(*) and COUNT(column)? }
+      back:
+        pt: COUNT(*) conta todas as linhas. COUNT(coluna) conta só as linhas em que a coluna não é NULL.
+        en: COUNT(*) counts every row. COUNT(column) counts only the rows where the column is not NULL.
+    - id: primary-key
+      tags: [sql, modelagem]
+      front: { pt: O que é uma chave primária?, en: What is a primary key? }
+      back:
+        pt: A coluna (ou o conjunto de colunas) que identifica cada linha. Não pode ser NULL nem se repetir.
+        en: The column (or set of columns) that identifies each row. It cannot be NULL or repeat.
+    - id: logical-order
+      tags: [sql]
+      front: { pt: Em que ordem o banco avalia uma consulta com SELECT?, en: In what order does the database evaluate a SELECT query? }
+      back:
+        pt: FROM e JOINs, WHERE, GROUP BY, HAVING, SELECT e, por fim, ORDER BY. Por isso um apelido criado no SELECT não pode ser usado no WHERE.
+        en: FROM and JOINs, WHERE, GROUP BY, HAVING, SELECT and, last, ORDER BY. That is why an alias created in SELECT cannot be used in WHERE.

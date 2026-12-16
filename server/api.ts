@@ -34,8 +34,21 @@ import {
   startSession,
   streakRules,
 } from './services/progress.ts';
+import {
+  ReviewError,
+  addDeck,
+  answerCard,
+  cardsOverview,
+  createOwnCard,
+  deleteCard,
+  exportToAnki,
+  patchCard,
+  reviewQueue,
+  type ReviewContext,
+} from './services/review.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
 import { localDay } from '../shared/domain/calendar.ts';
+import { computeDeadline } from '../shared/domain/plan.ts';
 import {
   PERSON_HEADER,
   backupFileSchema,
@@ -56,6 +69,13 @@ import {
   type ProgressSummary,
   type SessionResult,
 } from '../shared/schemas/engine.ts';
+import {
+  cardPatchSchema,
+  ownCardSchema,
+  reviewAnswerSchema,
+  type CardsOverview,
+  type ReviewQueue,
+} from '../shared/schemas/review.ts';
 
 export interface ApiDeps {
   database: Database;
@@ -297,6 +317,102 @@ export function createApi({ database, content, clock }: ApiDeps) {
     } catch (error) {
       return progressFail(c, error);
     }
+  });
+
+  // ---- Ensaios: spaced repetition with FSRS (Phase 2.3) ----
+
+  function reviewFail(c: Context, error: unknown) {
+    if (error instanceof ReviewError) {
+      return fail(c, error.code === 'not-found' ? 404 : 409, error.code, error.message);
+    }
+    throw error;
+  }
+
+  async function reviewContext(person: StoredPerson) {
+    const settings = await getSettings(db, person.id);
+    const ctx: ReviewContext = { db, content, personId: person.id, language: settings.language };
+    return { ctx, settings, today: await todayFor(person.id) };
+  }
+
+  const cardId = (c: Context) => {
+    const id = Number(c.req.param('id'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  };
+
+  api.get('/review', requirePerson, async (c) => {
+    const { ctx, settings, today } = await reviewContext(c.get('person'));
+    return c.json<ReviewQueue>(await reviewQueue(ctx, clock(), today, settings.dayRolloverHour));
+  });
+
+  // Answers a card and returns the queue as it is now.
+  api.post('/review/:id', requirePerson, jsonBody(reviewAnswerSchema), async (c) => {
+    const person = c.get('person');
+    const id = cardId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Card não encontrado.');
+    const { ctx, settings, today } = await reviewContext(person);
+    const { rating, durationMs } = c.req.valid('json');
+    try {
+      await inTransaction(database, () =>
+        answerCard(db, person.id, id, rating, durationMs, clock(), today),
+      );
+    } catch (error) {
+      return reviewFail(c, error);
+    }
+    return c.json<ReviewQueue>(await reviewQueue(ctx, clock(), today, settings.dayRolloverHour));
+  });
+
+  api.get('/cards', requirePerson, async (c) => {
+    const person = c.get('person');
+    const { ctx, today } = await reviewContext(person);
+    const deadlineReason = computeDeadline(person.profile, today).reason;
+    return c.json<CardsOverview>(
+      await cardsOverview(ctx, { profile: person.profile, deadlineReason }),
+    );
+  });
+
+  api.post('/decks/:id/add', requirePerson, async (c) => {
+    const deck = content.decks.find((d) => d.id === c.req.param('id'));
+    if (!deck) return fail(c, 404, 'not-found', 'Baralho não encontrado.');
+    const added = await inTransaction(database, () =>
+      addDeck(db, c.get('person').id, deck, clock()),
+    );
+    return c.json({ added });
+  });
+
+  api.post('/cards', requirePerson, jsonBody(ownCardSchema), async (c) => {
+    const id = await createOwnCard(db, c.get('person').id, c.req.valid('json'), clock());
+    return c.json({ id }, 201);
+  });
+
+  api.patch('/cards/:id', requirePerson, jsonBody(cardPatchSchema), async (c) => {
+    const id = cardId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Card não encontrado.');
+    try {
+      await patchCard(db, c.get('person').id, id, c.req.valid('json'), clock());
+      return c.json({ ok: true });
+    } catch (error) {
+      return reviewFail(c, error);
+    }
+  });
+
+  api.delete('/cards/:id', requirePerson, async (c) => {
+    const id = cardId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Card não encontrado.');
+    try {
+      await deleteCard(db, c.get('person').id, id);
+      return c.json({ ok: true });
+    } catch (error) {
+      return reviewFail(c, error);
+    }
+  });
+
+  // A text file Anki imports (File › Import). UTF-8, as Anki requires.
+  api.get('/cards/anki', requirePerson, async (c) => {
+    const { ctx } = await reviewContext(c.get('person'));
+    const day = localDay(clock());
+    c.header('Content-Type', 'text/plain; charset=utf-8');
+    c.header('Content-Disposition', `attachment; filename="larnape-ensaios-${day}.txt"`);
+    return c.body(await exportToAnki(ctx));
   });
 
   // The backup holds everyone in this Larnape, so it can be moved to another PC as a whole.

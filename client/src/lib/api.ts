@@ -7,6 +7,13 @@ import type {
   SessionResult,
   SessionStart,
 } from '../../../shared/schemas/engine.ts';
+import type {
+  CardPatch,
+  CardsOverview,
+  OwnCardInput,
+  ReviewAnswer,
+  ReviewQueue,
+} from '../../../shared/schemas/review.ts';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getActivePerson, setActivePerson } from './person.ts';
 import { msg } from '../i18n/index.tsx';
@@ -41,7 +48,14 @@ export class ServerUnreachableError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  as: 'json' | 'text' = 'json',
+  /** Lets the request finish even if the page is closing. */
+  keepalive = false,
+): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const person = getActivePerson();
@@ -52,12 +66,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(path, {
       method,
       headers,
+      keepalive,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
     throw new ServerUnreachableError();
   }
   const text = await response.text();
+  if (as === 'text' && response.ok) return text as T;
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -84,13 +100,24 @@ export const api = {
   importBackup: (backup: unknown) =>
     request<{ tables: number; rows: number }>('POST', '/api/backup', backup),
   progress: () => request<ProgressSummary>('GET', '/api/progress'),
+  review: () => request<ReviewQueue>('GET', '/api/review'),
+  answerCard: (id: number, answer: ReviewAnswer) =>
+    request<ReviewQueue>('POST', `/api/review/${id}`, answer),
+  cards: () => request<CardsOverview>('GET', '/api/cards'),
+  addDeck: (id: string) =>
+    request<{ added: number }>('POST', `/api/decks/${encodeURIComponent(id)}/add`),
+  createCard: (input: OwnCardInput) => request<{ id: number }>('POST', '/api/cards', input),
+  patchCard: (id: number, patch: CardPatch) =>
+    request<{ ok: true }>('PATCH', `/api/cards/${id}`, patch),
+  deleteCard: (id: number) => request<{ ok: true }>('DELETE', `/api/cards/${id}`),
+  ankiFile: () => request<string>('GET', '/api/cards/anki', undefined, 'text'),
   activities: () => request<ActivityState[]>('GET', '/api/activities'),
   skipActivity: (id: string) =>
     request<ActivityState[]>('POST', `/api/activities/${encodeURIComponent(id)}/skip`),
   startSession: (input: SessionStart) => request<{ id: number }>('POST', '/api/sessions', input),
   recordAttempt: (input: AttemptInput) => request<{ id: number }>('POST', '/api/attempts', input),
-  finishSession: (id: number, finish: SessionFinish) =>
-    request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish),
+  finishSession: (id: number, finish: SessionFinish, keepalive = false) =>
+    request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish, 'json', keepalive),
 };
 
 export const queryKeys = {
@@ -98,6 +125,8 @@ export const queryKeys = {
   plan: ['plan'] as const,
   health: ['health'] as const,
   progress: ['progress'] as const,
+  review: ['review'] as const,
+  cards: ['cards'] as const,
   activities: ['activities'] as const,
 };
 

@@ -41,6 +41,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 | Cliente | React 19, React Router 8 (modo de dados), TanStack Query 5, Radix UI (`radix-ui`), Tailwind 4 com tokens em CSS, Vite 8 (ADR 0007). |
 | Fontes | Atkinson Hyperlegible Next (texto), Courier Prime (títulos) e JetBrains Mono (código) via `@fontsource`, locais (ADR 0006 e 0015). |
 | Qualidade | Vitest 5 + Testing Library (jsdom), ESLint 9 + jsx-a11y + react-hooks 7, Prettier, TypeScript ~6.0.3 estrito (ADR 0008). |
+| Revisão espaçada | `ts-fsrs` 6 nos Ensaios, envolvido em `shared/domain/review.ts` (ADR 0016). |
 | Datas | Strings ISO + `Intl` com America/Sao_Paulo, sem date-fns. Faixa aceita: 2000 a 2100 (ADR 0009). |
 | Portas | 3717 (API e produção) e 5717 (Vite em dev, com proxy de `/api`). Mudam no `.env`. |
 
@@ -62,7 +63,7 @@ npm run content:validate
 ```
 client/src/
   app/            rotas, Root (estado e redirecionamento), AppShell, atalhos, navegação
-  features/       onboarding, people, roteiro, settings, styleguide, home, profile (campos e validação compartilhados), ...
+  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), profile (campos e validação compartilhados), ...
   components/ui/  primitivas sobre Radix (Button, Card, Badge, Callout, Field, Choices, Dialog, Icon)
   lib/            api (TanStack Query), audio (Web Audio), preferences (tema e movimento), labels
   styles/         tokens.css (temas escuro e claro) e index.css
@@ -70,7 +71,7 @@ client/src/
 server/           Hono: app.ts, api.ts, config.ts, main.ts, db/, repositories/, services/, content/
 shared/domain/    regras puras: calendar, plan, personalize (prioridades, ritmo, condições), catalog, contrast (ADR 0003)
 shared/schemas/   Zod: perfil (documento v2 + profileRules), configurações, conteúdo (when), API e o locale pt-BR
-content/          YAML validado por Zod: temporadas.yaml, marcos.yaml (ADR 0004)
+content/          YAML validado por Zod: temporadas.yaml, marcos.yaml, baralhos.yaml (cards em pt e en) (ADR 0004 e 0016)
 docs/             plano, progresso, pendências, ADRs e contexto
 scripts/          validate-content.ts e abrir-navegador.cmd
 ```

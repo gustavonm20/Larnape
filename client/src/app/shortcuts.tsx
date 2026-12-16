@@ -21,7 +21,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['Esc'], action: msg('Fechar um diálogo') },
   { keys: ['1', '2', '3', '4'], action: msg('Escolher uma alternativa num exercício'), phase: 2 },
   { keys: ['Enter'], action: msg('Confirmar a resposta'), phase: 2 },
-  { keys: [msg('Espaço')], action: msg('Virar o flashcard nos Ensaios'), phase: 2 },
+  { keys: [msg('Espaço')], action: msg('Mostrar a resposta do card nos Ensaios') },
+  { keys: ['1', '2', '3', '4'], action: msg('Responder o card: De novo, Difícil, Bom ou Fácil') },
 ];
 
 const ShortcutsContext = createContext<() => void>(() => {});

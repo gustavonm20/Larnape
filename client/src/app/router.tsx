@@ -9,6 +9,8 @@ import { HomePage } from '../features/home/HomePage.tsx';
 import { NotFoundPage } from '../features/not-found/NotFoundPage.tsx';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage.tsx';
 import { PeoplePage } from '../features/people/PeoplePage.tsx';
+import { DecksPage } from '../features/review/DecksPage.tsx';
+import { ReviewPage } from '../features/review/ReviewPage.tsx';
 import { RoteiroPage } from '../features/roteiro/RoteiroPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { StyleguidePage } from '../features/styleguide/StyleguidePage.tsx';
@@ -27,6 +29,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: '/roteiro', element: <RoteiroPage /> },
           { path: '/configuracoes', element: <SettingsPage /> },
+          { path: '/ensaios', element: <ReviewPage /> },
+          { path: '/ensaios/baralhos', element: <DecksPage /> },
           { path: '/styleguide', element: <StyleguidePage /> },
           ...Object.keys(COMING_SOON).map((path) => ({
             path,

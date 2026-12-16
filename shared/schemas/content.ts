@@ -6,7 +6,7 @@
  * season item only shows up for the situations it was written for.
  */
 import { z } from 'zod';
-import { AREAS } from '../domain/catalog.ts';
+import { AREAS, FUNDAMENTAL_IDS } from '../domain/catalog.ts';
 import type { Text } from '../i18n/text.ts';
 import { datePrecisionSchema, isoDateSchema, reportStatusSchema, slugSchema } from './common.ts';
 import { GOALS, MAIN_GOALS, STUDY_STATUSES, WORK_STATUSES } from './profile.ts';
@@ -148,4 +148,57 @@ export const milestonesFileSchema = z
   .array(milestoneRuleSchema)
   .refine((list) => new Set(list.map((m) => m.id)).size === list.length, {
     message: 'Milestone ids must be unique.',
+  });
+
+// ---------------------------------------------------------------------------
+// Decks for the Ensaios (docs/adr/0016)
+// ---------------------------------------------------------------------------
+
+/**
+ * A text written in both languages. Cards are learning content, read and
+ * reviewed hundreds of times, so they carry their own translation instead of
+ * going through the interface dictionary.
+ */
+export const bilingualSchema = z
+  .object({
+    pt: z.string().trim().min(1).max(600),
+    en: z.string().trim().min(1).max(600),
+  })
+  .strict();
+export type Bilingual = z.infer<typeof bilingualSchema>;
+
+export const DECK_TOPICS = [...FUNDAMENTAL_IDS, 'english'] as const;
+export type DeckTopic = (typeof DECK_TOPICS)[number];
+
+export const deckCardSchema = z
+  .object({
+    id: slugSchema,
+    front: bilingualSchema,
+    back: bilingualSchema,
+    tags: z.array(slugSchema).max(6).default([]),
+  })
+  .strict();
+export type DeckCard = z.infer<typeof deckCardSchema>;
+
+export const deckSchema = z
+  .object({
+    id: slugSchema,
+    name: bilingualSchema,
+    description: bilingualSchema,
+    topic: z.enum(DECK_TOPICS),
+    /** A sample, before the full decks of Phase 3. */
+    sample: z.boolean().default(false),
+    when: whenSchema.optional(),
+    cards: z.array(deckCardSchema).min(1),
+  })
+  .strict()
+  .refine((deck) => new Set(deck.cards.map((c) => c.id)).size === deck.cards.length, {
+    message: 'Card ids must be unique inside a deck.',
+  });
+export type Deck = z.infer<typeof deckSchema>;
+
+export const decksFileSchema = z
+  .array(deckSchema)
+  .refine((list) => new Set(list.map((d) => d.id)).size === list.length, {
+    message: 'Deck ids must be unique.',
   });

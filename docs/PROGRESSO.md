@@ -1,12 +1,12 @@
 # Progresso do Larnape
 
-Atualizado em 15/12/2026.
+Atualizado em 16/12/2026.
 
 | Fase | Situação |
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
-| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras) e 2.2 (banco e API) prontas |
+| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras), 2.2 (banco e API) e 2.3 (Ensaios) prontas |
 | 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
@@ -19,6 +19,24 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 16/12/2026: Fase 2.3 (Ensaios com FSRS)
+
+- **Regras** (`shared/domain/review.ts`, com `ts-fsrs` 6, MIT): agendamento FSRS, o que vence hoje (dia inteiro para cards em revisão, minuto exato em aprendizado, com a virada às 3 h), até 10 cards novos por dia (sugestão), os intervalos dos quatro botões e o arquivo do Anki. ADR 0016.
+- **Banco:** migração `0005_review.sql` com `card` (agendamento FSRS, origem baralho, próprio ou erro, pausado) e `review_log` (cada resposta, com o agendamento de antes).
+- **Conteúdo:** `content/baralhos.yaml` com dois baralhos de amostra (Git, 10 cards; SQL, 8 cards), em português e inglês, só para quem tem interesse em tecnologia. Os 200 cards chegam na Fase 3.
+- **API:** `GET /api/review` (fila do dia), `POST /api/review/:id` (responder), `GET /api/cards`, `POST /api/decks/:id/add`, `POST|PATCH|DELETE /api/cards` e `GET /api/cards/anki`.
+- **Telas:**
+  - `/ensaios`: um card por vez, "Mostrar resposta" (Espaço) e De novo, Difícil, Bom e Fácil com o intervalo de cada um (teclas 1 a 4). Contadores do dia, "Parar por hoje" e quando volta o próximo card.
+  - `/ensaios/baralhos`: adicionar baralhos, criar cards próprios, baixar o arquivo para o Anki e pausar ou apagar cards.
+- **Revisar conta para o dia:** os minutos dos Ensaios entram na ofensiva (sessão do tipo revisão), sem XP de episódio.
+- **Testes:** 10 de regras, 9 de API e 2 de interface. Conferido no navegador em 1280 px e 375 px, escuro e claro, português e inglês, com banco de teste separado (apagado depois).
+- **Achados na conferência e corrigidos:** recarregar a página deixava a sessão de revisão aberta (agora fecha no `pagehide` com `keepalive`); "1 respondidos hoje" virou "1 respondido hoje".
+- **Fica para depois:** importar do Anki; editar o texto de um card próprio pela tela (a API já aceita); fechar no servidor sessões antigas que ficaram abertas.
+
+**Próximo:** 2.4, os 9 tipos de exercício e o player de episódios.
 
 ---
 
@@ -39,8 +57,6 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 - **Início:** novo bloco "Boletim da semana" com a ofensiva diária, a ofensiva semanal, o nível e os últimos 14 dias. Cada dia tem formato próprio (não só cor) e texto para leitor de tela. A comparação é só com você mesmo.
 - Testes: 9 de API do motor (incluindo backup de ida e volta e dias seguidos com folga) e 2 de interface. Conferido no navegador em 1280 px e 375 px, claro e escuro, português e inglês, com um banco de teste separado (`data/preview`, apagado depois).
 - Bug achado na conferência e corrigido: uma resposta vazia (`answer: null`) dava erro 500.
-
-**Próximo:** 2.3, Ensaios com FSRS e exportação para o Anki.
 
 ---
 

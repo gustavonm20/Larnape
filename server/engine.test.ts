@@ -198,6 +198,20 @@ describe('learning engine', () => {
     expect((await call('GET', '/api/progress')).json.xp.total).toBe(87);
   });
 
+  it('counts a review sitting for the day, without episode XP or activity progress', async () => {
+    const { call } = await engineApp();
+    const started = await call('POST', '/api/sessions', { activityId: 'ensaios', kind: 'review' });
+    const result = await call('POST', `/api/sessions/${started.json.id}/finish`, {
+      minutes: 12,
+      scenesCompleted: 3,
+      completed: true,
+    });
+    expect(result.json).toMatchObject({ xp: [], activityDone: false, mastered: false });
+    expect((await call('GET', '/api/activities')).json).toEqual([]);
+    const progress = (await call('GET', '/api/progress')).json as ProgressSummary;
+    expect(progress.daily).toMatchObject({ current: 1, today: 'met' });
+  });
+
   it('uses the half goal on exam days', async () => {
     const { call, episode } = await engineApp();
     await call('PUT', '/api/settings', {

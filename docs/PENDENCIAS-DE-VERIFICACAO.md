@@ -39,7 +39,7 @@ Como usar esta lista: ao conferir um item, anote a data, a fonte (página oficia
 | Números atribuídos ao Indeed | "Em alta no mercado" (Fase 3) | Podem ser dos EUA. Mostrar sempre com essa ressalva. |
 | Contagens do estudo Inteli (19.655 anúncios) | "Em alta no mercado" (Fase 3) | Citar com a fonte e "dados de dez/2026". |
 | O que o GitHub Student Developer Pack inclui | Temporada 0 (Fase 3) | As ofertas mudam com frequência. Conferir na página oficial do GitHub Education antes de listar benefícios. |
-| Cabeçalho do CSV do Anki | Exportação dos Ensaios (Fase 2) | Conferir no manual do Anki o formato de importação (separador, colunas e cabeçalhos `#`). |
+| Arquivo para o Anki | Ensaios › Baralhos e cards | **Cabeçalhos conferidos em 16/12/2026** na documentação oficial do Anki ("Text files": `#separator`, `#html`, `#columns`, `#tags column`, `#tags`, Anki 2.1.54+). Falta: (1) importar um arquivo gerado pelo app num Anki de verdade; (2) confirmar que várias etiquetas na mesma coluna são separadas por espaço (a página não diz); (3) confirmar que `#tags` e `#tags column` funcionam juntos. |
 
 ## 3b. Sugestões do app (não são dados)
 
@@ -87,4 +87,5 @@ Ao receber o arquivo, colocar em `docs/contexto/` e gerar o conteúdo com a skil
 | Busca de texto completo (FTS5) no `node:sqlite` | Conferir se vem habilitada no SQLite embutido no Node 26. Sem ela, a busca do modo Trabalho usa `LIKE`. |
 | Dicionário inglês (`client/src/i18n/en.ts`) | Escrito pelo Claude em 15/12/2026. Vale uma revisão humana, principalmente dos termos da Lei do Estágio (efetivação, termo de compromisso, recesso) e dos nomes das funções de filmagem nos níveis. |
 | Courier Prime | Licença SIL OFL 1.1 conferida no pacote `@fontsource/courier-prime` 5.3.1 (npm, 15/12/2026). |
+| `ts-fsrs` 6.0.1 (Ensaios) | Licença MIT conferida no LICENSE do pacote (npm, 16/12/2026). Traz uma dependência, `@open-spaced-repetition/srs-kit` 1.0.1, com licença BSD-3-Clause (permissiva; pede manter o aviso de copyright ao redistribuir). |
 | Navegadores do Playwright | Não instalados. Só com sua autorização (Fase 7). |

@@ -151,3 +151,49 @@ export const streakDay = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.personId, table.localDay] })],
 );
+
+export const card = sqliteTable('card', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  origin: text('origin').notNull(),
+  deckId: text('deck_id'),
+  sourceId: text('source_id'),
+  topic: text('topic').notNull(),
+  front: text('front').notNull().default(''),
+  back: text('back').notNull().default(''),
+  tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  due: text('due').notNull(),
+  stability: real('stability').notNull().default(0),
+  difficulty: real('difficulty').notNull().default(0),
+  scheduledDays: integer('scheduled_days').notNull().default(0),
+  learningSteps: integer('learning_steps').notNull().default(0),
+  reps: integer('reps').notNull().default(0),
+  lapses: integer('lapses').notNull().default(0),
+  state: text('state').notNull().default('new'),
+  lastReview: text('last_review'),
+  suspended: integer('suspended', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const reviewLog = sqliteTable('review_log', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  cardId: integer('card_id')
+    .notNull()
+    .references(() => card.id, { onDelete: 'cascade' }),
+  rating: text('rating').notNull(),
+  state: text('state').notNull(),
+  due: text('due').notNull(),
+  stability: real('stability').notNull(),
+  difficulty: real('difficulty').notNull(),
+  scheduledDays: integer('scheduled_days').notNull(),
+  learningSteps: integer('learning_steps').notNull(),
+  durationMs: integer('duration_ms').notNull().default(0),
+  reviewedAt: text('reviewed_at').notNull(),
+  localDay: text('local_day').notNull(),
+});

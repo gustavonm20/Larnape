@@ -109,16 +109,28 @@ export function Strip({
  * A "day break": the dark bar that separates shooting days on a real board.
  * Here it separates seasons, months and groups of strips.
  */
-export function DayBreak({ children, className }: { children: ReactNode; className?: string }) {
+export function DayBreak({
+  children,
+  className,
+  id,
+  as: Tag = 'div',
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+  /** h2 when the break names a section of the page. */
+  as?: 'div' | 'h2';
+}) {
   return (
-    <div
+    <Tag
+      id={id}
       className={cn(
         'flex items-center justify-between gap-3 rounded-[3px] bg-break px-3 py-1.5 text-sm font-bold text-on-break',
         className,
       )}
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 

@@ -168,6 +168,8 @@ describe('English dictionary', () => {
         'server/api.ts',
         'server/services/backup.ts',
         'server/services/progress.ts',
+        'server/services/review.ts',
+        'shared/schemas/review.ts',
       ]),
       ...contentKeys(content),
       ...domainKeys(content),

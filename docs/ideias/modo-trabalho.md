@@ -95,6 +95,7 @@ Desde o onboarding para qualquer pessoa (ADRs 0011 e 0012), o modo Trabalho segu
 - **Base de conhecimento:** chamado resolvido pode virar uma anotação de procedimento.
 - **Diretor (Fase 2):** se muitos chamados da semana forem de rede, o Diretor pode sugerir reforçar redes nos estudos e explicar o porquê. Só usa contagem por categoria, nunca o texto.
 - **Casos (Fase 5):** situações reais (sem dados identificáveis) podem inspirar novos Casos.
+- **Ensaios (Fase 2.3):** um passo de um procedimento pode virar card ("Criar card" com o texto selecionado já na frente). Esse card leva a etiqueta `trabalho` e fica **fora da exportação para o Anki** por padrão, com uma opção explícita para incluir, porque o Anki pode sincronizar com a nuvem (AnkiWeb).
 
 ## 7. No celular, durante o expediente
 
@@ -155,6 +156,13 @@ Respondidas:
 ---
 
 ## Evolução
+
+### v7 · 16/12/2026
+A etapa 2.3 trouxe os Ensaios (flashcards com FSRS e exportação para o Anki). Duas ideias entram aqui:
+- **Do procedimento para o card** (§6). Decorar o passo a passo de um procedimento que se repete é o tipo de coisa que a revisão espaçada resolve bem. Mas um card do trabalho não pode sair do aparelho sem você decidir: por isso fica fora do arquivo do Anki, a menos que você marque a opção.
+- **Nada se perde ao fechar a página** (§7). Na conferência desta etapa, recarregar a página deixava uma sessão aberta. O conserto (enviar no `pagehide` com `keepalive`) é o mesmo de que a fila de notas rápidas do celular vai precisar: ao trocar de app ou bloquear a tela, a nota ainda não enviada sai na hora, e o que não sair continua na fila do aparelho.
+
+Motivo: aproveitar os Ensaios para o que se repete no trabalho sem quebrar a regra de que dados do trabalho não saem dos seus aparelhos, e levar para o modo Trabalho uma lição prática desta etapa.
 
 ### v6 · 15/12/2026
 A etapa 2.2 criou o banco do motor de estudo (sessões, respostas, XP e progresso por atividade), e três aprendizados dela entram aqui (§8):

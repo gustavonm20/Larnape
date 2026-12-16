@@ -7,8 +7,10 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import type { z } from 'zod';
 import {
+  decksFileSchema,
   milestonesFileSchema,
   seasonsFileSchema,
+  type Deck,
   type MilestoneRule,
   type SeasonContent,
 } from '../../shared/schemas/content.ts';
@@ -16,6 +18,7 @@ import {
 export interface Content {
   seasons: SeasonContent[];
   milestoneRules: MilestoneRule[];
+  decks: Deck[];
 }
 
 export class ContentError extends Error {
@@ -53,6 +56,9 @@ export async function loadContent(dir: string): Promise<Content> {
   const problems: string[] = [];
   const seasons = await loadYaml(dir, 'temporadas.yaml', seasonsFileSchema, problems);
   const milestoneRules = await loadYaml(dir, 'marcos.yaml', milestonesFileSchema, problems);
-  if (problems.length > 0 || !seasons || !milestoneRules) throw new ContentError(problems);
-  return { seasons, milestoneRules };
+  const decks = await loadYaml(dir, 'baralhos.yaml', decksFileSchema, problems);
+  if (problems.length > 0 || !seasons || !milestoneRules || !decks) {
+    throw new ContentError(problems);
+  }
+  return { seasons, milestoneRules, decks };
 }

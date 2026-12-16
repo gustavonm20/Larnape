@@ -33,10 +33,12 @@ export async function testApp(database = freshDatabase(), now: Date | (() => Dat
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     const text = await response.text();
+    const isJson = response.headers.get('Content-Type')?.includes('json') ?? false;
     return {
       status: response.status,
       headers: response.headers,
-      json: text ? JSON.parse(text) : null,
+      json: text && isJson ? JSON.parse(text) : null,
+      text,
     };
   };
   return { app, database, call };
