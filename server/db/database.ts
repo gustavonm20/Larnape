@@ -48,8 +48,15 @@ export function openDatabase(file: string): Database {
   return { sqlite, db, close: () => sqlite.close() };
 }
 
-/** Applies every server/db/migrations/NNNN_*.sql file that has not run yet, in order. */
-export function runMigrations(sqlite: DatabaseSync, dir: string | URL = MIGRATIONS_DIR): string[] {
+/**
+ * Applies every server/db/migrations/NNNN_*.sql file that has not run yet, in order.
+ * `upTo` stops at that version (used to rebuild an old backup at its own version).
+ */
+export function runMigrations(
+  sqlite: DatabaseSync,
+  dir: string | URL = MIGRATIONS_DIR,
+  upTo = Number.POSITIVE_INFINITY,
+): string[] {
   sqlite.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version    TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL
@@ -69,7 +76,7 @@ export function runMigrations(sqlite: DatabaseSync, dir: string | URL = MIGRATIO
   const ran: string[] = [];
   for (const file of files) {
     const version = file.slice(0, 4);
-    if (applied.has(version)) continue;
+    if (applied.has(version) || Number(version) > upTo) continue;
     const sql = readFileSync(join(dirPath, file), 'utf8');
     sqlite.exec('BEGIN');
     try {

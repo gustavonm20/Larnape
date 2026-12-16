@@ -26,7 +26,8 @@ import { Clapper, Wordmark } from '../../components/brand/Brand.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { I18nProvider, rememberLanguage, useI18n } from '../../i18n/index.tsx';
-import { api, errorMessage, switchPerson, useAppState } from '../../lib/api.ts';
+import { api, errorMessage, queryKeys, switchPerson, useAppState } from '../../lib/api.ts';
+import type { AppState } from '../../../../shared/schemas/api.ts';
 import { cn } from '../../lib/cn.ts';
 import { applyAppearance } from '../../lib/preferences.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
@@ -246,6 +247,16 @@ function OnboardingContent({
   useEffect(() => {
     if (Object.keys(errors).length > 0) summaryRef.current?.focus();
   }, [errors]);
+
+  // "Do seu jeito" previews its choices on the whole screen. Leaving the onboarding
+  // (cancel or finish) gives the screen back to the active person's appearance.
+  useEffect(
+    () => () => {
+      const active = client.getQueryData<AppState>(queryKeys.state)?.person;
+      if (active) applyAppearance(active.settings);
+    },
+    [client],
+  );
 
   // Every answer is kept on this device until the person is created.
   useEffect(() => {

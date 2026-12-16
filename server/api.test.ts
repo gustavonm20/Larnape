@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FIXED_NOW,
   INTERN_PROFILE,
   SAMPLE_ONBOARDING,
   SWITCHER_PROFILE,
@@ -8,6 +9,8 @@ import {
   testApp,
 } from './test-helpers.ts';
 import type { Milestone, PlanResponse } from '../shared/schemas/api.ts';
+import { MIGRATIONS_DIR, openDatabase, runMigrations } from './db/database.ts';
+import { exportBackup } from './services/backup.ts';
 import { DEFAULT_SETTINGS } from '../shared/schemas/profile.ts';
 
 const byId = (list: Milestone[]) => Object.fromEntries(list.map((m) => [m.id, m]));
@@ -212,6 +215,41 @@ describe('backup', () => {
     const again = await target.call('GET', '/api/backup');
     expect(again.json.tables).toEqual(exported.json.tables);
     expect((await target.call('GET', '/api/state', undefined, 2)).json.person.name).toBe('Bia');
+  });
+
+  it('imports a backup made by an older version of the database', async () => {
+    // A Phase 1 database (only migration 0001), with its single profile.
+    const old = openDatabase(':memory:');
+    runMigrations(old.sqlite, MIGRATIONS_DIR, 1);
+    old.sqlite.exec(`
+      INSERT INTO user_profile VALUES (1, 'Gus', 'ADS', 4, '4/MA', '2027-12', '2026-08-01',
+        'helpdesk', 'Infra', '', 'hybrid', 30, 7, '[1,2,3,4,5,6]', 'evening', 3, 2, 1, 2,
+        '["conversion"]', '', '2026-12-11T15:00:00.000Z', '2026-12-11T15:00:00.000Z');
+      INSERT INTO settings VALUES (1, 'light', 0, 'system', 0, 5, '[7]', '[]', 40,
+        '{"1":"sql","2":"sql","3":"sql","4":"sql","5":"review","6":"special","7":"rest"}',
+        1, 0, 'x');
+    `);
+    const phase1 = exportBackup(old.sqlite, FIXED_NOW);
+    expect(phase1.schemaVersion).toBe(1);
+
+    const { call } = await testApp();
+    const imported = await call('POST', '/api/backup', phase1);
+    expect(imported.status).toBe(200);
+    const state = await call('GET', '/api/state');
+    expect(state.json.people).toEqual([{ id: 1, name: 'Gus' }]);
+    expect(state.json.person.profile).toMatchObject({ version: 2, workStatus: 'internship' });
+    expect(state.json.person.settings).toMatchObject({ theme: 'light', language: 'pt-BR' });
+  });
+
+  it('refuses a backup from a newer version with a translatable message', async () => {
+    const { call } = await testApp();
+    const before = await call('GET', '/api/backup');
+    const result = await call('POST', '/api/backup', { ...before.json, schemaVersion: 99 });
+    expect(result).toMatchObject({
+      status: 422,
+      json: { error: 'backup', params: { backup: 99, current: 3 } },
+    });
+    expect(result.json.message).toContain('{backup}');
   });
 
   it('refuses unknown tables and changes nothing', async () => {

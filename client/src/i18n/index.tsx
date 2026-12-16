@@ -85,16 +85,28 @@ export function makeI18n(language: Language): I18n {
 
 const I18nContext = createContext<I18n>(makeI18n('pt-BR'));
 
+/** The language last applied to <html lang> and to Zod, which are global. */
+let appliedLanguage: Language = 'pt-BR';
+
 /**
  * Provides a language to everything below it. The app root uses the active
  * person's language; the onboarding nests its own, so a new person can pick a
- * language before they exist.
+ * language before they exist. The page language and Zod's messages are global,
+ * so a provider that goes away (the onboarding, when you cancel) gives them
+ * back to the language that was there before it.
  */
 export function I18nProvider({ language, children }: { language: Language; children: ReactNode }) {
   const value = useMemo(() => makeI18n(language), [language]);
   useEffect(() => {
+    const previous = appliedLanguage;
+    appliedLanguage = language;
     document.documentElement.lang = language;
     setupValidationLanguage(language);
+    return () => {
+      appliedLanguage = previous;
+      document.documentElement.lang = previous;
+      setupValidationLanguage(previous);
+    };
   }, [language]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

@@ -57,6 +57,8 @@ function sentenceKeys(paths: string[]): Set<string> {
   const sentence = /'([A-ZÀ-Ú][^'\\\n]*\s[^'\\\n]*)'/g;
   for (const path of paths) {
     for (const match of readFileSync(join(root, path), 'utf8').matchAll(sentence)) {
+      // SQL commands ("PRAGMA foreign_keys = ON") start with an all-caps word: not sentences.
+      if (/^[A-Z]{2,}\b/.test(match[1]!)) continue;
       keys.add(match[1]!);
     }
   }
@@ -164,6 +166,7 @@ describe('English dictionary', () => {
         'shared/schemas/common.ts',
         'shared/schemas/api.ts',
         'server/api.ts',
+        'server/services/backup.ts',
       ]),
       ...contentKeys(content),
       ...domainKeys(content),

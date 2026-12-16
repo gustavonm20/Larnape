@@ -12,6 +12,14 @@ export const EN: Record<string, string> = {
   ' (não passa)': ' (fails)',
   ' (passa)': ' (passes)',
   '(opcional)': '(optional)',
+  'A API local respondeu com um erro.': 'The local API answered with an error.',
+  'Coluna desconhecida no backup: {column}.': 'Unknown column in the backup: {column}.',
+  'Este backup é de uma versão mais nova do banco ({backup}); o app está na {current}. Atualize o app antes de importar.':
+    'This backup comes from a newer database version ({backup}); the app is on {current}. Update the app before importing.',
+  'O backup não pôde ser importado: {reason}': 'The backup could not be imported: {reason}',
+  'O servidor local não respondeu. Confira se o Larnape está rodando.':
+    'The local server did not answer. Check that Larnape is running.',
+  'Tabela desconhecida no backup: {table}.': 'Unknown table in the backup: {table}.',
   '12 meses a partir de hoje, porque não há outra data':
     '12 months from today, because there is no other date',
   '12 meses a partir do começo, porque não há outra data; revise perto do fim':

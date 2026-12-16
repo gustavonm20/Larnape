@@ -18,7 +18,7 @@ import { playCue, type Cue } from '../../lib/audio.ts';
 import { cn } from '../../lib/cn.ts';
 import { SERIES_TEXT_CLASS } from '../../lib/labels.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
-import { SERIES, SERIES_LABELS } from '../../../../shared/domain/catalog.ts';
+import { SERIES, SERIES_LABELS, WEEKDAY_LABELS } from '../../../../shared/domain/catalog.ts';
 import {
   MIN_TEXT_CONTRAST,
   MIN_UI_CONTRAST,
@@ -246,7 +246,7 @@ export function StyleguidePage() {
             size="lg"
             drawTab
             tone="data"
-            lead="ter"
+            lead={t(WEEKDAY_LABELS[2].short)}
             title={t('SQL e modelagem de dados')}
             detail={t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
           />
@@ -266,7 +266,12 @@ export function StyleguidePage() {
               }
             />
           ))}
-          <Strip tone="plain" size="sm" lead="dom" title={t('Folga planejada')} />
+          <Strip
+            tone="plain"
+            size="sm"
+            lead={t(WEEKDAY_LABELS[7].short)}
+            title={t('Folga planejada')}
+          />
           <Strip pending title={t('Uma tira que ainda não abriu (borda tracejada)')} />
         </div>
         <DayBreak>

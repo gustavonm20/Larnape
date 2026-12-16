@@ -110,6 +110,9 @@ export type BackupFile = z.infer<typeof backupFileSchema>;
 
 export interface ApiError {
   error: string;
+  /** A Portuguese key, translated on screen (docs/adr/0014). */
   message: string;
+  /** Values for the {placeholders} of the message. */
+  params?: Record<string, string | number>;
   issues?: Array<{ path: string; message: string }>;
 }

@@ -144,7 +144,9 @@ function isPristine(draft: OnboardingDraft): boolean {
   return (
     draft.stepIndex === 0 &&
     JSON.stringify(draft.profile) === JSON.stringify(INITIAL_PROFILE) &&
-    JSON.stringify(draft.settings) === JSON.stringify(INITIAL_SETTINGS)
+    // The language alone is not an answer: a blank form in English is still blank.
+    JSON.stringify({ ...draft.settings, language: INITIAL_SETTINGS.language }) ===
+      JSON.stringify(INITIAL_SETTINGS)
   );
 }
 

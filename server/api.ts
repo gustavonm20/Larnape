@@ -217,9 +217,14 @@ export function createApi({ database, content, clock }: ApiDeps) {
 
   api.post('/backup', jsonBody(backupFileSchema), (c) => {
     try {
-      return c.json(importBackup(sqlite, c.req.valid('json')));
+      return c.json(importBackup(sqlite, c.req.valid('json'), clock()));
     } catch (error) {
-      if (error instanceof BackupError) return fail(c, 422, 'backup', error.message);
+      if (error instanceof BackupError) {
+        return c.json<ApiError>(
+          { error: 'backup', message: error.message, params: error.params },
+          422,
+        );
+      }
       throw error;
     }
   });

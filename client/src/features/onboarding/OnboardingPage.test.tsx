@@ -221,6 +221,32 @@ describe('language', () => {
   });
 });
 
+describe('language when leaving', () => {
+  it('gives the page back to the active person’s language after a cancelled onboarding', async () => {
+    installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE)] });
+    const user = userEvent.setup();
+    renderApp('/onboarding');
+    await heading('Quem é você');
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    await heading('Who you are');
+    expect(document.documentElement.lang).toBe('en');
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await heading('Pessoas neste Larnape');
+    expect(document.documentElement.lang).toBe('pt-BR');
+  });
+
+  it('does not keep a blank English form as a draft', async () => {
+    installFakeApi();
+    const user = userEvent.setup();
+    renderApp('/onboarding');
+    await heading('Quem é você');
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    await heading('Who you are');
+    expect(localStorage.getItem('larnape:onboarding-draft')).toBeNull();
+  });
+});
+
 describe('people', () => {
   it('asks who is studying when there are several people, then opens their space', async () => {
     installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE), fakePerson(2, OTHER_PROFILE)] });

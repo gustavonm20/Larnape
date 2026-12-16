@@ -1,6 +1,7 @@
 /** Typed calls to the local API (server/api.ts) plus TanStack Query hooks. */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getActivePerson, setActivePerson } from './person.ts';
+import { msg } from '../i18n/index.tsx';
 import {
   PERSON_HEADER,
   type ApiError,
@@ -19,7 +20,7 @@ export class ApiRequestError extends Error {
   readonly status: number;
   readonly body: ApiError | null;
   constructor(status: number, body: ApiError | null) {
-    super(body?.message ?? 'A API local respondeu com um erro.');
+    super(body?.message ?? msg('A API local respondeu com um erro.'));
     this.status = status;
     this.body = body;
   }
@@ -28,7 +29,7 @@ export class ApiRequestError extends Error {
 /** The local server did not answer at all (closed window, stopped process, no network). */
 export class ServerUnreachableError extends Error {
   constructor() {
-    super('O servidor local não respondeu. Confira se o Larnape está rodando.');
+    super(msg('O servidor local não respondeu. Confira se o Larnape está rodando.'));
   }
 }
 
@@ -203,10 +204,14 @@ export async function downloadBackup(): Promise<string> {
  * Turns any thrown value into a sentence for the interface. The messages are
  * Portuguese keys, so pass the `t` of the current language to translate them.
  */
-export function errorMessage(error: unknown, t: (key: string) => string = (key) => key): string {
+export function errorMessage(
+  error: unknown,
+  t: (key: string, params?: Record<string, string | number>) => string = (key) => key,
+): string {
   if (error instanceof ApiRequestError) {
+    const message = t(error.message, error.body?.params);
     const issues = error.body?.issues?.map((i) => t(i.message)).join(' ');
-    return issues ? `${t(error.message)} ${issues}` : t(error.message);
+    return issues ? `${message} ${issues}` : message;
   }
   return error instanceof Error ? t(error.message) : t('Algo deu errado.');
 }
