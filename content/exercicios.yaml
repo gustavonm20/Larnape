@@ -1,0 +1,481 @@
+# Exercícios do Larnape: conteúdo de teste da Fase 2.4.
+# Os 9 tipos do briefing (§7.1 E), em português e inglês. O conteúdo completo
+# (≥ 150 exercícios) chega na Fase 3.
+#
+# Todo exercício traz a explicação da resposta certa e um feedback para cada
+# alternativa errada. Código não se traduz: fica igual nos dois idiomas.
+#
+# Validado por shared/schemas/content.ts (exercisesFileSchema).
+
+# ---------------------------------------------------------------- SQL
+
+- id: sql-select-tudo
+  type: multiple-choice
+  topic: sql
+  difficulty: 1
+  prompt:
+    pt: O que a consulta SELECT * FROM alunos; devolve?
+    en: What does the query SELECT * FROM alunos; return?
+  options:
+    - id: todas
+      correct: true
+      text:
+        pt: Todas as colunas de todas as linhas da tabela alunos
+        en: Every column of every row of the alunos table
+    - id: primeira
+      text:
+        pt: Só a primeira linha da tabela alunos
+        en: Only the first row of the alunos table
+      feedback:
+        pt: Sem WHERE nem LIMIT, nada é cortado. O * diz "todas as colunas", não "a primeira".
+        en: With no WHERE or LIMIT, nothing is cut. The * means "every column", not "the first one".
+    - id: contagem
+      text:
+        pt: O número de linhas da tabela alunos
+        en: The number of rows in the alunos table
+      feedback:
+        pt: Para contar, a consulta seria SELECT COUNT(*) FROM alunos;. O * sozinho traz as linhas.
+        en: To count, the query would be SELECT COUNT(*) FROM alunos;. The * alone brings the rows.
+    - id: nomes
+      text:
+        pt: Só os nomes das colunas, sem os dados
+        en: Only the column names, without the data
+      feedback:
+        pt: Os nomes aparecem no cabeçalho do resultado, mas a consulta traz os dados também.
+        en: The names show up as the header of the result, but the query brings the data too.
+  explanation:
+    pt: No SELECT, o * quer dizer "todas as colunas". Como não há WHERE, nenhuma linha é filtrada, então vem a tabela inteira.
+    en: In SELECT, the * means "every column". With no WHERE, no row is filtered out, so the whole table comes back.
+
+- id: sql-ordem-clausulas
+  type: true-false
+  topic: sql
+  difficulty: 1
+  prompt:
+    pt: "Verdadeiro ou falso: numa consulta, a cláusula WHERE vem escrita antes do FROM."
+    en: "True or false: in a query, the WHERE clause is written before FROM."
+  answer: false
+  wrongFeedback:
+    pt: É falso. Primeiro você diz de onde os dados vêm (FROM), depois quais linhas ficam (WHERE).
+    en: It is false. First you say where the data comes from (FROM), then which rows stay (WHERE).
+  justifications:
+    - id: ordem-fixa
+      correct: true
+      text:
+        pt: "A ordem escrita é fixa: SELECT, FROM, WHERE."
+        en: "The written order is fixed: SELECT, FROM, WHERE."
+    - id: opcional
+      text:
+        pt: Como o WHERE é opcional, ele pode ir em qualquer lugar.
+        en: Since WHERE is optional, it can go anywhere.
+      feedback:
+        pt: O WHERE é opcional, mas quando aparece tem lugar certo, logo depois do FROM.
+        en: WHERE is optional, but when it shows up it has a set place, right after FROM.
+    - id: reordena
+      text:
+        pt: O banco reorganiza as cláusulas sozinho, então a ordem não importa.
+        en: The database rearranges the clauses by itself, so the order does not matter.
+      feedback:
+        pt: O banco escolhe como executar, mas não aceita as cláusulas fora de ordem. A consulta dá erro de sintaxe.
+        en: The database chooses how to run a query, but it does not accept clauses out of order. The query fails with a syntax error.
+  explanation:
+    pt: Uma consulta se escreve na ordem SELECT, FROM, WHERE (e depois GROUP BY, ORDER BY). Trocar a ordem gera erro de sintaxe.
+    en: A query is written in the order SELECT, FROM, WHERE (then GROUP BY, ORDER BY). Changing the order is a syntax error.
+
+- id: sql-lacunas-filtro
+  type: fill-code
+  topic: sql
+  difficulty: 2
+  prompt:
+    pt: Complete a consulta para listar o nome e o curso dos alunos do 4º semestre em diante.
+    en: Complete the query to list the name and course of students from the 4th semester on.
+  code: |-
+    SELECT nome, curso
+    [[1]] alunos
+    [[2]] semestre >= 4;
+  caseSensitive: false
+  blanks:
+    - id: '1'
+      accept: [FROM]
+      near:
+        - answer: IN
+          feedback:
+            pt: IN compara um valor com uma lista. Para dizer de qual tabela os dados vêm, use FROM.
+            en: IN compares a value with a list. To say which table the data comes from, use FROM.
+    - id: '2'
+      accept: [WHERE]
+      near:
+        - answer: HAVING
+          feedback:
+            pt: HAVING filtra grupos, depois de um GROUP BY. Para filtrar linhas, use WHERE.
+            en: HAVING filters groups, after a GROUP BY. To filter rows, use WHERE.
+  wrongFeedback:
+    pt: Releia a ordem das cláusulas. Primeiro de onde vêm os dados, depois o filtro.
+    en: Go over the order of the clauses again. First where the data comes from, then the filter.
+  explanation:
+    pt: FROM diz a tabela (alunos) e WHERE guarda só as linhas em que a condição é verdadeira (semestre >= 4).
+    en: FROM names the table (alunos) and WHERE keeps only the rows where the condition is true (semestre >= 4).
+
+- id: sql-prever-ordem
+  type: predict-output
+  topic: sql
+  difficulty: 2
+  prompt:
+    pt: A tabela notas tem os dados do comentário. Qual é o resultado da consulta?
+    en: The notas table holds the data in the comment. What is the result of the query?
+  code: |-
+    -- notas
+    -- aluno | nota
+    -- Ana   | 8
+    -- Bia   | 6
+    -- Caio  | 9
+    SELECT aluno FROM notas
+    WHERE nota > 7
+    ORDER BY nota DESC;
+  options:
+    - id: caio-ana
+      correct: true
+      code: Caio, Ana
+    - id: ana-caio
+      code: Ana, Caio
+      feedback:
+        pt: Os nomes certos, na ordem errada. DESC ordena do maior para o menor, então Caio (9) vem antes de Ana (8).
+        en: The right names in the wrong order. DESC sorts from highest to lowest, so Caio (9) comes before Ana (8).
+    - id: todos
+      code: Caio, Ana, Bia
+      feedback:
+        pt: Bia tem nota 6, e o WHERE só deixa passar notas maiores que 7.
+        en: Bia has a 6, and the WHERE only lets through grades above 7.
+    - id: com-bia
+      code: Ana, Bia, Caio
+      feedback:
+        pt: Essa é a tabela sem filtro, na ordem original. O WHERE tira a Bia e o ORDER BY muda a ordem.
+        en: That is the unfiltered table, in its original order. The WHERE removes Bia and the ORDER BY changes the order.
+  explanation:
+    pt: O WHERE deixa Ana (8) e Caio (9), e o ORDER BY nota DESC põe a maior nota primeiro. Resultado, Caio e depois Ana.
+    en: The WHERE keeps Ana (8) and Caio (9), and ORDER BY nota DESC puts the highest grade first. The result is Caio, then Ana.
+
+- id: sql-bug-null
+  type: find-bug
+  topic: sql
+  difficulty: 3
+  aiGenerated: true
+  prompt:
+    pt: Uma IA escreveu esta consulta para listar os clientes sem telefone. Ela não devolve nenhuma linha. Em que linha está o erro?
+    en: An AI wrote this query to list the customers with no phone number. It returns no rows. Which line has the bug?
+  code: |-
+    SELECT nome
+    FROM clientes
+    WHERE telefone = NULL;
+  bugLine: 3
+  fix: WHERE telefone IS NULL;
+  lineFeedback:
+    '1':
+      pt: SELECT nome está certo. É só a coluna que foi pedida.
+      en: SELECT nome is fine. It is just the column that was asked for.
+    '2':
+      pt: FROM clientes está certo. A tabela é essa mesma.
+      en: FROM clientes is fine. That is the right table.
+  wrongFeedback:
+    pt: Olhe para a comparação com NULL.
+    en: Look at the comparison with NULL.
+  explanation:
+    pt: Em SQL, NULL quer dizer "valor desconhecido", e comparar qualquer coisa com = NULL nunca dá verdadeiro. Para achar valores ausentes, use IS NULL.
+    en: In SQL, NULL means "unknown value", and comparing anything with = NULL is never true. To find missing values, use IS NULL.
+
+- id: sql-parsons-contagem
+  type: parsons
+  topic: sql
+  difficulty: 3
+  prompt:
+    pt: Monte a consulta que conta as matrículas de 2026 por curso, do curso com mais alunos para o com menos.
+    en: Put together the query that counts the 2026 enrollments per course, from the course with the most students to the one with the fewest.
+  lines:
+    - SELECT curso, COUNT(*) AS alunos
+    - FROM matriculas
+    - WHERE ano = 2026
+    - GROUP BY curso
+    - ORDER BY alunos DESC;
+  wrongFeedback:
+    pt: Uma consulta se escreve na ordem SELECT, FROM, WHERE, GROUP BY e ORDER BY.
+    en: A query is written in the order SELECT, FROM, WHERE, GROUP BY and ORDER BY.
+  explanation:
+    pt: O WHERE filtra as linhas antes de agrupar, o GROUP BY junta por curso para o COUNT(*) contar, e o ORDER BY ordena no fim.
+    en: WHERE filters the rows before grouping, GROUP BY gathers them by course so COUNT(*) can count, and ORDER BY sorts at the end.
+
+- id: sql-pares-clausulas
+  type: match-pairs
+  topic: sql
+  difficulty: 1
+  prompt:
+    pt: Ligue cada cláusula ao que ela faz.
+    en: Match each clause with what it does.
+  pairs:
+    - id: select
+      left: { code: SELECT }
+      right:
+        text: { pt: Escolhe as colunas do resultado, en: Picks the columns of the result }
+      feedback:
+        pt: SELECT diz quais colunas aparecem no resultado.
+        en: SELECT says which columns show up in the result.
+    - id: from
+      left: { code: FROM }
+      right:
+        text: { pt: Diz de qual tabela vêm os dados, en: Says which table the data comes from }
+      feedback:
+        pt: FROM aponta a tabela de onde os dados vêm.
+        en: FROM points to the table the data comes from.
+    - id: where
+      left: { code: WHERE }
+      right:
+        text: { pt: Filtra as linhas por uma condição, en: Filters the rows by a condition }
+      feedback:
+        pt: WHERE mantém só as linhas em que a condição é verdadeira.
+        en: WHERE keeps only the rows where the condition is true.
+    - id: order-by
+      left: { code: ORDER BY }
+      right:
+        text: { pt: Ordena o resultado, en: Sorts the result }
+      feedback:
+        pt: ORDER BY ordena o resultado, crescente por padrão ou decrescente com DESC.
+        en: ORDER BY sorts the result, ascending by default or descending with DESC.
+  explanation:
+    pt: SELECT escolhe as colunas, FROM a tabela, WHERE filtra as linhas e ORDER BY ordena o que sobrou.
+    en: SELECT picks the columns, FROM the table, WHERE filters the rows and ORDER BY sorts what is left.
+
+# ---------------------------------------------------------------- Git
+
+- id: git-status-mostra
+  type: multiple-choice
+  topic: git
+  difficulty: 1
+  prompt:
+    pt: O que o comando git status mostra?
+    en: What does the git status command show?
+  options:
+    - id: estado
+      correct: true
+      text:
+        pt: Os arquivos modificados, os preparados para o próximo commit e os que o Git ainda não acompanha
+        en: The modified files, the ones staged for the next commit and the ones Git does not track yet
+    - id: historico
+      text:
+        pt: A lista dos commits já feitos
+        en: The list of commits already made
+      feedback:
+        pt: O histórico de commits aparece com git log. O status mostra o momento atual.
+        en: The commit history shows with git log. Status shows the current moment.
+    - id: remoto
+      text:
+        pt: O que está no GitHub
+        en: What is on GitHub
+      feedback:
+        pt: O git status olha o seu repositório local. Ele não consulta o GitHub.
+        en: git status looks at your local repository. It does not ask GitHub.
+  explanation:
+    pt: O git status é o "onde estou agora". Ele mostra o que mudou, o que já está preparado para o commit e o que o Git ainda não acompanha.
+    en: git status is the "where am I now". It shows what changed, what is already staged for the commit and what Git does not track yet.
+
+- id: git-commit-envia
+  type: true-false
+  topic: git
+  difficulty: 1
+  prompt:
+    pt: "Verdadeiro ou falso: o git commit envia os seus commits para o GitHub."
+    en: "True or false: git commit sends your commits to GitHub."
+  answer: false
+  wrongFeedback:
+    pt: É falso. O commit fica no seu repositório local até você enviar.
+    en: It is false. The commit stays in your local repository until you send it.
+  justifications:
+    - id: push
+      correct: true
+      text:
+        pt: O commit grava no repositório local, e quem envia é o git push.
+        en: A commit saves to the local repository, and git push is what sends it.
+    - id: internet
+      text:
+        pt: O commit só envia quando há internet.
+        en: A commit only sends when there is internet.
+      feedback:
+        pt: Dá para fazer commits sem internet nenhuma, porque eles nunca saem da sua máquina sozinhos.
+        en: You can commit with no internet at all, because commits never leave your machine on their own.
+    - id: ultimo
+      text:
+        pt: O commit envia, mas só o último arquivo alterado.
+        en: A commit sends, but only the last file changed.
+      feedback:
+        pt: Um commit guarda todas as mudanças preparadas, não só um arquivo, e não envia nada.
+        en: A commit saves every staged change, not just one file, and it sends nothing.
+  explanation:
+    pt: O Git é distribuído. O git commit grava um retrato no seu repositório local, e o git push envia os commits para um remoto como o GitHub.
+    en: Git is distributed. git commit saves a snapshot in your local repository, and git push sends the commits to a remote such as GitHub.
+
+- id: git-add-arquivo
+  type: type-command
+  topic: git
+  difficulty: 1
+  shell: bash
+  prompt:
+    pt: Coloque o arquivo notas.md na área de preparação (staging), para ele entrar no próximo commit.
+    en: Put the file notas.md in the staging area, so it goes into the next commit.
+  accept:
+    - git add notas.md
+    - git add ./notas.md
+    - git add -- notas.md
+  near:
+    - answer: git commit notas.md
+      feedback:
+        pt: O git commit grava o que já está preparado. Primeiro o arquivo precisa entrar na área de preparação.
+        en: git commit saves what is already staged. First the file has to go into the staging area.
+    - answer: git add
+      feedback:
+        pt: Sem um caminho, o git add não adiciona nada. Diga qual arquivo.
+        en: Without a path, git add adds nothing. Say which file.
+  wrongFeedback:
+    pt: O comando é git add, seguido do nome do arquivo.
+    en: The command is git add, followed by the file name.
+  explanation:
+    pt: git add notas.md coloca as mudanças desse arquivo na área de preparação. O próximo git commit grava o que estiver lá.
+    en: git add notas.md puts that file's changes in the staging area. The next git commit saves whatever is there.
+
+- id: git-commit-mensagem
+  type: type-command
+  topic: git
+  difficulty: 2
+  shell: bash
+  prompt:
+    pt: Grave um commit com a mensagem Primeiras notas.
+    en: Make a commit with the message Primeiras notas.
+  accept:
+    - git commit -m "Primeiras notas"
+    - git commit -m 'Primeiras notas'
+    - git commit --message="Primeiras notas"
+    - git commit --message "Primeiras notas"
+  near:
+    - answer: git commit "Primeiras notas"
+      feedback:
+        pt: Sem o -m, o Git entende o texto como o nome de um arquivo, não como a mensagem.
+        en: Without -m, Git reads the text as a file name, not as the message.
+    - answer: git commit -m Primeiras notas
+      feedback:
+        pt: Sem aspas, só "Primeiras" vira a mensagem e "notas" é lido como nome de arquivo. Ponha a mensagem entre aspas.
+        en: Without quotes, only "Primeiras" becomes the message and "notas" is read as a file name. Put the message in quotes.
+  wrongFeedback:
+    pt: O comando é git commit -m, seguido da mensagem entre aspas.
+    en: The command is git commit -m, followed by the message in quotes.
+  explanation:
+    pt: O -m passa a mensagem direto no comando. Sem ele, o Git abre um editor para você escrever a mensagem.
+    en: The -m passes the message right in the command. Without it, Git opens an editor for you to write the message.
+
+- id: git-lacunas-fluxo
+  type: fill-code
+  topic: git
+  difficulty: 1
+  prompt:
+    pt: Complete os comandos para preparar o arquivo e gravar o commit.
+    en: Complete the commands to stage the file and make the commit.
+  code: |-
+    git [[1]] notas.md
+    git [[2]] -m "Adiciona notas"
+  blanks:
+    - id: '1'
+      accept: [add]
+      near:
+        - answer: commit
+          feedback:
+            pt: Antes do commit, o arquivo precisa ser preparado com add.
+            en: Before the commit, the file has to be staged with add.
+    - id: '2'
+      accept: [commit]
+      near:
+        - answer: push
+          feedback:
+            pt: O push envia commits que já existem. Para criar o commit com a mensagem, use commit.
+            en: push sends commits that already exist. To create the commit with the message, use commit.
+  wrongFeedback:
+    pt: O fluxo é preparar (add) e depois gravar (commit).
+    en: The flow is to stage (add) and then save (commit).
+  explanation:
+    pt: git add prepara o arquivo e git commit -m grava o commit com a mensagem.
+    en: git add stages the file and git commit -m makes the commit with the message.
+
+- id: git-parsons-primeiro
+  type: parsons
+  topic: git
+  difficulty: 2
+  prompt:
+    pt: Ponha em ordem os comandos para criar um repositório, gravar o primeiro commit e conferir o histórico.
+    en: Put in order the commands to create a repository, make the first commit and check the history.
+  lines:
+    - git init
+    - git add README.md
+    - git commit -m "Primeiro commit"
+    - git log --oneline
+  wrongFeedback:
+    pt: Primeiro o repositório existe (init), depois você prepara (add), grava (commit) e só então há histórico (log).
+    en: First the repository exists (init), then you stage (add), save (commit), and only then there is a history (log).
+  explanation:
+    pt: O git init cria o repositório, o add prepara o README, o commit grava e o git log --oneline mostra o commit numa linha.
+    en: git init creates the repository, add stages the README, commit saves it and git log --oneline shows the commit on one line.
+
+- id: git-pares-comandos
+  type: match-pairs
+  topic: git
+  difficulty: 1
+  prompt:
+    pt: Ligue cada comando ao que ele faz.
+    en: Match each command with what it does.
+  pairs:
+    - id: status
+      left: { code: git status }
+      right:
+        text: { pt: Mostra o que mudou e o que está preparado, en: Shows what changed and what is staged }
+      feedback:
+        pt: git status mostra o momento atual do repositório.
+        en: git status shows the current moment of the repository.
+    - id: add
+      left: { code: git add }
+      right:
+        text: { pt: Prepara mudanças para o próximo commit, en: Stages changes for the next commit }
+      feedback:
+        pt: git add coloca mudanças na área de preparação.
+        en: git add puts changes in the staging area.
+    - id: commit
+      left: { code: git commit }
+      right:
+        text: { pt: Grava um retrato das mudanças preparadas, en: Saves a snapshot of the staged changes }
+      feedback:
+        pt: git commit grava o que está preparado, com uma mensagem.
+        en: git commit saves what is staged, with a message.
+    - id: log
+      left: { code: git log }
+      right:
+        text: { pt: Lista o histórico de commits, en: Lists the commit history }
+      feedback:
+        pt: git log mostra os commits já feitos.
+        en: git log shows the commits already made.
+  explanation:
+    pt: status mostra o agora, add prepara, commit grava e log mostra o histórico.
+    en: status shows the now, add stages, commit saves and log shows the history.
+
+- id: git-explique-staging
+  type: open-answer
+  topic: git
+  difficulty: 2
+  prompt:
+    pt: Explique com suas palavras para que serve a área de preparação (staging area) do Git.
+    en: Explain in your own words what Git's staging area is for.
+  modelAnswer:
+    pt: A área de preparação fica entre os arquivos que você está editando e o histórico. Você escolhe com git add o que entra no próximo commit. Assim dá para gravar só parte das mudanças, por exemplo, um commit só com a correção de um bug, deixando o resto para depois.
+    en: The staging area sits between the files you are editing and the history. With git add you choose what goes into the next commit. That way you can save only part of your changes, for example a commit with just a bug fix, leaving the rest for later.
+  rubric:
+    - pt: Diz que ela fica entre os arquivos editados e o commit
+      en: Says it sits between the edited files and the commit
+    - pt: Diz que ela permite escolher o que entra no próximo commit
+      en: Says it lets you choose what goes into the next commit
+    - pt: Dá um exemplo, como gravar só parte das mudanças
+      en: Gives an example, such as saving only part of the changes
+  explanation:
+    pt: A área de preparação é o "rascunho do próximo commit". Ela deixa você montar commits pequenos e com um assunto só, que são mais fáceis de revisar.
+    en: The staging area is the "draft of the next commit". It lets you build small commits about one thing, which are easier to review.

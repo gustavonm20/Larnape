@@ -30,6 +30,7 @@ import {
   type ProfileUpdate,
 } from '../../../shared/schemas/api.ts';
 import type { OnboardingInput, Profile, Settings } from '../../../shared/schemas/profile.ts';
+import type { EpisodeSummary, PlayableEpisode } from '../../../shared/schemas/episode.ts';
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -118,6 +119,9 @@ export const api = {
   recordAttempt: (input: AttemptInput) => request<{ id: number }>('POST', '/api/attempts', input),
   finishSession: (id: number, finish: SessionFinish, keepalive = false) =>
     request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish, 'json', keepalive),
+  episodes: () => request<EpisodeSummary[]>('GET', '/api/episodes'),
+  episode: (id: string) =>
+    request<PlayableEpisode>('GET', `/api/episodes/${encodeURIComponent(id)}`),
 };
 
 export const queryKeys = {
@@ -128,6 +132,8 @@ export const queryKeys = {
   review: ['review'] as const,
   cards: ['cards'] as const,
   activities: ['activities'] as const,
+  episodes: ['episodes'] as const,
+  episode: (id: string) => ['episode', id] as const,
 };
 
 export function useAppState() {

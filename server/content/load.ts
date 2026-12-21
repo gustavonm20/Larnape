@@ -7,10 +7,15 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import type { z } from 'zod';
 import {
+  crossCheckEpisodes,
   decksFileSchema,
+  episodesFileSchema,
+  exercisesFileSchema,
   milestonesFileSchema,
   seasonsFileSchema,
   type Deck,
+  type Episode,
+  type Exercise,
   type MilestoneRule,
   type SeasonContent,
 } from '../../shared/schemas/content.ts';
@@ -19,6 +24,8 @@ export interface Content {
   seasons: SeasonContent[];
   milestoneRules: MilestoneRule[];
   decks: Deck[];
+  exercises: Exercise[];
+  episodes: Episode[];
 }
 
 export class ContentError extends Error {
@@ -57,8 +64,11 @@ export async function loadContent(dir: string): Promise<Content> {
   const seasons = await loadYaml(dir, 'temporadas.yaml', seasonsFileSchema, problems);
   const milestoneRules = await loadYaml(dir, 'marcos.yaml', milestonesFileSchema, problems);
   const decks = await loadYaml(dir, 'baralhos.yaml', decksFileSchema, problems);
-  if (problems.length > 0 || !seasons || !milestoneRules || !decks) {
+  const exercises = await loadYaml(dir, 'exercicios.yaml', exercisesFileSchema, problems);
+  const episodes = await loadYaml(dir, 'episodios.yaml', episodesFileSchema, problems);
+  if (exercises && episodes) problems.push(...crossCheckEpisodes(episodes, exercises));
+  if (problems.length > 0 || !seasons || !milestoneRules || !decks || !exercises || !episodes) {
     throw new ContentError(problems);
   }
-  return { seasons, milestoneRules, decks };
+  return { seasons, milestoneRules, decks, exercises, episodes };
 }

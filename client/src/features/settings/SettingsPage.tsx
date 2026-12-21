@@ -409,9 +409,9 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
         />
 
         <Switch
-          label={t('Próximo episódio automático')}
+          label={t('Próxima cena automática')}
           description={t(
-            'Ao fim de um episódio, o próximo começa depois de uma contagem de 10 s que você pode cancelar.',
+            'Ao fim de cada cena, a próxima começa depois de uma contagem de 10 s que você pode cancelar.',
           )}
           checked={draft.autoplayNext}
           onCheckedChange={(autoplayNext) => onChange({ autoplayNext })}

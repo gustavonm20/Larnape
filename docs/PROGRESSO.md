@@ -1,12 +1,12 @@
 # Progresso do Larnape
 
-Atualizado em 16/12/2026.
+Atualizado em 21/12/2026.
 
 | Fase | Situação |
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
-| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras), 2.2 (banco e API) e 2.3 (Ensaios) prontas |
+| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras), 2.2 (banco e API), 2.3 (Ensaios) e 2.4 (player e exercícios) prontas |
 | 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
@@ -19,6 +19,34 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 21/12/2026: Fase 2.4 (player e os 9 tipos de exercício, ADR 0020)
+
+- **Conteúdo de teste:** `content/exercicios.yaml` (15 exercícios, nos 9 tipos) e `content/episodios.yaml` (2 episódios, SQL e Git), em português e inglês, sem links. O schema exige feedback em toda alternativa errada, e o servidor confere se todo exercício citado num episódio existe.
+- **Correção** (`shared/domain/exercise.ts`): os 9 tipos, com partes que contam (2 de 3 lacunas valem 2/3), notas próprias para erros comuns e embaralhamento com semente.
+- **Player** (`/episodio/:id`):
+  - as 5 cenas, com os minutos sugeridos pela duração do episódio;
+  - contagem de 10 s cancelável entre as cenas (o ajuste virou "Próxima cena automática");
+  - confiança, uso de IA e tempo em cada resposta;
+  - atalhos: 1 a 4, Enter e Espaço;
+  - resumo ao sair, a qualquer momento.
+- **Início:** a tela "no ar" oferece o episódio do dia.
+- **API:** `GET /api/episodes` e `GET /api/episodes/:id`.
+- **Testes:** 14 de correção, 5 de API e 4 de interface. `npm run check` passa (231 testes).
+- **Conferido no navegador em 375 px**, no tema escuro: o episódio de SQL inteiro, com teclado, toque e todos os tipos dele, e o resumo com XP vindo do servidor. Também em 1280 px.
+- **Achados na conferência e corrigidos:**
+  - ao fim da contagem, o player pulava uma cena (um efeito rodava duas vezes no React);
+  - depois de clicar numa alternativa, os atalhos paravam de funcionar;
+  - a alternativa certa vinha sempre em primeiro;
+  - o código mostrava `>=` como "≥" (ligaduras da fonte);
+  - o próximo exercício abria fora da tela;
+  - o botão do Início ficava oval com o título longo;
+  - o resumo dizia que o próximo episódio "já está aberto", o que nem sempre é verdade.
+- **Fica para a 2.5:** Sala de edição (erro vira card), nivelamento, sessão desplugada e sons nos marcos.
+
+**Próximo:** 2.5.
 
 ---
 

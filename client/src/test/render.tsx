@@ -14,6 +14,7 @@ import type { MilestoneRule, SeasonContent } from '../../../shared/schemas/conte
 import { levelFor } from '../../../shared/domain/xp.ts';
 import type { ProgressSummary } from '../../../shared/schemas/engine.ts';
 import type { ReviewQueue } from '../../../shared/schemas/review.ts';
+import type { EpisodeSummary, PlayableEpisode } from '../../../shared/schemas/episode.ts';
 import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
 
 export const TODAY = '2026-12-14';
@@ -64,6 +65,10 @@ interface FakeState {
   progress?: ProgressSummary;
   /** What GET /api/review answers; answering a card removes it from the queue. */
   review?: ReviewQueue;
+  /** What GET /api/episodes answers; none when left out. */
+  episodes?: EpisodeSummary[];
+  /** What GET /api/episodes/:id answers, by id. */
+  playable?: Record<string, PlayableEpisode>;
 }
 
 /** A queue with nothing in it. */
@@ -174,6 +179,19 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           counts: { ...review.counts, reviewedToday: review.counts.reviewedToday + 1 },
         };
         return json(200, state.review);
+      }
+      if (method === 'GET' && path === '/api/episodes' && active) {
+        return json(200, state.episodes ?? []);
+      }
+      const episode = /^\/api\/episodes\/([\w-]+)$/.exec(path);
+      if (method === 'GET' && episode && active) {
+        const found = state.playable?.[episode[1]!];
+        return found
+          ? json(200, found)
+          : json(404, { error: 'not-found', message: 'Episódio não encontrado.' });
+      }
+      if (method === 'POST' && path === '/api/attempts' && active) {
+        return json(201, { id: calls.filter((c) => c.path === '/api/attempts').length });
       }
       if (method === 'POST' && path === '/api/sessions' && active) return json(201, { id: 1 });
       if (method === 'POST' && path === '/api/sessions/1/finish' && active) {

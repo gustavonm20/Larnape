@@ -19,8 +19,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['Tab', msg('Shift + Tab')], action: msg('Ir para o próximo controle ou voltar') },
   { keys: [msg('Setas')], action: msg('Trocar a opção marcada num grupo de escolhas') },
   { keys: ['Esc'], action: msg('Fechar um diálogo') },
-  { keys: ['1', '2', '3', '4'], action: msg('Escolher uma alternativa num exercício'), phase: 2 },
-  { keys: ['Enter'], action: msg('Confirmar a resposta'), phase: 2 },
+  { keys: ['1', '2', '3', '4'], action: msg('Escolher uma alternativa num exercício') },
+  { keys: ['Enter'], action: msg('Confirmar a resposta ou seguir para o próximo exercício') },
+  { keys: [msg('Espaço')], action: msg('Ir para a próxima cena de um episódio') },
   { keys: [msg('Espaço')], action: msg('Mostrar a resposta do card nos Ensaios') },
   { keys: ['1', '2', '3', '4'], action: msg('Responder o card: De novo, Difícil, Bom ou Fácil') },
 ];
@@ -32,11 +33,14 @@ export function useOpenShortcuts(): () => void {
   return useContext(ShortcutsContext);
 }
 
+/** Inputs that take no typing: a key pressed on them can still be a shortcut. */
+const NON_TEXT_INPUTS = new Set(['radio', 'checkbox', 'button', 'submit', 'reset', 'range']);
+
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||
-    target instanceof HTMLInputElement ||
+    (target instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(target.type)) ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
   );

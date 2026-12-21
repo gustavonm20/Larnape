@@ -10,6 +10,7 @@ import { createMiddleware } from 'hono/factory';
 import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
 import type { Content } from './content/load.ts';
+import type { EpisodeSummary, PlayableEpisode } from '../shared/schemas/episode.ts';
 import type { Database } from './db/database.ts';
 import { listMilestones, updateMilestone } from './repositories/milestones.ts';
 import {
@@ -47,6 +48,7 @@ import {
   type ReviewContext,
 } from './services/review.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
+import { episodeList, playableEpisode } from './services/episodes.ts';
 import { localDay } from '../shared/domain/calendar.ts';
 import { computeDeadline } from '../shared/domain/plan.ts';
 import {
@@ -317,6 +319,29 @@ export function createApi({ database, content, clock }: ApiDeps) {
     } catch (error) {
       return progressFail(c, error);
     }
+  });
+
+  // ---- Episodes and the player (Phase 2.4) ----
+
+  async function episodeContext(person: StoredPerson) {
+    const settings = await getSettings(db, person.id);
+    const today = await todayFor(person.id);
+    const deadlineReason = computeDeadline(person.profile, today).reason;
+    return { settings, today, who: { profile: person.profile, deadlineReason } };
+  }
+
+  api.get('/episodes', requirePerson, async (c) => {
+    const person = c.get('person');
+    const { settings, who } = await episodeContext(person);
+    const progress = await listActivityProgress(db, person.id);
+    return c.json<EpisodeSummary[]>(episodeList(content, who, settings.language, progress));
+  });
+
+  api.get('/episodes/:id', requirePerson, async (c) => {
+    const { settings, today, who } = await episodeContext(c.get('person'));
+    const playable = playableEpisode(content, c.req.param('id'), who, settings, today);
+    if (!playable) return fail(c, 404, 'not-found', 'Episódio não encontrado.');
+    return c.json<PlayableEpisode>(playable);
   });
 
   // ---- Ensaios: spaced repetition with FSRS (Phase 2.3) ----

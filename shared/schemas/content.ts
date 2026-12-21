@@ -202,3 +202,260 @@ export const decksFileSchema = z
   .refine((list) => new Set(list.map((d) => d.id)).size === list.length, {
     message: 'Deck ids must be unique.',
   });
+
+// ---------------------------------------------------------------------------
+// Exercises and episodes (Phase 2.4)
+// ---------------------------------------------------------------------------
+
+/** Longer prose, for the content scene. */
+const longBilingualSchema = z
+  .object({ pt: z.string().trim().min(1).max(1500), en: z.string().trim().min(1).max(1500) })
+  .strict();
+
+/** Code is the same in both languages. */
+const codeSchema = z.string().min(1).max(2000);
+
+/**
+ * An option of a choice: prose (bilingual) or code. A wrong option always says
+ * why it is wrong (briefing §7.1 E: feedback for every distractor).
+ */
+const choiceSchema = z
+  .object({
+    id: slugSchema,
+    text: bilingualSchema.optional(),
+    code: z.string().min(1).max(300).optional(),
+    correct: z.boolean().default(false),
+    feedback: bilingualSchema.optional(),
+  })
+  .strict()
+  .refine((c) => (c.text === undefined) !== (c.code === undefined), {
+    message: 'Cada alternativa tem texto ou código, não os dois.',
+  })
+  .refine((c) => c.correct || c.feedback !== undefined, {
+    message: 'Toda alternativa errada precisa de feedback.',
+  });
+
+const choicesSchema = z
+  .array(choiceSchema)
+  .min(2)
+  .max(6)
+  .refine((list) => list.filter((c) => c.correct).length === 1, {
+    message: 'Exatamente uma alternativa é a certa.',
+  })
+  .refine((list) => new Set(list.map((c) => c.id)).size === list.length, {
+    message: 'Os ids das alternativas são únicos.',
+  });
+
+/** A side of a pair: prose or code. */
+const pairSideSchema = z.union([
+  z.object({ text: bilingualSchema }).strict(),
+  z.object({ code: z.string().min(1).max(200) }).strict(),
+]);
+
+const exerciseBase = {
+  id: slugSchema,
+  topic: z.enum(DECK_TOPICS),
+  difficulty: z.number().int().min(1).max(5),
+  prompt: bilingualSchema,
+  /** Why the right answer is right: shown after every answer. */
+  explanation: longBilingualSchema,
+  tags: z.array(slugSchema).max(6).default([]),
+};
+
+/** A blank in code, written `[[1]]`, `[[2]]`… */
+export const BLANK_PATTERN = /\[\[(\d+)\]\]/g;
+
+export const exerciseSchema = z.discriminatedUnion('type', [
+  z
+    .object({ ...exerciseBase, type: z.literal('multiple-choice'), options: choicesSchema })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('predict-output'),
+      code: codeSchema,
+      options: choicesSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('true-false'),
+      /** The prompt is the statement; `answer` says whether it is true. */
+      answer: z.boolean(),
+      /** Said when the true-or-false part is wrong. */
+      wrongFeedback: bilingualSchema,
+      /** Then: why. One justification is right. */
+      justifications: choicesSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('fill-code'),
+      code: codeSchema,
+      blanks: z
+        .array(
+          z
+            .object({
+              id: z.string().regex(/^\d+$/),
+              accept: z.array(z.string().min(1).max(120)).min(1).max(8),
+              /** Common wrong answers and what to say about them. */
+              near: z
+                .array(z.object({ answer: z.string().min(1).max(120), feedback: bilingualSchema }))
+                .max(6)
+                .default([]),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(6),
+      /** Said for a wrong blank without a specific note. */
+      wrongFeedback: bilingualSchema,
+      caseSensitive: z.boolean().default(true),
+    })
+    .strict()
+    .refine(
+      (e) => {
+        const holes = [...e.code.matchAll(BLANK_PATTERN)].map((m) => m[1]).sort();
+        return (
+          holes.join() ===
+          e.blanks
+            .map((b) => b.id)
+            .sort()
+            .join()
+        );
+      },
+      { message: 'Cada lacuna [[n]] do código precisa de um item em blanks, e vice-versa.' },
+    ),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('parsons'),
+      /** The lines in the right order; the player shuffles them. */
+      lines: z.array(z.string().min(1).max(160)).min(3).max(12),
+      wrongFeedback: bilingualSchema,
+    })
+    .strict()
+    .refine((e) => new Set(e.lines).size === e.lines.length, {
+      message: 'As linhas de um Parsons não podem se repetir.',
+    }),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('match-pairs'),
+      pairs: z
+        .array(
+          z
+            .object({
+              id: slugSchema,
+              left: pairSideSchema,
+              right: pairSideSchema,
+              /** Said when this left side gets the wrong partner. */
+              feedback: bilingualSchema,
+            })
+            .strict(),
+        )
+        .min(3)
+        .max(6),
+    })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('find-bug'),
+      code: codeSchema,
+      /** 1-based line with the bug. */
+      bugLine: z.number().int().min(1),
+      /** The fixed line, shown with the explanation. */
+      fix: z.string().min(1).max(200),
+      /** Code "written by an AI" with a subtle error: the review the market wants from a junior. */
+      aiGenerated: z.boolean().default(false),
+      /** What to say about a specific wrong line ("3": …); others get `wrongFeedback`. */
+      lineFeedback: z.record(z.string().regex(/^\d+$/), bilingualSchema).default({}),
+      wrongFeedback: bilingualSchema,
+    })
+    .strict()
+    .refine((e) => e.bugLine <= e.code.split('\n').length, {
+      message: 'bugLine passa do fim do código.',
+    }),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('type-command'),
+      /** Shown before the input, like "bash" or "PowerShell". */
+      shell: z.string().min(1).max(20),
+      /** Accepted commands, compared after trimming and collapsing spaces. */
+      accept: z.array(z.string().min(1).max(200)).min(1).max(8),
+      near: z
+        .array(z.object({ answer: z.string().min(1).max(200), feedback: bilingualSchema }))
+        .max(6)
+        .default([]),
+      wrongFeedback: bilingualSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('open-answer'),
+      modelAnswer: longBilingualSchema,
+      /** The person checks each item their answer has (self-assessment by rubric). */
+      rubric: z.array(bilingualSchema).min(2).max(5),
+    })
+    .strict(),
+]);
+export type Exercise = z.infer<typeof exerciseSchema>;
+
+export const exercisesFileSchema = z
+  .array(exerciseSchema)
+  .refine((list) => new Set(list.map((e) => e.id)).size === list.length, {
+    message: 'Os ids dos exercícios são únicos.',
+  });
+
+const contentBlockSchema = z.union([
+  z.object({ text: longBilingualSchema }).strict(),
+  z.object({ code: codeSchema, lang: z.string().min(1).max(20).optional() }).strict(),
+]);
+export type ContentBlock = z.infer<typeof contentBlockSchema>;
+
+/**
+ * An episode and its five scenes (plan §5): Anteriormente em… (the recap and the
+ * objectives), Ensaio (a warm-up), Conteúdo, Prática and Corte final (takeaways).
+ */
+export const episodeSchema = z
+  .object({
+    id: slugSchema,
+    topic: z.enum(DECK_TOPICS),
+    /** Test content of Phase 2, before the real episodes of Phase 3. */
+    sample: z.boolean().default(false),
+    when: whenSchema.optional(),
+    title: bilingualSchema,
+    /** Each starts with an observable verb (identificar, explicar, executar…). */
+    objectives: z.array(bilingualSchema).min(1).max(5),
+    previously: longBilingualSchema,
+    rehearsal: z.array(slugSchema).min(1).max(4),
+    content: z.array(contentBlockSchema).min(1).max(20),
+    practice: z.array(slugSchema).min(1).max(12),
+    finalCut: z.array(bilingualSchema).min(1).max(5),
+  })
+  .strict();
+export type Episode = z.infer<typeof episodeSchema>;
+
+export const episodesFileSchema = z
+  .array(episodeSchema)
+  .refine((list) => new Set(list.map((e) => e.id)).size === list.length, {
+    message: 'Os ids dos episódios são únicos.',
+  });
+
+/** Checks what the schemas cannot see alone: references between the two files. */
+export function crossCheckEpisodes(episodes: readonly Episode[], exercises: readonly Exercise[]) {
+  const ids = new Set(exercises.map((e) => e.id));
+  const problems: string[] = [];
+  for (const episode of episodes) {
+    for (const ref of [...episode.rehearsal, ...episode.practice]) {
+      if (!ids.has(ref))
+        problems.push(`episodios.yaml › ${episode.id}: exercício "${ref}" não existe.`);
+    }
+  }
+  return problems;
+}

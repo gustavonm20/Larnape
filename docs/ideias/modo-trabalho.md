@@ -160,6 +160,14 @@ Respondidas:
 
 ## Evolução
 
+### v11 · 21/12/2026
+A etapa 2.4 trouxe o player e os 9 tipos de exercício. Três ideias entram aqui:
+- **Do procedimento ao Parsons** (§6). Um procedimento da base de conhecimento (por exemplo, "liberar acesso a uma pasta") pode virar um exercício "ponha em ordem" com os passos dele. É o jeito mais rápido de fixar uma sequência que se repete. Como o card do trabalho, esse exercício fica só no aparelho e leva a etiqueta `trabalho`.
+- **Comando sem rodar** (§5). Os modelos de chamado com lista de diagnóstico (ipconfig, ping, nslookup) podem ter um "digite o comando" para treinar antes do atendimento. O app confere o texto e nunca executa nada (ADR 0005), a mesma regra do player.
+- **Confiança na hora do chamado** (§5). Ao fechar um chamado, um campo opcional "quão seguro você está da causa?" (1 a 5), como no player. Com o tempo, dá para ver se a sensação bate com a causa confirmada. Fica só no aparelho e não entra no XP.
+
+Motivo: o player mostrou que treinar sequências e comandos com correção imediata funciona no celular. O modo Trabalho pode usar o mesmo motor para o que se repete no expediente, sem misturar trabalho e estudo.
+
 ### v10 · 16/12/2026
 O app passou para as cores do logo (ADR 0019): papel e tinta na moldura, azul na ação principal e âmbar no foco do tema escuro. Para o modo Trabalho, isso muda duas coisas:
 - **Prioridade sem brigar com a marca** (§3 e v8). A ficha de prioridade alta não usa o âmbar nem o azul, porque eles agora são da marca e da ação principal. Usa as cores das séries, sempre com o texto ao lado ("alta", "média", "baixa").

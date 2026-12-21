@@ -21,7 +21,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 - Parar no fim de cada fase para validação. Só dar uma fase como pronta depois de rodar e verificar no navegador. Registrar decisões em ADRs curtos em `docs/adr/`.
 - Navegadores do Playwright só com autorização. Para o Mentor IA (Fase 6), perguntar o provedor antes.
 - **GitHub: só local.** Commits locais, nenhum push. Perguntar antes de publicar.
-- Autor dos commits é provisório (`Larnape Local <larnape@localhost>`, só no repositório). Reescrever antes do primeiro push. Nunca mexer no `git config --global`.
+- Autor dos commits: `gustavonm20 <207272306+gustavonm20@users.noreply.github.com>` (o e-mail privado do GitHub), na configuração local do repositório. Os commits antigos foram reescritos com ele em 21/12/2026. Nunca mexer no `git config --global`.
 - **Para qualquer pessoa:** nada de dados de uma pessoa específica no código ou no formulário em branco. Conteúdo que só vale para algumas situações leva `when` no YAML. Sugestões do app (pesos, ritmo, margens) aparecem marcadas como sugestão. Um tema fora de tecnologia tem roteiro, mas o app avisa que não tem catálogo.
 - **Dois idiomas (ADR 0014):** todo texto da interface passa por `t('texto em português')` (ou `msg()` em dados), o domínio devolve `Text` (chave e parâmetros) em vez de frases prontas, e toda chave nova precisa de entrada em `client/src/i18n/en.ts`. O `coverage.node.test.ts` falha se faltar.
 - **Progressão por conclusão (ADR 0013):** uma atividade abre quando o que ela exige está pronto. Datas são ritmo sugerido e nunca travam nada.
@@ -64,15 +64,15 @@ npm run logo:build   # regera a marca em docs/marca/ a partir de scripts/logo/sp
 ```
 client/src/
   app/            rotas, Root (estado e redirecionamento), AppShell, atalhos, navegação
-  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), profile (campos e validação compartilhados), ...
+  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), player (episódio e exercícios), profile (campos e validação compartilhados), ...
   components/ui/  primitivas sobre Radix (Button, Card, Badge, Callout, Field, Choices, Dialog, Icon)
   lib/            api (TanStack Query), audio (Web Audio), preferences (tema e movimento), labels
   styles/         tokens.css (temas escuro e claro) e index.css
   test/           renderApp + API falsa em memória para os testes de interface
 server/           Hono: app.ts, api.ts, config.ts, main.ts, db/, repositories/, services/, content/
-shared/domain/    regras puras: calendar, plan, personalize (prioridades, ritmo, condições), catalog, contrast (ADR 0003)
+shared/domain/    regras puras: calendar, plan, personalize (prioridades, ritmo, condições), catalog, contrast, exercise (correção dos 9 tipos) (ADR 0003)
 shared/schemas/   Zod: perfil (documento v2 + profileRules), configurações, conteúdo (when), API e o locale pt-BR
-content/          YAML validado por Zod: temporadas.yaml, marcos.yaml, baralhos.yaml (cards em pt e en) (ADR 0004 e 0016)
+content/          YAML validado por Zod: temporadas.yaml, marcos.yaml, baralhos.yaml, exercicios.yaml e episodios.yaml, em pt e en (ADR 0004, 0016 e 0020)
 docs/             plano, progresso, pendências, ADRs, contexto e marca/ (logo gerado, ADR 0018)
 scripts/          validate-content.ts, abrir-navegador.cmd e logo/ (gerador da marca; não edite os SVGs à mão)
 ```

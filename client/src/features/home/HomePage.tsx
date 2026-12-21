@@ -4,7 +4,8 @@
  *   element of the page.
  * - Sua grade: the week as color bars.
  * - The report of the week, the current season and what comes next.
- * The catalog with "Episódio de hoje" and the rows arrives in Phases 2 and 3.
+ * The screen opens today's episode: the first unfinished one on today's topic
+ *   (sample episodes for now; the catalog with its rows arrives in Phase 3).
  */
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -18,11 +19,24 @@ import { isoWeekday } from '../../../../shared/domain/calendar.ts';
 import {
   FOCUS_SERIES,
   STUDY_FOCUS_LABELS,
+  type StudyFocus,
   type WeekdayKey,
 } from '../../../../shared/domain/catalog.ts';
+import { FOCUS_TOPICS } from '../../../../shared/domain/director.ts';
+import type { EpisodeSummary } from '../../../../shared/schemas/episode.ts';
 import { MilestoneCard, SeasonCard, currentSeason, seasonTone } from '../roteiro/parts.tsx';
 import { Boletim } from './Boletim.tsx';
 import { WeekGrade } from './WeekGrade.tsx';
+
+/** Today's episode: the first unfinished one on today's topic, or else the first unfinished one. */
+export function todaysEpisode(
+  episodes: readonly EpisodeSummary[],
+  focus: StudyFocus,
+): EpisodeSummary | null {
+  const open = episodes.filter((e) => e.status === 'not-started' || e.status === 'in-progress');
+  const topics: readonly string[] = FOCUS_TOPICS[focus];
+  return open.find((e) => topics.includes(e.topic)) ?? open[0] ?? null;
+}
 
 const ACTION =
   'inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-bold no-underline transition-colors duration-150';
@@ -30,18 +44,24 @@ const ACTION =
 /** Today's screen: what is on, in the color of its series, with what you can do now. */
 function OnAir({
   today,
+  focus,
   focusLabel,
   detail,
   tone,
 }: {
   today: string;
+  focus: StudyFocus;
   focusLabel: string;
   detail: string;
   tone: keyof typeof BAR_FILL;
 }) {
   const { t, weekday } = useI18n();
   const review = useQuery({ queryKey: queryKeys.review, queryFn: api.review });
+  const episodes = useQuery({ queryKey: queryKeys.episodes, queryFn: api.episodes });
   const toReview = review.data ? review.data.counts.due + review.data.counts.newToday : 0;
+  const episode = episodes.data ? todaysEpisode(episodes.data, focus) : null;
+  const filled = `${ACTION} bg-ink text-white hover:bg-[#2f3a55]`;
+  const outlined = `${ACTION} border-2 border-ink text-ink hover:bg-ink/10`;
 
   return (
     <section
@@ -59,27 +79,39 @@ function OnAir({
         {focusLabel}
       </h2>
       <p className="mt-4 max-w-[44ch] text-lg text-ink-muted">{detail}</p>
+      {episode && (
+        <p className="mt-6 max-w-[44ch] text-lg">
+          <span className="text-ink-muted">{t('Episódio:')}</span> <strong>{episode.title}</strong>
+        </p>
+      )}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
+        {episode && (
+          <Link to={`/episodio/${episode.id}`} className={filled}>
+            <Icon name="play" />
+            {episode.status === 'in-progress'
+              ? t('Continuar o episódio')
+              : t('Assistir o episódio')}
+          </Link>
+        )}
         {toReview > 0 ? (
-          <Link to="/ensaios" className={`${ACTION} bg-ink text-white hover:bg-[#2f3a55]`}>
+          <Link to="/ensaios" className={episode ? outlined : filled}>
             <Icon name="cards" />
             {toReview === 1
               ? t('Revisar 1 card nos Ensaios')
               : t('Revisar {n} cards nos Ensaios', { n: toReview })}
           </Link>
         ) : (
-          <Link to="/roteiro" className={`${ACTION} bg-ink text-white hover:bg-[#2f3a55]`}>
+          <Link to="/roteiro" className={episode ? outlined : filled}>
             <Icon name="map" />
             {t('Abrir o roteiro')}
           </Link>
         )}
-        <Link
-          to="/ensaios/baralhos"
-          className={`${ACTION} border-2 border-ink text-ink hover:bg-ink/10`}
-        >
-          {t('Baralhos e cards')}
-        </Link>
+        {!episode && (
+          <Link to="/ensaios/baralhos" className={outlined}>
+            {t('Baralhos e cards')}
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -115,6 +147,7 @@ export function HomePage() {
       <div className="space-y-3">
         <OnAir
           today={today}
+          focus={focus}
           tone={FOCUS_SERIES[focus] ?? 'plain'}
           focusLabel={t(STUDY_FOCUS_LABELS[focus])}
           detail={
@@ -127,7 +160,7 @@ export function HomePage() {
         />
         <p className="max-w-[65ch] px-1 text-sm text-muted">
           {t(
-            'Os episódios chegam nas Fases 2 e 3. Cada um abre quando você conclui o anterior, e o Diretor escolhe o do dia entre os que estão abertos.',
+            'Por enquanto, os episódios são de amostra; os de verdade chegam na Fase 3. Cada um abre quando você conclui o anterior, e o Diretor vai escolher o do dia entre os que estão abertos.',
           )}
         </p>
       </div>

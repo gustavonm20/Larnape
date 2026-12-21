@@ -89,6 +89,18 @@
     min-height: 100dvh;
   }
 
+  /* Code shows what you type: no ligatures (">=" stays ">=", never "≥"). */
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    font-variant-ligatures: none;
+    font-feature-settings:
+      'calt' 0,
+      'liga' 0;
+  }
+
   /* Titles in the ident face, set tight; the reading face does everything else. */
   h1,
   h2 {
