@@ -1,6 +1,6 @@
 # 0017. Visual: horário nobre
 
-- Status: aceito (substitui o ADR 0015, "o quadro de produção")
+- Status: aceito (substitui o ADR 0015, "o quadro de produção"). As cores da moldura e a marca foram atualizadas pelos ADRs 0018 e 0019.
 - Data: 16/12/2026
 
 ## Contexto

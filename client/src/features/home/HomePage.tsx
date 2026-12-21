@@ -62,14 +62,14 @@ function OnAir({
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {toReview > 0 ? (
-          <Link to="/ensaios" className={`${ACTION} bg-ink text-white hover:bg-[#2b2e52]`}>
+          <Link to="/ensaios" className={`${ACTION} bg-ink text-white hover:bg-[#2f3a55]`}>
             <Icon name="cards" />
             {toReview === 1
               ? t('Revisar 1 card nos Ensaios')
               : t('Revisar {n} cards nos Ensaios', { n: toReview })}
           </Link>
         ) : (
-          <Link to="/roteiro" className={`${ACTION} bg-ink text-white hover:bg-[#2b2e52]`}>
+          <Link to="/roteiro" className={`${ACTION} bg-ink text-white hover:bg-[#2f3a55]`}>
             <Icon name="map" />
             {t('Abrir o roteiro')}
           </Link>

@@ -1,10 +1,11 @@
 /*
- * Larnape design tokens: "Horário nobre" (docs/adr/0017).
+ * Larnape design tokens: "Horário nobre" (docs/adr/0017) in the colors of the
+ * Page-Step logo (docs/adr/0019): ink #0F1B33, blue #2E6BFF, amber #FFAE34 and
+ * paper #F7F4EE.
  *
- * Larnape is your channel and the week is your programming schedule. The
- * chrome (navigation, buttons, borders) stays neutral, like a TV set; color
- * belongs to the content: eight series colors taken from the color bars of a
- * test pattern, always with dark ink on top.
+ * The frame (backgrounds, text, borders) is the logo's ink and paper; the main
+ * action is the logo's blue and the dark theme's focus ring its amber. Content
+ * keeps its eight series colors from the color bars, always with ink on top.
  *
  * Contrast is re-checked by client/src/styles/tokens.node.test.ts on every
  * `npm run check`.
@@ -14,31 +15,32 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Night: deep navy, the hour most people study. Not black. */
-  --bg: #14162e;
-  --surface: #1b1e3a;
-  --raised: #242848;
-  --sunken: #0f1126;
+  /* Night: the logo's ink, the hour most people study. Not black. */
+  --bg: #0f1b33;
+  --surface: #16233f;
+  --raised: #1e2c4b;
+  --sunken: #0a1428;
 
-  --text: #f3f1ff;
-  --text-muted: #b9b7dc;
-  --text-subtle: #a09ec8;
+  --text: #f7f4ee;
+  --text-muted: #bbc2d3;
+  --text-subtle: #a4adc3;
 
-  /* The main action is a light pill: the chrome has no color of its own. */
-  --accent: #f3f1ff;
-  --accent-hover: #ffffff;
-  --on-accent: #14162e;
-  --accent-text: #f3f1ff;
-  --accent-border: #f3f1ff;
-  --focus: #ffd84d;
+  /* The main action is the logo's blue, lightened to carry ink text at night. */
+  --accent: #5a85ff;
+  --accent-hover: #7a9cff;
+  --on-accent: #0f1b33;
+  --accent-text: #8fb0ff;
+  --accent-border: #5a85ff;
+  /* The amber of the lifting page marks where you are. */
+  --focus: #ffae34;
 
-  --border-subtle: #2f3359;
-  --border-strong: #7077a8;
+  --border-subtle: #263556;
+  --border-strong: #6e7fa6;
 
   /* Feedback: errors are a soft coral, never an alarm. */
   --success: #6ee2a5;
   --danger: #ff8f99;
-  --info: #8fb8ff;
+  --info: #8fb0ff;
 
   /* Series colors as text and icons: the bars themselves read well on navy. */
   --series-data: #4fd8eb;
@@ -50,35 +52,36 @@
   --series-languages: #ffab5e;
   --series-career: #c9b6ff;
 
-  --shadow-overlay: 0 18px 48px rgb(5 6 20 / 0.6);
+  --shadow-overlay: 0 18px 48px rgb(4 9 20 / 0.6);
 }
 
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Daylight: a cool, quiet grey-blue, so the series colors carry the page. */
-  --bg: #eceef6;
+  /* Daylight: the logo's paper, with its ink for text. */
+  --bg: #f7f4ee;
   --surface: #ffffff;
-  --raised: #f7f8fc;
-  --sunken: #e2e5f1;
+  --raised: #fbf9f5;
+  --sunken: #eeeae2;
 
-  --text: #171a33;
-  --text-muted: #464a6d;
-  --text-subtle: #555a7e;
+  --text: #0f1b33;
+  --text-muted: #3b4560;
+  --text-subtle: #4a5370;
 
-  --accent: #171a33;
-  --accent-hover: #2b2f55;
+  /* The main action is the logo's blue, a shade deeper so white text reads well. */
+  --accent: #2456e6;
+  --accent-hover: #1f4fd8;
   --on-accent: #ffffff;
-  --accent-text: #171a33;
-  --accent-border: #171a33;
-  --focus: #4a3fd6;
+  --accent-text: #1f4fd8;
+  --accent-border: #2456e6;
+  --focus: #0f1b33;
 
-  --border-subtle: #d6d9ea;
-  --border-strong: #737aa2;
+  --border-subtle: #e2ddd2;
+  --border-strong: #6e768c;
 
-  --success: #1c6b43;
-  --danger: #ad2a36;
-  --info: #2452b8;
+  --success: #1d6b45;
+  --danger: #a8283a;
+  --info: #1f4fd8;
 
   /* On daylight the series need their deep versions to be read as text. */
   --series-data: #00616f;
@@ -90,22 +93,26 @@
   --series-languages: #874100;
   --series-career: #5534ad;
 
-  --shadow-overlay: 0 18px 48px rgb(23 26 51 / 0.2);
+  --shadow-overlay: 0 18px 48px rgb(15 27 51 / 0.2);
 }
 
 :root {
+  /* The logo's own colors (ADR 0018), for the logo only. */
+  --brand-blue: #2e6bff;
+  --brand-amber: #ffae34;
+
   /* The color bars: the same in both themes, always under dark ink. */
-  --ink: #14162e;
-  --ink-muted: #2f3256;
+  --ink: #0f1b33;
+  --ink-muted: #2f3a55;
   --bar-data: #4fd8eb;
   --bar-code: #ffd84d;
   --bar-tools: #74e08e;
   --bar-systems: #f57ad6;
-  --bar-cloud: #8ca2ff;
+  --bar-cloud: #8fb0ff;
   --bar-security: #ff8080;
   --bar-languages: #ffab5e;
   --bar-career: #c9b6ff;
-  --bar-plain: #c5c8dc;
+  --bar-plain: #d9d4c8;
 
   /* Motion */
   --duration-fast: 120ms;

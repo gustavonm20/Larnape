@@ -1,21 +1,34 @@
 /**
- * Original brand pieces: the wordmark (a small screen showing color bars,
- * beside the name in the ident face) and the clapperboard mascot.
+ * Original brand pieces: the Page-Step logo (ADR 0018) and the clapperboard mascot.
  */
 import { cn } from '../../lib/cn.ts';
-import { ColorBars } from '../ui/Strip.tsx';
+import { LOGO_PATHS, LOGO_VIEWBOX } from './logo-art.ts';
+import type { LogoFill } from './logo-art.ts';
 
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * The spine, the first page and the name take the text color: the logo's ink in
+ * the light theme, its paper in the dark one. The blue and amber pages stay.
+ */
+const FILL: Record<LogoFill, string> = {
+  ink: 'var(--text)',
+  text: 'var(--text)',
+  blue: 'var(--brand-blue)',
+  amber: 'var(--brand-amber)',
+};
+
+/** The logo: symbol and name. Sized by the font size (`text-xl` by default). */
+export function Wordmark({ className = 'text-xl' }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-[0.02em]',
-        className,
-      )}
+    <svg
+      viewBox={LOGO_VIEWBOX}
+      role="img"
+      aria-label="Larnape"
+      className={cn('block h-[1.6em] w-auto shrink-0', className)}
     >
-      <ColorBars className="text-[1.05em]" />
-      larnape
-    </span>
+      {LOGO_PATHS.map((path) => (
+        <path key={path.fill} d={path.d} fill={FILL[path.fill]} />
+      ))}
+    </svg>
   );
 }
 

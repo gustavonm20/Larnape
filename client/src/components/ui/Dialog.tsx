@@ -26,7 +26,7 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[#0a0b1c]/70" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-[#040914]/70" />
         <RadixDialog.Content
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85dvh] w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2',

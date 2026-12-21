@@ -72,7 +72,7 @@ export function WeekGrade({ rhythm, today }: { rhythm: Rhythm; today: IsoDate })
                   'animate-bar relative flex h-40 flex-col items-center justify-between overflow-hidden rounded-[12px] py-2.5 text-ink sm:h-52',
                   BAR_FILL[FOCUS_SERIES[focus] ?? 'plain'],
                   rest &&
-                    'bg-[repeating-linear-gradient(135deg,transparent_0_7px,rgb(20_22_46/0.12)_7px_9px)]',
+                    'bg-[repeating-linear-gradient(135deg,transparent_0_7px,rgb(15_27_51/0.12)_7px_9px)]',
                   isToday && 'ring-2 ring-text ring-offset-[3px] ring-offset-bg',
                 )}
               >

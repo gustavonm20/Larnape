@@ -13,16 +13,16 @@ export const EN: Record<string, string> = {
   'Abrir o roteiro': 'Open your script',
   'As barras de cor': 'The color bars',
   'Caminho até o próximo nível': 'Progress to the next level',
-  'Horário nobre: o Larnape é o seu canal e a semana é a sua grade. A moldura fica neutra e a cor vem das séries, nas barras de cor de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.':
-    'Prime time: Larnape is your channel and the week is your schedule. The frame stays neutral and the color comes from the series, in the color bars of a test pattern. Switch the theme at the top of the page: the contrast table is recalculated with the colors in use.',
+  'Horário nobre nas cores do logo: o Larnape é o seu canal e a semana é a sua grade. A moldura é a tinta e o papel do logo, a ação principal leva o azul dele e o conteúdo, as cores das séries nas barras de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.':
+    "Prime time in the logo colors: Larnape is your channel and the week is your schedule. The frame is the logo's ink and paper, the main action takes its blue and the content takes the series colors, in the bars of a test pattern. Switch the theme at the top of the page: the contrast table is recalculated with the colors in use.",
   'Linha do tempo das temporadas': 'Timeline of the seasons',
   'Linhas da grade': 'Schedule rows',
   'No ar hoje, {weekday}': 'On air today, {weekday}',
   'Nome de um grupo de linhas': 'Name of a group of rows',
   'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece no Início (o que está no ar hoje) e no card dos Ensaios. Uma por página.':
     'The bold element of each page: a big screen in the series color, with the fine lines of a tube TV. It shows up on Home (what is on air today) and on the Rehearsals card. One per page.',
-  'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana, na linha do tempo das temporadas e na marca. A cor nunca é o único sinal: o texto sempre diz a série.':
-    'Eight series colors, the same in both themes, always under dark ink. They appear on the row chips, the weekly schedule, the season timeline and the brand. Color is never the only signal: the text always names the series.',
+  'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana e na linha do tempo das temporadas. A cor nunca é o único sinal: o texto sempre diz a série.':
+    'Eight series colors, the same in both themes, always under dark ink. They appear on the row chips, the weekly schedule and the season timeline. Color is never the only signal: the text always names the series.',
   'Revisar 1 card nos Ensaios': 'Review 1 card in the Rehearsals',
   'Revisar {n} cards nos Ensaios': 'Review {n} cards in the Rehearsals',
   'Sua grade da semana': "Your week's schedule",
@@ -185,8 +185,8 @@ export const EN: Record<string, string> = {
   '; formatura: {graduation}': '; graduation: {graduation}',
   'A Lei do Estágio limita o estágio no ensino superior a 30 h por semana.':
     'The Brazilian Internship Law limits internships in higher education to 30 h a week.',
-  'A claquete é original, feita com formas simples em SVG e com as cores do tema.':
-    'The clapperboard is original, made of simple SVG shapes in the theme colors.',
+  'O logo Page-Step vem do mesmo desenho dos arquivos de docs/marca: no tema escuro, a lombada e o nome passam para o papel. A claquete é original, feita com formas simples em SVG e com as cores do tema.':
+    'The Page-Step logo comes from the same drawing as the files in docs/marca: in the dark theme, the spine and the name turn to paper. The clapperboard is original, made of simple SVG shapes in the theme colors.',
   'A cor nunca é o único sinal: cada série também tem ícone e rótulo.':
     'Color is never the only signal: each series also has an icon and a label.',
   'A data exata depende da empresa e da instituição de ensino. Ajuste se for diferente.':

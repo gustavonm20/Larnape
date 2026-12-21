@@ -6,7 +6,6 @@
  *   always says it too.
  * - DayBreak: the name of a group of rows (a season, a month).
  * - PageHeader: the title of a page, in the ident face.
- * - ColorBars: the bars of a test pattern, the brand's mark.
  */
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
@@ -191,20 +190,3 @@ export const COLOR_BARS: readonly StripTone[] = [
   'security',
   'cloud',
 ];
-
-/** The brand's mark: the bars of a test pattern inside a small screen. Decorative. */
-export function ColorBars({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-flex h-[1em] w-[1.35em] overflow-hidden rounded-[0.22em] border-2 border-text',
-        className,
-      )}
-    >
-      {COLOR_BARS.map((tone) => (
-        <span key={tone} className={cn('h-full flex-1', BAR_FILL[tone])} />
-      ))}
-    </span>
-  );
-}

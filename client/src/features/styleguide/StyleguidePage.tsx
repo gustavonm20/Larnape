@@ -231,7 +231,7 @@ export function StyleguidePage() {
       <PageHeader
         title={t('Design system do Larnape')}
         lead={t(
-          'Horário nobre: o Larnape é o seu canal e a semana é a sua grade. A moldura fica neutra e a cor vem das séries, nas barras de cor de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
+          'Horário nobre nas cores do logo: o Larnape é o seu canal e a semana é a sua grade. A moldura é a tinta e o papel do logo, a ação principal leva o azul dele e o conteúdo, as cores das séries nas barras de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
         )}
       />
 
@@ -260,7 +260,7 @@ export function StyleguidePage() {
       <Block title={t('As barras de cor')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
-            'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana, na linha do tempo das temporadas e na marca. A cor nunca é o único sinal: o texto sempre diz a série.',
+            'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana e na linha do tempo das temporadas. A cor nunca é o único sinal: o texto sempre diz a série.',
           )}
         </p>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -498,7 +498,9 @@ export function StyleguidePage() {
           </button>
         </div>
         <p className="text-sm text-muted">
-          {t('A claquete é original, feita com formas simples em SVG e com as cores do tema.')}
+          {t(
+            'O logo Page-Step vem do mesmo desenho dos arquivos de docs/marca: no tema escuro, a lombada e o nome passam para o papel. A claquete é original, feita com formas simples em SVG e com as cores do tema.',
+          )}
         </p>
       </Block>
 

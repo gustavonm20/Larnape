@@ -22,6 +22,35 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 
 ---
 
+## 16/12/2026: o app nas cores do logo (ADR 0019)
+
+Você pediu para adaptar o app às cores do logo:
+- **Moldura:** o tema claro é o papel do logo, com o texto na tinta. O tema escuro é a tinta, com o texto no papel.
+- **Ação principal:** os botões e os links ganharam o azul do logo. No claro, ele é um tom mais fundo (`#2456E6`), para o texto branco ler bem.
+- **Foco:** no escuro, o anel de foco é o âmbar do logo.
+- **Logo no app:** o cabeçalho e o menu lateral mostram o logo Page-Step, desenhado a partir do gerador. No escuro, a lombada e o nome passam para o papel. O favicon do app é o novo. Saiu a pequena tela de barras de cor.
+- **Séries:** as oito barras de cor ficam. Elas ganharam a tinta do logo por cima, e as barras "nuvem" e neutra foram para tons do azul e do papel do logo.
+- **Conferido no navegador** nos dois temas, em 1280 px e em largura de celular: Início, onboarding e Baralhos. O teste de contraste passa em tudo, e `npm run check` também.
+
+---
+
+## 16/12/2026: marca nova, "Page-Step" (ADR 0018)
+
+Você pediu um logo com um briefing detalhado. A marca foi desenhada inteira com geometria exata, por um gerador:
+- **Símbolo:** a lombada e a primeira página, em tinta, formam a base. A segunda página é azul. A terceira, em âmbar, inclina mais 25°, se solta da lombada e tem o canto dobrado em ponta, como um avião de papel. O vão em volta da página azul desenha um "L".
+- **Nome:** "larnape" em letras desenhadas (sans geométrica de peso médio), com o "l" cortado como um marcador de página e o "a" com o canto dobrado.
+- **Arquivos** em `docs/marca/`: logo 1:1 (cores, uma cor, invertido e escuro), assinatura horizontal, símbolo, ícone de app e favicon desenhado para 16 px. A folha da marca é o `docs/marca/index.html`.
+- **Gerador:** `scripts/logo/`, com `npm run logo:build`. O teste confere as razões, os ângulos e as cores, e que os arquivos batem com o gerador.
+- **Conferido no navegador:** todas as versões em largura de computador e de celular, e o favicon ampliado pixel a pixel a 16 e 32 px, no claro e no escuro.
+- **Achados na conferência e corrigidos:**
+  - girar a página âmbar inteira fazia ela formar um "✓" com a azul; agora ela só inclina, com o topo e a base na horizontal;
+  - a página âmbar parecia mais fina; agora tem o mesmo peso das outras;
+  - o símbolo ficava pequeno ao lado do nome; agora tem duas alturas de x;
+  - a 16 px a lombada ficava cinza; agora tem 2 px exatos.
+- **Aplicada no app** na tarefa seguinte (ADR 0019).
+
+---
+
 ## 16/12/2026: visual novo, "horário nobre" (ADR 0017)
 
 Você achou o visual sem graça e feio, e pediu algo bonito. O app foi redesenhado inteiro:

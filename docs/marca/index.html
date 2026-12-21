@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Larnape · marca</title>
+<link rel="icon" type="image/svg+xml" href="larnape-favicon.svg">
+<style>
+  :root { --ink: #0F1B33; --blue: #2E6BFF; --amber: #FFAE34; --paper: #F7F4EE; --line: #e2ddd3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  header p { margin: 0; max-width: 520px; color: #4a5368; }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; color: #4a5368; }
+  h2 { margin: 48px 0 6px; font-size: 22px; }
+  h2 + p { margin: 0 0 20px; color: #4a5368; max-width: 720px; }
+  img, canvas { display: block; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .tile { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .tile img { width: 100%; height: auto; }
+  .hero { max-width: 560px; }
+  .band { border-radius: 16px; padding: 28px; display: flex; align-items: center; justify-content: center; }
+  .band img { width: 100%; max-width: 460px; height: auto; }
+  .sizes { display: flex; flex-wrap: wrap; align-items: end; gap: 28px; padding: 28px; background: var(--paper); border-radius: 16px; }
+  .sizes figure, .pixels figure { margin: 0; }
+  figcaption { font-size: 13px; color: #4a5368; margin-top: 8px; }
+  .pixels { display: flex; flex-wrap: wrap; gap: 28px; align-items: end; }
+  .pixels canvas { width: 192px; height: 192px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; }
+  .tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px 10px 0 0; background: #dfe3ea; font-size: 13px; }
+  .tab.dark { background: #2b2f38; color: #e8e8e8; }
+  .colors { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .colors li { display: grid; gap: 2px; }
+  .chip { display: flex; align-items: end; height: 96px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); font: 600 14px ui-monospace, monospace; color: var(--ink); }
+  .colors span:last-child { font-size: 14px; color: #4a5368; }
+  .construction { border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
+  .construction svg { display: block; width: 100%; min-width: 720px; height: auto; }
+  ul.rules { padding-left: 20px; max-width: 760px; }
+  ul.rules li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Marca do Larnape</h1><img src="larnape-lockup.svg" alt="Larnape" height="96"></div>
+    <p><b>Page-Step:</b> um livro aberto cujas páginas viram uma escada, e a última página se solta e sobe. Também se lê como gráfico de crescimento e como seta para cima. No espaço entre a lombada e as páginas, um "L".</p>
+  </header>
+
+  <h2>Logo</h2>
+  <p>A versão principal: símbolo à esquerda, nome à direita, alinhados pela linha de base, sobre o papel.</p>
+  <div class="tile hero"><img src="larnape-logo.svg" alt="Logo do Larnape em cores sobre papel"></div>
+
+  <h2>Variações</h2>
+  <p>Em uma cor só, a escada continua legível pelos espaços entre as páginas. Sobre fundo escuro, a lombada e o nome passam para o papel; azul e âmbar ficam.</p>
+  <div class="grid">
+    <div class="tile"><img src="larnape-logo-mono.svg" alt="Logo em uma cor, tinta sobre papel"></div>
+    <div class="tile"><img src="larnape-logo-reversed.svg" alt="Logo em uma cor, papel sobre tinta"></div>
+    <div class="tile"><img src="larnape-logo-dark.svg" alt="Logo em cores sobre fundo escuro"></div>
+  </div>
+
+  <h2>Assinatura horizontal</h2>
+  <p>Sem fundo, com área de respiro de meia altura de x em volta. Para páginas, documentos e o cabeçalho do app.</p>
+  <div class="grid">
+    <div class="band" style="background:var(--paper)"><img src="larnape-lockup.svg" alt="Assinatura em cores"></div>
+    <div class="band" style="background:#fff;border:1px solid var(--line)"><img src="larnape-lockup-mono.svg" alt="Assinatura em uma cor"></div>
+    <div class="band" style="background:var(--ink)"><img src="larnape-lockup-white.svg" alt="Assinatura em papel sobre tinta"></div>
+  </div>
+
+  <h2>Símbolo e ícone</h2>
+  <p>O símbolo sozinho, e como ícone de app num quadrado de papel. Até 48 px usa o desenho completo, com as bordas das folhas.</p>
+  <div class="sizes">
+    <figure><img src="larnape-icon.svg" width="256" height="256" alt="Ícone 256 px"><figcaption>256 px</figcaption></figure>
+    <figure><img src="larnape-icon.svg" width="128" height="128" alt="Ícone 128 px"><figcaption>128 px</figcaption></figure>
+    <figure><img src="larnape-icon.svg" width="64" height="64" alt="Ícone 64 px"><figcaption>64 px</figcaption></figure>
+    <figure><img src="larnape-icon.svg" width="48" height="48" alt="Ícone 48 px"><figcaption>48 px</figcaption></figure>
+    <figure><img src="larnape-icon.svg" width="32" height="32" alt="Ícone 32 px"><figcaption>32 px</figcaption></figure>
+    <figure><img src="larnape-symbol.svg" width="160" height="160" alt="Símbolo sem fundo"><figcaption>sem fundo</figcaption></figure>
+  </div>
+
+  <h2>Tamanhos pequenos</h2>
+  <p>Para 16 a 32 px, o símbolo tem um desenho próprio, mais encorpado: sem as bordas das folhas, com espaços maiores e lombada mais grossa. O favicon não tem fundo e segue o modo do sistema: no modo escuro, a tinta vira papel. Abaixo, em tamanho real numa aba de navegador e ampliado pixel a pixel.</p>
+  <div class="pixels">
+    <figure><span class="tab"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20role%3D%22img%22%20aria-label%3D%22Larnape%22%3E%0A%3Ctitle%3ELarnape%3C%2Ftitle%3E%0A%3Cpath%20fill%3D%22%230F1B33%22%20d%3D%22M0.96%2013L9.43%2013A0.96%200.96%200%200%200%2010.39%2012.04A0.96%200.96%200%200%200%209.43%2011.09L2.66%2011.09L3.32%207.99L0.84%207.99L0.02%2011.85A0.96%200.96%200%200%200%200.21%2012.65A0.96%200.96%200%200%200%200.96%2013Z%22%2F%3E%0A%3Cpath%20fill%3D%22%232E6BFF%22%20d%3D%22M3.84%2010.13L6.33%2010.13L7.38%205.17L4.9%205.17Z%22%2F%3E%0A%3Cpath%20fill%3D%22%23FFAE34%22%20d%3D%22M7.34%209.94L10.39%209.94L16%202.49L11.27%204.73Z%22%2F%3E%0A%3C%2Fsvg%3E%0A" width="16" height="16" alt="">Larnape</span><figcaption>aba clara, 16 px</figcaption></figure>
+    <figure><span class="tab dark"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20role%3D%22img%22%20aria-label%3D%22Larnape%22%3E%0A%3Ctitle%3ELarnape%3C%2Ftitle%3E%0A%3Cpath%20fill%3D%22%23F7F4EE%22%20d%3D%22M0.96%2013L9.43%2013A0.96%200.96%200%200%200%2010.39%2012.04A0.96%200.96%200%200%200%209.43%2011.09L2.66%2011.09L3.32%207.99L0.84%207.99L0.02%2011.85A0.96%200.96%200%200%200%200.21%2012.65A0.96%200.96%200%200%200%200.96%2013Z%22%2F%3E%0A%3Cpath%20fill%3D%22%232E6BFF%22%20d%3D%22M3.84%2010.13L6.33%2010.13L7.38%205.17L4.9%205.17Z%22%2F%3E%0A%3Cpath%20fill%3D%22%23FFAE34%22%20d%3D%22M7.34%209.94L10.39%209.94L16%202.49L11.27%204.73Z%22%2F%3E%0A%3C%2Fsvg%3E%0A" width="16" height="16" alt="">Larnape</span><figcaption>aba escura, 16 px</figcaption></figure>
+    <figure><canvas data-src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20role%3D%22img%22%20aria-label%3D%22Larnape%22%3E%0A%3Ctitle%3ELarnape%3C%2Ftitle%3E%0A%3Cpath%20fill%3D%22%230F1B33%22%20d%3D%22M0.96%2013L9.43%2013A0.96%200.96%200%200%200%2010.39%2012.04A0.96%200.96%200%200%200%209.43%2011.09L2.66%2011.09L3.32%207.99L0.84%207.99L0.02%2011.85A0.96%200.96%200%200%200%200.21%2012.65A0.96%200.96%200%200%200%200.96%2013Z%22%2F%3E%0A%3Cpath%20fill%3D%22%232E6BFF%22%20d%3D%22M3.84%2010.13L6.33%2010.13L7.38%205.17L4.9%205.17Z%22%2F%3E%0A%3Cpath%20fill%3D%22%23FFAE34%22%20d%3D%22M7.34%209.94L10.39%209.94L16%202.49L11.27%204.73Z%22%2F%3E%0A%3C%2Fsvg%3E%0A" data-size="16" width="16" height="16" style="background:#fff"></canvas><figcaption>16 px, ampliado</figcaption></figure>
+    <figure><canvas data-src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20role%3D%22img%22%20aria-label%3D%22Larnape%22%3E%0A%3Ctitle%3ELarnape%3C%2Ftitle%3E%0A%3Cpath%20fill%3D%22%23F7F4EE%22%20d%3D%22M0.96%2013L9.43%2013A0.96%200.96%200%200%200%2010.39%2012.04A0.96%200.96%200%200%200%209.43%2011.09L2.66%2011.09L3.32%207.99L0.84%207.99L0.02%2011.85A0.96%200.96%200%200%200%200.21%2012.65A0.96%200.96%200%200%200%200.96%2013Z%22%2F%3E%0A%3Cpath%20fill%3D%22%232E6BFF%22%20d%3D%22M3.84%2010.13L6.33%2010.13L7.38%205.17L4.9%205.17Z%22%2F%3E%0A%3Cpath%20fill%3D%22%23FFAE34%22%20d%3D%22M7.34%209.94L10.39%209.94L16%202.49L11.27%204.73Z%22%2F%3E%0A%3C%2Fsvg%3E%0A" data-size="16" width="16" height="16" style="background:#2b2f38"></canvas><figcaption>16 px no escuro, ampliado</figcaption></figure>
+    <figure><canvas data-src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20role%3D%22img%22%20aria-label%3D%22Larnape%22%3E%0A%3Ctitle%3ELarnape%3C%2Ftitle%3E%0A%3Cpath%20fill%3D%22%230F1B33%22%20d%3D%22M0.96%2013L9.43%2013A0.96%200.96%200%200%200%2010.39%2012.04A0.96%200.96%200%200%200%209.43%2011.09L2.66%2011.09L3.32%207.99L0.84%207.99L0.02%2011.85A0.96%200.96%200%200%200%200.21%2012.65A0.96%200.96%200%200%200%200.96%2013Z%22%2F%3E%0A%3Cpath%20fill%3D%22%232E6BFF%22%20d%3D%22M3.84%2010.13L6.33%2010.13L7.38%205.17L4.9%205.17Z%22%2F%3E%0A%3Cpath%20fill%3D%22%23FFAE34%22%20d%3D%22M7.34%209.94L10.39%209.94L16%202.49L11.27%204.73Z%22%2F%3E%0A%3C%2Fsvg%3E%0A" data-size="32" width="32" height="32" style="background:#fff"></canvas><figcaption>32 px, ampliado</figcaption></figure>
+  </div>
+
+  <h2>Cores</h2>
+  <p>O calor sobe com a altura: a tinta na base, o azul no meio e o âmbar só na página que se solta.</p>
+  <ul class="colors">
+    <li><span class="chip" style="background:#0F1B33;color:#F7F4EE">#0F1B33</span><b>Tinta</b><span>Lombada, primeira página e nome</span></li>
+    <li><span class="chip" style="background:#2E6BFF">#2E6BFF</span><b>Azul</b><span>Segunda página</span></li>
+    <li><span class="chip" style="background:#FFAE34">#FFAE34</span><b>Âmbar</b><span>Só a página que se solta</span></li>
+    <li><span class="chip" style="background:#F7F4EE">#F7F4EE</span><b>Papel</b><span>Fundo</span></li>
+  </ul>
+
+  <h2>Construção</h2>
+  <p>Tudo sai de uma grade. As páginas inclinam 12° e têm alturas na razão 1 : 1,6 : 2,4. A última gira mais 25° sobre a lombada, se solta e tem o canto dobrado em ponta. O espaço entre a lombada e as páginas desenha um "L".</p>
+  <div class="construction"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="Construção do símbolo">
+<rect width="1000" height="560" fill="#F7F4EE"/>
+<path d="M170 500L908.74 500" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 452.69L908.74 452.69" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 321.28L322.43 321.28" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 429.04L413.07 429.04" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 218.78L457.76 218.78" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 405.38L531.64 405.38" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M170 90L769.29 90" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M397.98 500L464.13 188.78" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M531.64 405.38L791.9 60" stroke="#0F1B33" stroke-opacity=".4" stroke-width="1.25" fill="none" stroke-dasharray="5 5"/>
+<path d="M698 184.62L769.29 90L878.74 90" stroke="#0F1B33" stroke-opacity=".55" stroke-width="1.25" stroke-dasharray="5 5" fill="none"/>
+<path fill="#0F1B33" d="M313.65 500L627.94 500A23.65 23.65 0 0 0 651.59 476.35A23.65 23.65 0 0 0 627.94 452.69L383.86 452.69L408.72 335.74L319.36 335.74L290.51 471.43A23.65 23.65 0 0 0 295.27 491.23A23.65 23.65 0 0 0 313.65 500Z"/>
+<path fill="#0F1B33" d="M320.47 330.48L409.83 330.48L411.79 321.28L322.43 321.28Z"/>
+<path fill="#2E6BFF" d="M413.07 429.04L502.43 429.04L544.04 233.24L454.69 233.24Z"/>
+<path fill="#2E6BFF" d="M455.8 227.98L545.16 227.98L547.12 218.78L457.76 218.78Z"/>
+<path fill="#FFAE34" d="M531.64 405.38L641.08 405.38L858.43 116.95L677.69 211.56Z"/>
+<path fill="#FFAE34" d="M685.08 201.76L865.82 107.15L878.74 90L698 184.62Z"/>
+<path d="M411.79 321.28L383.86 452.69L502.43 452.69L502.43 429.04L413.07 429.04L435.97 321.28Z" fill="#FFAE34" fill-opacity=".6"/>
+<path d="M250 452.69L250 321.28" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M245 452.69L255 452.69" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M245 321.28L255 321.28" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><text x="241" y="392.99" text-anchor="end" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">1</text>
+<path d="M210 429.04L210 218.78" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M205 429.04L215 429.04" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M205 218.78L215 218.78" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><text x="201" y="329.91" text-anchor="end" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">1,6</text>
+<path d="M170 405.38L170 90" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M165 405.38L175 405.38" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M165 90L175 90" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><text x="161" y="253.69" text-anchor="end" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">2,4</text>
+<path d="M413.07 429.04L413.07 371.04" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M413.07 389.04A40 40 0 0 1 421.38 389.91" stroke="#0F1B33" stroke-width="1.25" fill="none"/><text x="418.29" y="379.31" text-anchor="start" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">12°</text>
+<path d="M531.64 405.38L531.64 347.38" stroke="#0F1B33" stroke-opacity=".8" stroke-width="1.25" fill="none"/><path d="M531.64 365.38A40 40 0 0 1 555.71 373.44" stroke="#0F1B33" stroke-width="1.25" fill="none"/><text x="547.5" y="357.97" text-anchor="start" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">12° + 25°</text>
+<text x="761.29" y="86" text-anchor="end" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">canto dobrado</text>
+<text x="413.79" y="309.28" text-anchor="start" font-size="17" font-family="system-ui, sans-serif" fill="#0F1B33">“L”</text>
+</svg></div>
+
+  <h2>Uso</h2>
+  <ul class="rules">
+    <li>Não mude as cores, as proporções nem a posição do símbolo em relação ao nome.</li>
+    <li>O âmbar é só da página que se solta. Não use o âmbar no nome.</li>
+    <li>Sem sombra, contorno, degradê ou efeito 3D.</li>
+    <li>Abaixo de 48 px, use o símbolo sem o nome; abaixo de 32 px, o favicon.</li>
+    <li>Os arquivos são gerados por <code>npm run logo:build</code> a partir de <code>scripts/logo/spec.ts</code>. Mude os números lá, não à mão nos SVGs.</li>
+  </ul>
+</main>
+<script>
+  // Draws each small icon at its real pixel size, then the page enlarges the pixels.
+  for (const canvas of document.querySelectorAll('canvas[data-src]')) {
+    const size = Number(canvas.dataset.size);
+    const image = new Image();
+    image.onload = () => canvas.getContext('2d').drawImage(image, 0, 0, size, size);
+    image.src = canvas.dataset.src;
+  }
+</script>
+</body>
+</html>

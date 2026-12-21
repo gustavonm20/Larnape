@@ -48,6 +48,8 @@ Desde o onboarding para qualquer pessoa (ADRs 0011 e 0012), o modo Trabalho segu
 - O modo fica lembrado **por aparelho**: o celular pode abrir direto no Trabalho e o PC no Estudo.
 - Cada modo tem seu próprio menu e sua própria tela inicial. O acento de cor muda (a cor da série "Sistemas", ligada a infra e suporte) e o rótulo do modo aparece por escrito, para a cor não ser o único sinal.
 - A busca do modo Trabalho procura só nos dados do Trabalho.
+- **Aba discreta:** no Trabalho, a aba do navegador mostra o título "Anotações" e o símbolo da marca em uma cor (ADR 0018), sem o âmbar. A marca em cores fica para o Estudo.
+- **Cores:** o botão principal mantém o azul da marca nos dois modos (ADR 0019). A ficha de prioridade usa as cores das séries, nunca o âmbar ou o azul da marca, e sempre vem com o texto.
 
 ## 4. Anotações com subdivisões
 
@@ -115,6 +117,7 @@ Decidido em 14/12/2026: você usa o celular também no trabalho, pelos dados mó
 - **Discrição na tela:** opção "esconder prévias", que mostra só os títulos na lista até você tocar. Útil quando alguém está olhando por cima do ombro.
 - **Proteção do aparelho:** o app recomenda deixar a tela do celular com bloqueio, já que ele vai guardar anotações do trabalho. Remover um aparelho pareado corta o acesso dele na hora.
 - **Conexão:** o indicador no topo mostra "Conectado ao PC" ou "Sem conexão: notas ficam no celular", com texto e ícone, não só com cor.
+- **Ícone:** instalado no celular, o app usa o ícone da marca, o símbolo num quadrado de papel e sem o nome. A versão em uma cor fica como opção.
 
 ## 8. Dados (rascunho)
 
@@ -156,6 +159,20 @@ Respondidas:
 ---
 
 ## Evolução
+
+### v10 · 16/12/2026
+O app passou para as cores do logo (ADR 0019): papel e tinta na moldura, azul na ação principal e âmbar no foco do tema escuro. Para o modo Trabalho, isso muda duas coisas:
+- **Prioridade sem brigar com a marca** (§3 e v8). A ficha de prioridade alta não usa o âmbar nem o azul, porque eles agora são da marca e da ação principal. Usa as cores das séries, sempre com o texto ao lado ("alta", "média", "baixa").
+- **Acento do Trabalho** (§3). A troca de modo continua mudando o acento para a cor da série "Sistemas". O azul do botão principal fica igual nos dois modos, para o botão "Criar chamado" ser achado sem pensar.
+
+Motivo: com a marca em toda a interface, o modo Trabalho precisa de sinais próprios que não se confundam com ela, e o que é ação continua com a mesma cara em todo o app.
+
+### v9 · 16/12/2026
+Chegou a proposta de marca nova ("Page-Step", ADR 0018). Ela é mais chamativa que a antiga: tem o âmbar da página que se solta. Também tem versões em uma cor e um favicon que segue o modo claro ou escuro. Duas ideias entram aqui:
+- **Aba discreta** (§3). No Trabalho, a aba do navegador usa o título "Anotações" e o símbolo em uma cor. Quem olha a barra de abas por cima do seu ombro não vê um app de estudo colorido, e você continua achando a aba pelo desenho.
+- **Ícone no celular** (§7). Se o app for instalado no celular, o ícone é o quadrado de papel com o símbolo, sem o nome. A versão em uma cor fica como opção para quem quer o celular mais sóbrio no expediente.
+
+Motivo: a discrição do modo Trabalho não pode parar na tela do app. A aba e o ícone também aparecem para os colegas.
 
 ### v8 · 16/12/2026
 O app ganhou um visual novo ("horário nobre", ADR 0017), e a v5 deste documento (chamados como tiras de cartolina) ficou para trás. O modo Trabalho passa a usar a mesma regra do resto do app: **moldura neutra e cor só no conteúdo**. Isso combina com o princípio de ser discreto no trabalho:
