@@ -7,6 +7,8 @@
  */
 import { Hono, type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { getCookie, setCookie } from 'hono/cookie';
+import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
 import type { Content } from './content/load.ts';
@@ -59,6 +61,50 @@ import {
 } from './services/review.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
 import { episodeList, playableEpisode } from './services/episodes.ts';
+import {
+  DEVICE_COOKIE,
+  Pairing,
+  addDevice,
+  deviceForToken,
+  isRemoteRequest,
+  listDevices,
+  revokeDevice,
+  type DeviceView,
+} from './services/devices.ts';
+
+const devicePairSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/),
+  name: z.string().trim().min(1).max(60),
+});
+import {
+  WORK_TABLES,
+  WorkError,
+  commentTicket,
+  createNote,
+  createTicket,
+  listNotes,
+  listTickets,
+  patchNote,
+  patchTicket,
+  restoreNote,
+  ticketView,
+  trashNote,
+} from './services/work.ts';
+import {
+  noteCreateSchema,
+  noteIdSchema,
+  notePatchSchema,
+  ticketCommentSchema,
+  ticketCreateSchema,
+  ticketPatchSchema,
+  type TicketPatch,
+  type TicketSummary,
+  type TicketView,
+  type WorkNote,
+} from '../shared/schemas/work.ts';
 import {
   PracticeError,
   editRoom,
@@ -129,6 +175,78 @@ function fail(c: Context, status: 400 | 404 | 409 | 422, error: string, message:
 export function createApi({ database, content, clock }: ApiDeps) {
   const { db, sqlite } = database;
   const api = new Hono<Env>();
+
+  // ---- Paired devices (Phase 2B, docs/adr/0022) ----
+  // A request that came through `tailscale serve` (a phone) needs a paired device;
+  // a request made on this PC does not. These API paths stay open to an unpaired phone.
+  const pairing = new Pairing();
+  const OPEN_TO_UNPAIRED = new Set(['/api/health', '/api/devices/me', '/api/devices/pair']);
+
+  api.use('*', async (c, next) => {
+    if (!isRemoteRequest(c.req.raw.headers) || OPEN_TO_UNPAIRED.has(c.req.path)) return next();
+    const paired = await deviceForToken(db, getCookie(c, DEVICE_COOKIE), clock());
+    if (!paired) {
+      return c.json<ApiError>(
+        { error: 'not-paired', message: 'Este aparelho ainda não foi pareado com o Larnape.' },
+        401,
+      );
+    }
+    return next();
+  });
+
+  /** Only on this PC: pairing codes, the device list and backups. */
+  const localOnly = createMiddleware<Env>(async (c, next) => {
+    if (isRemoteRequest(c.req.raw.headers)) {
+      return c.json<ApiError>(
+        { error: 'local-only', message: 'Isto só pode ser feito no próprio computador.' },
+        403,
+      );
+    }
+    await next();
+  });
+
+  api.get('/devices/me', async (c) => {
+    const remote = isRemoteRequest(c.req.raw.headers);
+    const paired = remote ? await deviceForToken(db, getCookie(c, DEVICE_COOKIE), clock()) : null;
+    return c.json({ remote, paired: !remote || paired !== null, name: paired?.name ?? null });
+  });
+
+  api.post('/devices/pairing-code', localOnly, (c) => {
+    const { code, expiresAt } = pairing.start(clock());
+    return c.json({ code, expiresAt: expiresAt.toISOString() }, 201);
+  });
+
+  api.post('/devices/pair', jsonBody(devicePairSchema), async (c) => {
+    const { code, name } = c.req.valid('json');
+    if (!pairing.use(code, clock())) {
+      return c.json<ApiError>(
+        {
+          error: 'pairing-failed',
+          message: 'Código inválido ou vencido. Gere um código novo no computador.',
+        },
+        401,
+      );
+    }
+    const added = await addDevice(db, name, clock());
+    setCookie(c, DEVICE_COOKIE, added.token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Strict',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    return c.json({ id: added.id, name: added.name }, 201);
+  });
+
+  api.get('/devices', localOnly, async (c) => c.json<DeviceView[]>(await listDevices(db)));
+
+  api.delete('/devices/:id', localOnly, async (c) => {
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || id < 1 || !(await revokeDevice(db, id, clock()))) {
+      return fail(c, 404, 'not-found', 'Aparelho não encontrado.');
+    }
+    return c.json({ ok: true });
+  });
 
   /** The person named in the header, or the only person there is. */
   async function personFrom(c: Context): Promise<StoredPerson | null | 'unknown'> {
@@ -527,14 +645,173 @@ export function createApi({ database, content, clock }: ApiDeps) {
     return c.body(await exportToAnki(ctx));
   });
 
-  // The backup holds everyone in this Larnape, so it can be moved to another PC as a whole.
-  api.get('/backup', (c) => {
-    const now = clock();
-    c.header('Content-Disposition', `attachment; filename="larnape-backup-${localDay(now)}.json"`);
-    return c.json(exportBackup(sqlite, now));
+  // ---- Modo Trabalho: notes and tickets (Phase 2B) ----
+  // Everything is person-scoped: another person's note or ticket answers 404.
+
+  function workFail(c: Context, error: unknown) {
+    if (error instanceof WorkError) {
+      const status = error.code === 'not-found' ? 404 : error.code === 'conflict' ? 409 : 400;
+      return fail(c, status, error.code, error.message);
+    }
+    throw error;
+  }
+
+  const noteId = (c: Context) => {
+    const parsed = noteIdSchema.safeParse(c.req.param('id'));
+    return parsed.success ? parsed.data : null;
+  };
+
+  const ticketId = (c: Context) => {
+    const id = Number(c.req.param('id'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  };
+
+  // Every note: the tree, the inbox, the archive and the trash. Notes past their
+  // 30 days in the trash are deleted for good first.
+  api.get('/work/notes', requirePerson, async (c) => {
+    const personId = c.get('person').id;
+    const notes = await inTransaction(database, () => listNotes(db, personId, clock()));
+    return c.json<WorkNote[]>(notes);
   });
 
-  api.post('/backup', jsonBody(backupFileSchema), (c) => {
+  // Idempotent by id: the phone's offline queue may send the same note again.
+  api.post('/work/notes', requirePerson, jsonBody(noteCreateSchema), async (c) => {
+    try {
+      const { note, created } = await createNote(
+        db,
+        c.get('person').id,
+        c.req.valid('json'),
+        clock(),
+      );
+      return c.json<WorkNote>(note, created ? 201 : 200);
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.patch('/work/notes/:id', requirePerson, jsonBody(notePatchSchema), async (c) => {
+    const id = noteId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Anotação não encontrada.');
+    try {
+      const note = await inTransaction(database, () =>
+        patchNote(db, c.get('person').id, id, c.req.valid('json'), clock()),
+      );
+      return c.json<WorkNote>(note);
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  // To the trash, with the whole branch under the note.
+  api.delete('/work/notes/:id', requirePerson, async (c) => {
+    const id = noteId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Anotação não encontrada.');
+    try {
+      const ids = await inTransaction(database, () =>
+        trashNote(db, c.get('person').id, id, clock()),
+      );
+      return c.json({ ok: true, ids });
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.post('/work/notes/:id/restore', requirePerson, async (c) => {
+    const id = noteId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Anotação não encontrada.');
+    try {
+      const note = await inTransaction(database, () =>
+        restoreNote(db, c.get('person').id, id, clock()),
+      );
+      return c.json<WorkNote>(note);
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.get('/work/tickets', requirePerson, async (c) =>
+    c.json<TicketSummary[]>(await listTickets(db, c.get('person').id)),
+  );
+
+  api.post('/work/tickets', requirePerson, jsonBody(ticketCreateSchema), async (c) => {
+    const person = c.get('person');
+    const { language } = await getSettings(db, person.id);
+    try {
+      const view = await inTransaction(database, async () => {
+        const id = await createTicket(db, person.id, c.req.valid('json'), language, clock());
+        return ticketView(db, person.id, id);
+      });
+      return c.json<TicketView>(view, 201);
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.get('/work/tickets/:id', requirePerson, async (c) => {
+    const id = ticketId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Chamado não encontrado.');
+    try {
+      return c.json<TicketView>(await ticketView(db, c.get('person').id, id));
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.patch('/work/tickets/:id', requirePerson, jsonBody(ticketPatchSchema), async (c) => {
+    const id = ticketId(c);
+    if (id === null) return fail(c, 404, 'not-found', 'Chamado não encontrado.');
+    // The schema fills defaults in for missing fields; only the fields the
+    // request really sent may change.
+    const sent = (await c.req.json()) as Record<string, unknown>;
+    const parsed: Record<string, unknown> = c.req.valid('json');
+    const patch = Object.fromEntries(
+      Object.entries(parsed).filter(([key]) => Object.hasOwn(sent, key)),
+    ) as Partial<TicketPatch>;
+    if (Object.keys(patch).length === 0) return fail(c, 400, 'validation', 'Nada para mudar.');
+    const personId = c.get('person').id;
+    try {
+      const view = await inTransaction(database, async () => {
+        await patchTicket(db, personId, id, patch, clock());
+        return ticketView(db, personId, id);
+      });
+      return c.json<TicketView>(view);
+    } catch (error) {
+      return workFail(c, error);
+    }
+  });
+
+  api.post(
+    '/work/tickets/:id/comments',
+    requirePerson,
+    jsonBody(ticketCommentSchema),
+    async (c) => {
+      const id = ticketId(c);
+      if (id === null) return fail(c, 404, 'not-found', 'Chamado não encontrado.');
+      const personId = c.get('person').id;
+      try {
+        const view = await inTransaction(database, async () => {
+          await commentTicket(db, personId, id, c.req.valid('json').text, clock());
+          return ticketView(db, personId, id);
+        });
+        return c.json<TicketView>(view);
+      } catch (error) {
+        return workFail(c, error);
+      }
+    },
+  );
+
+  // The backup holds everyone in this Larnape, so it can be moved to another PC as a whole.
+  // ?work=0 leaves the Modo Trabalho out: a study-only backup.
+  api.get('/backup', localOnly, (c) => {
+    const now = clock();
+    const studyOnly = c.req.query('work') === '0';
+    const name = studyOnly ? 'larnape-backup-estudo' : 'larnape-backup';
+    c.header('Content-Disposition', `attachment; filename="${name}-${localDay(now)}.json"`);
+    // Paired devices never travel in a backup: access is per installation.
+    return c.json(exportBackup(sqlite, now, studyOnly ? [...WORK_TABLES, 'device'] : ['device']));
+  });
+
+  api.post('/backup', localOnly, jsonBody(backupFileSchema), (c) => {
     try {
       return c.json(importBackup(sqlite, c.req.valid('json'), clock()));
     } catch (error) {

@@ -7,6 +7,12 @@ import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite
 import type { Weekday } from '../../shared/domain/calendar.ts';
 import type { Rhythm } from '../../shared/domain/catalog.ts';
 import type { ExamPeriod } from '../../shared/schemas/profile.ts';
+import type {
+  ImpactLevel,
+  TicketEventKind,
+  TicketStatus,
+  TicketType,
+} from '../../shared/schemas/work.ts';
 
 /** One person who studies with this Larnape (docs/adr/0011). */
 export const person = sqliteTable('person', {
@@ -213,4 +219,82 @@ export const placementResult = sqliteTable('placement_result', {
     .default([]),
   localDay: text('local_day').notNull(),
   createdAt: text('created_at').notNull(),
+});
+
+/** One note of the Modo Trabalho (Phase 2B). The id is a UUID made on the device. */
+export const workNote = sqliteTable('work_note', {
+  id: text('id').primaryKey(),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  parentId: text('parent_id'),
+  position: integer('position').notNull().default(0),
+  title: text('title').notNull().default(''),
+  body: text('body').notNull().default(''),
+  tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  inbox: integer('inbox', { mode: 'boolean' }).notNull().default(false),
+  archivedAt: text('archived_at'),
+  deletedAt: text('deleted_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const ticket = sqliteTable('ticket', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  type: text('type').$type<TicketType>().notNull().default('service'),
+  requester: text('requester').notNull().default(''),
+  category: text('category').notNull().default(''),
+  impact: integer('impact').$type<ImpactLevel>().notNull().default(2),
+  urgency: integer('urgency').$type<ImpactLevel>().notNull().default(2),
+  priority: integer('priority').notNull(),
+  status: text('status').$type<TicketStatus>().notNull().default('new'),
+  steps: text('steps').notNull().default(''),
+  tried: text('tried').notNull().default(''),
+  solution: text('solution').notNull().default(''),
+  cause: text('cause').notNull().default(''),
+  minutes: integer('minutes'),
+  resolvedAt: text('resolved_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const ticketEvent = sqliteTable('ticket_event', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  ticketId: integer('ticket_id')
+    .notNull()
+    .references(() => ticket.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<TicketEventKind>().notNull(),
+  fromValue: text('from_value'),
+  toValue: text('to_value'),
+  text: text('text').notNull().default(''),
+  at: text('at').notNull(),
+});
+
+export const workLink = sqliteTable('work_link', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  fromKind: text('from_kind').$type<'note' | 'ticket'>().notNull(),
+  fromId: text('from_id').notNull(),
+  toKind: text('to_kind').$type<'note' | 'ticket'>().notNull(),
+  toId: text('to_id').notNull(),
+  excerpt: text('excerpt').notNull().default(''),
+});
+
+export const device = sqliteTable('device', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  createdAt: text('created_at').notNull(),
+  lastSeenAt: text('last_seen_at'),
+  revokedAt: text('revoked_at'),
 });

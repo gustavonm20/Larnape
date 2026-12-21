@@ -42,9 +42,17 @@ function columnsOf(sqlite: DatabaseSync, table: string): string[] {
 
 const quote = (identifier: string) => `"${identifier.replaceAll('"', '""')}"`;
 
-export function exportBackup(sqlite: DatabaseSync, now: Date): BackupFile {
+/**
+ * Every table, or every table but `omit` (the backup "sem o modo Trabalho", a
+ * study-only file to take to another PC or show someone).
+ */
+export function exportBackup(
+  sqlite: DatabaseSync,
+  now: Date,
+  omit: readonly string[] = [],
+): BackupFile {
   const tables: BackupFile['tables'] = {};
-  for (const table of userTables(sqlite)) {
+  for (const table of userTables(sqlite).filter((name) => !omit.includes(name))) {
     const order = columnsOf(sqlite, table)[0]!;
     tables[table] = sqlite
       .prepare(`SELECT * FROM ${quote(table)} ORDER BY ${quote(order)}`)

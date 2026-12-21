@@ -84,20 +84,37 @@ export type ImpactLevel = z.infer<typeof levelSchema>;
 
 const text = (max: number) => z.string().trim().max(max);
 
-export const ticketFieldsSchema = z.object({
+/** The fields of a ticket, without defaults (a patch must not fill in what it did not send). */
+const ticketShape = {
   title: z.string().trim().min(1).max(200),
-  description: text(10_000).default(''),
-  type: z.enum(TICKET_TYPES).default('service'),
+  description: text(10_000),
+  type: z.enum(TICKET_TYPES),
   /** Free text; no personal data beyond what the work needs. */
-  requester: text(120).default(''),
-  category: text(60).default(''),
-  impact: levelSchema.default(2),
-  urgency: levelSchema.default(2),
-  steps: text(10_000).default(''),
-  tried: text(10_000).default(''),
-  solution: text(10_000).default(''),
-  cause: text(2_000).default(''),
-  minutes: z.number().int().min(0).max(100_000).nullable().default(null),
+  requester: text(120),
+  category: text(60),
+  impact: levelSchema,
+  urgency: levelSchema,
+  steps: text(10_000),
+  tried: text(10_000),
+  solution: text(10_000),
+  cause: text(2_000),
+  minutes: z.number().int().min(0).max(100_000).nullable(),
+};
+
+/** A new ticket: what is left out gets a default. */
+export const ticketFieldsSchema = z.object({
+  ...ticketShape,
+  description: ticketShape.description.default(''),
+  type: ticketShape.type.default('service'),
+  requester: ticketShape.requester.default(''),
+  category: ticketShape.category.default(''),
+  impact: ticketShape.impact.default(2),
+  urgency: ticketShape.urgency.default(2),
+  steps: ticketShape.steps.default(''),
+  tried: ticketShape.tried.default(''),
+  solution: ticketShape.solution.default(''),
+  cause: ticketShape.cause.default(''),
+  minutes: ticketShape.minutes.default(null),
 });
 
 /** Where a ticket came from: a note, or a stretch of text selected in it. */
@@ -113,8 +130,9 @@ export const ticketCreateSchema = ticketFieldsSchema.extend({
 });
 export type TicketCreate = z.infer<typeof ticketCreateSchema>;
 
-export const ticketPatchSchema = ticketFieldsSchema
-  .extend({ status: z.enum(TICKET_STATUSES) })
+/** A change: only what was sent, never a default. */
+export const ticketPatchSchema = z
+  .object({ ...ticketShape, status: z.enum(TICKET_STATUSES) })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Nada para mudar.' });
 export type TicketPatch = z.infer<typeof ticketPatchSchema>;
