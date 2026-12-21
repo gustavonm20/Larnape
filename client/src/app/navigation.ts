@@ -77,20 +77,6 @@ export const COMING_SOON: Record<string, ComingSoon> = {
       msg('Season finale com entrega real ao fim de cada temporada'),
     ],
   },
-  '/sala-de-edicao': {
-    title: msg('Sala de edição'),
-    plain: msg('revisão de erros'),
-    phase: 2,
-    serves: msg('R1 · fundamentos'),
-    description: msg(
-      'Onde você refaz as "tomadas" que saíram erradas. Errar faz parte do aprendizado: aqui não há vidas nem punição.',
-    ),
-    items: [
-      msg('Cada erro com a explicação da resposta certa'),
-      msg('Feedback específico para a alternativa que você escolheu'),
-      msg('Refazer até dominar, intercalando assuntos'),
-    ],
-  },
   '/laboratorio': {
     title: msg('Laboratório'),
     plain: msg('SQL, Python e terminal'),

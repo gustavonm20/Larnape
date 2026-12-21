@@ -11,6 +11,9 @@ import { OnboardingPage } from '../features/onboarding/OnboardingPage.tsx';
 import { PeoplePage } from '../features/people/PeoplePage.tsx';
 import { DecksPage } from '../features/review/DecksPage.tsx';
 import { PlayerPage } from '../features/player/PlayerPage.tsx';
+import { EditRoomPage } from '../features/practice/EditRoomPage.tsx';
+import { PlacementPage } from '../features/practice/PlacementPage.tsx';
+import { UnpluggedPage } from '../features/practice/UnpluggedPage.tsx';
 import { ReviewPage } from '../features/review/ReviewPage.tsx';
 import { RoteiroPage } from '../features/roteiro/RoteiroPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
@@ -33,6 +36,10 @@ export const routes: RouteObject[] = [
           { path: '/ensaios', element: <ReviewPage /> },
           { path: '/ensaios/baralhos', element: <DecksPage /> },
           { path: '/episodio/:id', element: <PlayerPage /> },
+          { path: '/sala-de-edicao', element: <EditRoomPage /> },
+          { path: '/nivelamento', element: <PlacementPage /> },
+          { path: '/nivelamento/:topic', element: <PlacementPage /> },
+          { path: '/desplugada', element: <UnpluggedPage /> },
           { path: '/styleguide', element: <StyleguidePage /> },
           ...Object.keys(COMING_SOON).map((path) => ({
             path,

@@ -359,7 +359,17 @@ export const exerciseSchema = z.discriminatedUnion('type', [
         .min(3)
         .max(6),
     })
-    .strict(),
+    .strict()
+    .refine((e) => new Set(e.pairs.map((p) => p.id)).size === e.pairs.length, {
+      message: 'Os ids dos pares são únicos.',
+    })
+    .refine(
+      (e) => {
+        const rights = e.pairs.map((p) => JSON.stringify(p.right));
+        return new Set(rights).size === rights.length;
+      },
+      { message: 'Dois pares não podem ter o mesmo lado direito: a escolha ficaria ambígua.' },
+    ),
   z
     .object({
       ...exerciseBase,
@@ -428,6 +438,8 @@ export const episodeSchema = z
     topic: z.enum(DECK_TOPICS),
     /** Test content of Phase 2, before the real episodes of Phase 3. */
     sample: z.boolean().default(false),
+    /** How advanced it is, 1 to 5: a placement result above it lets the person skip it. */
+    level: z.number().int().min(1).max(5).default(1),
     when: whenSchema.optional(),
     title: bilingualSchema,
     /** Each starts with an observable verb (identificar, explicar, executar…). */
@@ -438,7 +450,14 @@ export const episodeSchema = z
     practice: z.array(slugSchema).min(1).max(12),
     finalCut: z.array(bilingualSchema).min(1).max(5),
   })
-  .strict();
+  .strict()
+  .refine(
+    (e) => {
+      const all = [...e.rehearsal, ...e.practice];
+      return new Set(all).size === all.length;
+    },
+    { message: 'Um exercício aparece uma vez só por episódio.' },
+  );
 export type Episode = z.infer<typeof episodeSchema>;
 
 export const episodesFileSchema = z

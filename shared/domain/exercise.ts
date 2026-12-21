@@ -32,7 +32,9 @@ export const OPEN_ANSWER_PASS = 2 / 3;
 
 /** Trims and collapses spaces; case only matters when asked. */
 export function normalizeAnswer(text: string, caseSensitive = true): string {
-  const collapsed = text.trim().replace(/\s+/g, ' ');
+  // Phone keyboards type curly quotes ("smart punctuation"); commands use straight ones.
+  const straight = text.replace(/[“”„‟]/g, '"').replace(/[‘’‚‛]/g, "'");
+  const collapsed = straight.trim().replace(/\s+/g, ' ');
   return caseSensitive ? collapsed : collapsed.toLowerCase();
 }
 
@@ -162,4 +164,69 @@ export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
   }
   if (out.length > 1 && out.every((item, i) => item === items[i])) out.push(out.shift() as T);
   return out;
+}
+
+const sideText = (side: { text: string } | { code: string }): string =>
+  'code' in side ? side.code : side.text;
+
+/**
+ * The right answer as plain text, for the back of a card made from a mistake.
+ * `labels` are the words around it, in the person's language.
+ */
+export function rightAnswerText(
+  exercise: ExerciseView,
+  labels: { true: string; false: string; line: string },
+): string {
+  switch (exercise.type) {
+    case 'multiple-choice':
+    case 'predict-output': {
+      const right = exercise.options.find((o) => o.correct);
+      return right?.code ?? right?.text ?? '';
+    }
+    case 'true-false': {
+      const why = exercise.justifications.find((j) => j.correct);
+      return `${exercise.answer ? labels.true : labels.false}. ${why?.text ?? ''}`.trim();
+    }
+    case 'fill-code':
+      return exercise.code.replace(
+        /\[\[(\d+)\]\]/g,
+        (_, id: string) => exercise.blanks.find((b) => b.id === id)?.accept[0] ?? '',
+      );
+    case 'parsons':
+      return exercise.lines.join('\n');
+    case 'match-pairs':
+      return exercise.pairs.map((p) => `${sideText(p.left)} → ${sideText(p.right)}`).join('\n');
+    case 'find-bug':
+      return `${labels.line} ${exercise.bugLine}: ${exercise.fix}`;
+    case 'type-command':
+      return exercise.accept[0] ?? '';
+    case 'open-answer':
+      return exercise.modelAnswer;
+  }
+}
+
+/** The words around a right answer, in each language of the app. */
+export const ANSWER_WORDS: Record<'pt-BR' | 'en', { true: string; false: string; line: string }> = {
+  'pt-BR': { true: 'Verdadeira', false: 'Falsa', line: 'Linha' },
+  en: { true: 'True', false: 'False', line: 'Line' },
+};
+
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/**
+ * The card made from a mistake (Sala de edição → Ensaios): the question, with its
+ * code, on the front; the right answer and why on the back.
+ */
+export function mistakeCard(
+  exercise: ExerciseView,
+  language: 'pt-BR' | 'en',
+): { front: string; back: string } {
+  const code =
+    'code' in exercise && typeof exercise.code === 'string'
+      ? exercise.code.replace(/\[\[\d+\]\]/g, '___')
+      : '';
+  const front = code ? `${exercise.prompt}\n\n${code}` : exercise.prompt;
+  const back = `${rightAnswerText(exercise, ANSWER_WORDS[language])}\n\n${exercise.explanation}`;
+  return { front: clip(front, 2000), back: clip(back, 4000) };
 }

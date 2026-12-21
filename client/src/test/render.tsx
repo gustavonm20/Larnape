@@ -14,7 +14,12 @@ import type { MilestoneRule, SeasonContent } from '../../../shared/schemas/conte
 import { levelFor } from '../../../shared/domain/xp.ts';
 import type { ProgressSummary } from '../../../shared/schemas/engine.ts';
 import type { ReviewQueue } from '../../../shared/schemas/review.ts';
-import type { EpisodeSummary, PlayableEpisode } from '../../../shared/schemas/episode.ts';
+import type {
+  EpisodeSummary,
+  ExerciseView,
+  PlayableEpisode,
+} from '../../../shared/schemas/episode.ts';
+import type { EditRoomView, PlacementTopic } from '../../../shared/schemas/practice.ts';
 import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
 
 export const TODAY = '2026-12-14';
@@ -69,6 +74,13 @@ interface FakeState {
   episodes?: EpisodeSummary[];
   /** What GET /api/episodes/:id answers, by id. */
   playable?: Record<string, PlayableEpisode>;
+  /** Phase 2.5: the Sala de edição, the placement test and the desplugada. */
+  editRoom?: EditRoomView;
+  placementTopics?: PlacementTopic[];
+  placementBanks?: Record<string, ExerciseView[]>;
+  placementLevel?: number;
+  skippable?: Array<{ id: string; title: string }>;
+  unplugged?: ExerciseView[];
 }
 
 /** A queue with nothing in it. */
@@ -189,6 +201,38 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
         return found
           ? json(200, found)
           : json(404, { error: 'not-found', message: 'Episódio não encontrado.' });
+      }
+      if (method === 'GET' && path === '/api/edit-room' && active) {
+        return json(200, state.editRoom ?? { pending: [], fixed: 0 });
+      }
+      if (method === 'GET' && path === '/api/placement' && active) {
+        return json(200, state.placementTopics ?? []);
+      }
+      const placement = /^\/api\/placement\/([\w-]+)$/.exec(path);
+      if (method === 'GET' && placement && active) {
+        const bank = state.placementBanks?.[placement[1]!];
+        return bank
+          ? json(200, { topic: placement[1], bank })
+          : json(404, {
+              error: 'not-found',
+              message: 'Ainda não há nivelamento para este fundamento.',
+            });
+      }
+      if (method === 'POST' && placement && active) {
+        const steps = (body as { steps: Array<{ correct: boolean }> }).steps;
+        return json(200, {
+          topic: placement[1],
+          level: state.placementLevel ?? 2,
+          correct: steps.filter((s) => s.correct).length,
+          total: steps.length,
+          skippable: state.skippable ?? [],
+        });
+      }
+      if (method === 'GET' && path === '/api/unplugged' && active) {
+        return json(200, { day: TODAY, exercises: state.unplugged ?? [] });
+      }
+      if (method === 'POST' && /^\/api\/activities\/[\w-]+\/skip$/.test(path) && active) {
+        return json(200, []);
       }
       if (method === 'POST' && path === '/api/attempts' && active) {
         return json(201, { id: calls.filter((c) => c.path === '/api/attempts').length });

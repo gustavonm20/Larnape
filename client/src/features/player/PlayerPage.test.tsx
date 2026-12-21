@@ -20,6 +20,7 @@ const EPISODE: PlayableEpisode = {
     id: 'amostra-git',
     topic: 'git',
     sample: true,
+    level: 1,
     title: 'Os primeiros commits',
     objectives: ['Executar o fluxo add e commit'],
     previously: 'O Git guarda o histórico em commits.',
@@ -96,7 +97,7 @@ describe('player', () => {
     expect(await screen.findByRole('heading', { name: 'O que o git status mostra?' })).toBeTruthy();
     await user.keyboard('2');
     await user.keyboard('{Enter}');
-    expect(await screen.findByText('Certo!')).toBeTruthy();
+    expect((await screen.findAllByText('Certo!')).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Fechar a cena' }));
     await user.click(screen.getByRole('button', { name: 'Ir agora' }));
 
@@ -109,7 +110,7 @@ describe('player', () => {
     await user.type(screen.getByRole('textbox', { name: 'Comando' }), 'git commit notas.md');
     await user.click(screen.getByRole('button', { name: 'Conferir' }));
     expect(await screen.findByText('Primeiro o arquivo precisa ser preparado.')).toBeTruthy();
-    expect(screen.getByText('Ainda não. Vale rever o porquê.')).toBeTruthy();
+    expect(screen.getAllByText('Ainda não. Vale rever o porquê.').length).toBeGreaterThan(0);
     expect(screen.getByText('git add notas.md prepara o arquivo.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Fechar a cena' }));
     await user.click(screen.getByRole('button', { name: 'Ir agora' }));

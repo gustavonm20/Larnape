@@ -11,6 +11,15 @@ import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
 import type { Content } from './content/load.ts';
 import type { EpisodeSummary, PlayableEpisode } from '../shared/schemas/episode.ts';
+import {
+  placementInputSchema,
+  placementTopicSchema,
+  type EditRoomView,
+  type PlacementBank,
+  type PlacementOutcome,
+  type PlacementTopic,
+  type UnpluggedSet,
+} from '../shared/schemas/practice.ts';
 import type { Database } from './db/database.ts';
 import { listMilestones, updateMilestone } from './repositories/milestones.ts';
 import {
@@ -31,6 +40,7 @@ import {
   listActivityProgress,
   progressSummary,
   recordAttempt,
+  sessionKindOf,
   skipActivity,
   startSession,
   streakRules,
@@ -49,6 +59,16 @@ import {
 } from './services/review.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
 import { episodeList, playableEpisode } from './services/episodes.ts';
+import {
+  PracticeError,
+  editRoom,
+  noteMistake,
+  placementBank,
+  placementTopics,
+  savePlacement,
+  unpluggedSet,
+  type PracticeContext,
+} from './services/practice.ts';
 import { localDay } from '../shared/domain/calendar.ts';
 import { computeDeadline } from '../shared/domain/plan.ts';
 import {
@@ -289,14 +309,14 @@ export function createApi({ database, content, clock }: ApiDeps) {
 
   api.post('/attempts', requirePerson, jsonBody(attemptInputSchema), async (c) => {
     const person = c.get('person');
+    const input = c.req.valid('json');
     try {
-      const id = await recordAttempt(
-        db,
-        person.id,
-        c.req.valid('json'),
-        await todayFor(person.id),
-        clock(),
-      );
+      const id = await recordAttempt(db, person.id, input, await todayFor(person.id), clock());
+      // A wrong answer becomes a card in the Ensaios (Sala de edição, Phase 2.5),
+      // except in a placement test, which only measures.
+      if ((await sessionKindOf(db, person.id, input.sessionId)) !== 'placement') {
+        await noteMistake(await practiceContext(person), input, clock());
+      }
       return c.json({ id }, 201);
     } catch (error) {
       return progressFail(c, error);
@@ -342,6 +362,73 @@ export function createApi({ database, content, clock }: ApiDeps) {
     const playable = playableEpisode(content, c.req.param('id'), who, settings, today);
     if (!playable) return fail(c, 404, 'not-found', 'Episódio não encontrado.');
     return c.json<PlayableEpisode>(playable);
+  });
+
+  // ---- Sala de edição, nivelamento and desplugada (Phase 2.5) ----
+
+  async function practiceContext(person: StoredPerson): Promise<PracticeContext> {
+    const settings = await getSettings(db, person.id);
+    return { db, content, personId: person.id, language: settings.language };
+  }
+
+  function practiceFail(c: Context, error: unknown) {
+    if (error instanceof PracticeError) {
+      return fail(c, error.code === 'not-found' ? 404 : 400, error.code, error.message);
+    }
+    throw error;
+  }
+
+  api.get('/edit-room', requirePerson, async (c) =>
+    c.json<EditRoomView>(await editRoom(await practiceContext(c.get('person')))),
+  );
+
+  api.get('/placement', requirePerson, async (c) =>
+    c.json<PlacementTopic[]>(await placementTopics(await practiceContext(c.get('person')))),
+  );
+
+  api.get('/placement/:topic', requirePerson, async (c) => {
+    const topic = placementTopicSchema.safeParse(c.req.param('topic'));
+    if (!topic.success) return fail(c, 404, 'not-found', 'Fundamento não encontrado.');
+    try {
+      return c.json<PlacementBank>(
+        placementBank(await practiceContext(c.get('person')), topic.data),
+      );
+    } catch (error) {
+      return practiceFail(c, error);
+    }
+  });
+
+  api.post('/placement/:topic', requirePerson, jsonBody(placementInputSchema), async (c) => {
+    const topic = placementTopicSchema.safeParse(c.req.param('topic'));
+    if (!topic.success) return fail(c, 404, 'not-found', 'Fundamento não encontrado.');
+    const person = c.get('person');
+    const { today, who } = await episodeContext(person);
+    const done = new Set(
+      (await listActivityProgress(db, person.id))
+        .filter((a) => a.status !== 'in-progress')
+        .map((a) => a.activityId),
+    );
+    try {
+      return c.json<PlacementOutcome>(
+        await savePlacement(
+          await practiceContext(person),
+          topic.data,
+          c.req.valid('json'),
+          who,
+          done,
+          today,
+          clock(),
+        ),
+      );
+    } catch (error) {
+      return practiceFail(c, error);
+    }
+  });
+
+  api.get('/unplugged', requirePerson, async (c) => {
+    const person = c.get('person');
+    const { today, who } = await episodeContext(person);
+    return c.json<UnpluggedSet>(await unpluggedSet(await practiceContext(person), who, today));
   });
 
   // ---- Ensaios: spaced repetition with FSRS (Phase 2.3) ----

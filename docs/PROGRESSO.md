@@ -6,7 +6,7 @@ Atualizado em 21/12/2026.
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
-| 2 · Motor de aprendizagem | **Em andamento:** etapas 2.1 (regras), 2.2 (banco e API), 2.3 (Ensaios) e 2.4 (player e exercícios) prontas |
+| 2 · Motor de aprendizagem | **Em andamento:** **etapas 2.1 a 2.5 prontas; aguardando sua validação** |
 | 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
@@ -19,6 +19,24 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 21/12/2026: Fase 2.5 (Sala de edição, nivelamento, desplugada e sons, ADR 0021)
+
+- **Sala de edição:** o erro vira card nos Ensaios e uma tomada para refazer.
+- **Nivelamento:** adaptativo, com o banco de teste escrito por um agente (35 questões novas de SQL, Git, Python e Linux) e a opção de pular episódios.
+- **Desplugada:** a sessão sem IA do dia, com XP próprio.
+- **Sons:** ao terminar o episódio ou a desplugada, e ao bater a meta do dia.
+- **Revisão da 2.4 por um agente:** 10 achados, todos corrigidos. Entre eles:
+  - atalhos que mudavam a resposta;
+  - Enter que conferia um Parsons intocado;
+  - o resumo dizia que salvou sem salvar;
+  - aspas curvas do celular davam o comando como errado;
+  - acessibilidade.
+- **`npm run check`:** passa (253 testes).
+- **Conferido no navegador em 375 px:** Sala de edição (refazer com aspas curvas), nivelamento, desplugada e Início.
+- **Fase 2 completa: parada para a sua validação** (CLAUDE.md).
 
 ---
 

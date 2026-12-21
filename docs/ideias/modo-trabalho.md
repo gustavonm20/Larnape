@@ -160,6 +160,13 @@ Respondidas:
 
 ## Evolução
 
+### v12 · 21/12/2026
+A Sala de edição e a desplugada trazem duas ideias:
+- **Chamado reaberto vira "tomada para refazer"** (§5). Um chamado que voltou depois de fechado aparece numa lista própria, com o que foi tentado, como na Sala de edição. Sem culpa: é só o que falta resolver.
+- **Revisão sem consulta dos procedimentos** (§6). Uma vez por semana, um Parsons sem consulta com um procedimento do trabalho, só no aparelho e fora do XP.
+
+Motivo: os mesmos motores, sem misturar trabalho e estudo.
+
 ### v11 · 21/12/2026
 A etapa 2.4 trouxe o player e os 9 tipos de exercício. Três ideias entram aqui:
 - **Do procedimento ao Parsons** (§6). Um procedimento da base de conhecimento (por exemplo, "liberar acesso a uma pasta") pode virar um exercício "ponha em ordem" com os passos dele. É o jeito mais rápido de fixar uma sequência que se repete. Como o card do trabalho, esse exercício fica só no aparelho e leva a etiqueta `trabalho`.

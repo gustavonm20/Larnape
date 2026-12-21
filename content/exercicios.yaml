@@ -479,3 +479,1310 @@
   explanation:
     pt: A área de preparação é o "rascunho do próximo commit". Ela deixa você montar commits pequenos e com um assunto só, que são mais fáceis de revisar.
     en: The staging area is the "draft of the next commit". It lets you build small commits about one thing, which are easier to review.
+
+# ---------------------------------------------------------------- Nivelamento
+# Banco do teste de nivelamento: perguntas rápidas, corrigidas na hora, das
+# dificuldades 1 a 5 para sql, git, python e linux. Marcadas com a tag
+# nivelamento.
+
+# SQL ------------------------------------------------------------------
+
+- id: sql-nivel-having
+  type: fill-code
+  topic: sql
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: Complete a consulta para listar os cursos com mais de 10 matrículas.
+    en: Complete the query to list the courses with more than 10 enrollments.
+  code: |-
+    SELECT curso, COUNT(*) AS total
+    FROM matriculas
+    [[1]] curso
+    [[2]] COUNT(*) > 10;
+  caseSensitive: false
+  blanks:
+    - id: '1'
+      accept: [GROUP BY]
+      near:
+        - answer: ORDER BY
+          feedback:
+            pt: ORDER BY só ordena. Para juntar as linhas por curso e contar cada grupo, use GROUP BY.
+            en: ORDER BY only sorts. To gather the rows by course and count each group, use GROUP BY.
+    - id: '2'
+      accept: [HAVING]
+      near:
+        - answer: WHERE
+          feedback:
+            pt: WHERE filtra linhas antes de agrupar e não aceita COUNT(*). Para filtrar grupos, use HAVING.
+            en: WHERE filters rows before grouping and does not accept COUNT(*). To filter groups, use HAVING.
+  wrongFeedback:
+    pt: Primeiro as linhas viram grupos, depois os grupos são filtrados.
+    en: First the rows become groups, then the groups are filtered.
+  explanation:
+    pt: GROUP BY curso junta as matrículas de cada curso, e HAVING COUNT(*) > 10 guarda só os grupos com mais de 10 linhas. O WHERE age antes dos grupos existirem, por isso não serve aqui.
+    en: GROUP BY curso gathers the enrollments of each course, and HAVING COUNT(*) > 10 keeps only the groups with more than 10 rows. WHERE acts before the groups exist, so it does not fit here.
+
+- id: sql-nivel-left-join
+  type: predict-output
+  topic: sql
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: As tabelas têm os dados dos comentários. Qual é o resultado da consulta?
+    en: The tables hold the data in the comments. What is the result of the query?
+  code: |-
+    -- alunos
+    -- id | nome
+    -- 1  | Ana
+    -- 2  | Bia
+    -- 3  | Caio
+    -- matriculas
+    -- aluno_id | curso
+    -- 1        | ADS
+    -- 1        | Redes
+    -- 3        | ADS
+    SELECT a.nome, COUNT(m.curso) AS cursos
+    FROM alunos a
+    LEFT JOIN matriculas m ON m.aluno_id = a.id
+    GROUP BY a.nome
+    ORDER BY a.nome;
+  options:
+    - id: com-zero
+      correct: true
+      code: Ana 2, Bia 0, Caio 1
+    - id: sem-bia
+      code: Ana 2, Caio 1
+      feedback:
+        pt: Assim seria com INNER JOIN. O LEFT JOIN mantém todos os alunos, até a Bia, que não tem matrícula.
+        en: That is what an INNER JOIN gives. LEFT JOIN keeps every student, even Bia, who has no enrollment.
+    - id: bia-um
+      code: Ana 2, Bia 1, Caio 1
+      feedback:
+        pt: Isso seria com COUNT(*), que conta a linha da Bia. COUNT(m.curso) ignora valores NULL, e o curso da Bia veio NULL.
+        en: That would be COUNT(*), which counts Bia's row. COUNT(m.curso) skips NULL values, and Bia's course came back NULL.
+    - id: ana-um
+      code: Ana 1, Bia 0, Caio 1
+      feedback:
+        pt: A Ana tem duas linhas em matriculas, e as duas se ligam a ela no JOIN.
+        en: Ana has two rows in matriculas, and both join to her.
+  explanation:
+    pt: O LEFT JOIN traz todos os alunos. Quem não tem matrícula (a Bia) vem com as colunas de matriculas em NULL. COUNT(m.curso) conta só valores não nulos, então a Bia fica com 0.
+    en: LEFT JOIN brings every student. Whoever has no enrollment (Bia) comes with the matriculas columns as NULL. COUNT(m.curso) counts only non-null values, so Bia ends up with 0.
+
+- id: sql-nivel-and-or
+  type: find-bug
+  topic: sql
+  difficulty: 4
+  aiGenerated: true
+  tags: [nivelamento]
+  prompt:
+    pt: Uma IA escreveu esta consulta para listar os alunos de ADS ou de Redes a partir do 4º semestre. Ela traz alunos de ADS do 1º semestre. Em que linha está o erro?
+    en: An AI wrote this query to list the ADS or Redes students from the 4th semester on. It brings ADS students from the 1st semester. Which line has the bug?
+  code: |-
+    SELECT nome
+    FROM alunos
+    WHERE curso = 'ADS' OR curso = 'Redes' AND semestre >= 4
+    ORDER BY nome;
+  bugLine: 3
+  fix: WHERE (curso = 'ADS' OR curso = 'Redes') AND semestre >= 4
+  lineFeedback:
+    '1':
+      pt: SELECT nome está certo. É a coluna pedida.
+      en: SELECT nome is fine. It is the column asked for.
+    '2':
+      pt: FROM alunos está certo. A tabela é essa.
+      en: FROM alunos is fine. That is the table.
+    '4':
+      pt: O ORDER BY só ordena. Ele não decide quais alunos entram.
+      en: ORDER BY only sorts. It does not decide which students come in.
+  wrongFeedback:
+    pt: Olhe para a mistura de AND e OR na mesma condição.
+    en: Look at the mix of AND and OR in the same condition.
+  explanation:
+    pt: O AND é avaliado antes do OR. A condição vira "curso = 'ADS'" OU "(Redes e semestre >= 4)", então todo aluno de ADS passa. Os parênteses, ou curso IN ('ADS', 'Redes'), resolvem.
+    en: AND is evaluated before OR. The condition becomes "curso = 'ADS'" OR "(Redes and semestre >= 4)", so every ADS student gets through. Parentheses, or curso IN ('ADS', 'Redes'), fix it.
+
+- id: sql-nivel-avg-null
+  type: predict-output
+  topic: sql
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: A tabela notas tem os dados do comentário. Qual é o resultado da consulta?
+    en: The notas table holds the data in the comment. What is the result of the query?
+  code: |-
+    -- notas
+    -- aluno | nota
+    -- Ana   | 10
+    -- Bia   | NULL
+    -- Caio  | 6
+    -- Davi  | 8
+    SELECT AVG(nota) FROM notas;
+  options:
+    - id: oito
+      correct: true
+      code: '8'
+    - id: seis
+      code: '6'
+      feedback:
+        pt: Seis seria dividir 24 por 4, como se o NULL fosse zero. O AVG ignora o NULL e divide por 3.
+        en: Six would be 24 divided by 4, as if NULL were zero. AVG skips the NULL and divides by 3.
+    - id: nulo
+      code: 'NULL'
+      feedback:
+        pt: Numa conta como nota + 1, um NULL deixa tudo NULL. Mas o AVG é uma agregação e simplesmente pula os NULL.
+        en: In arithmetic such as nota + 1, a NULL makes everything NULL. But AVG is an aggregate and simply skips NULLs.
+    - id: erro
+      text:
+        pt: Um erro, por causa do NULL
+        en: An error, because of the NULL
+      feedback:
+        pt: NULL numa coluna é normal e não gera erro. As funções de agregação sabem lidar com ele.
+        en: NULL in a column is normal and does not cause an error. Aggregate functions know how to handle it.
+  explanation:
+    pt: AVG, SUM, MIN, MAX e COUNT(coluna) ignoram os NULL. A média é (10 + 6 + 8) / 3 = 8. Conforme o banco, aparece como 8, 8.0 ou 8.0000. Se o NULL devesse valer zero, use AVG(COALESCE(nota, 0)).
+    en: AVG, SUM, MIN, MAX and COUNT(column) skip NULLs. The average is (10 + 6 + 8) / 3 = 8. Depending on the database, it shows as 8, 8.0 or 8.0000. If NULL should count as zero, use AVG(COALESCE(nota, 0)).
+
+- id: sql-nivel-not-in-null
+  type: predict-output
+  topic: sql
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: As tabelas têm os dados dos comentários. Quais nomes a consulta devolve?
+    en: The tables hold the data in the comments. Which names does the query return?
+  code: |-
+    -- alunos
+    -- id | nome
+    -- 1  | Ana
+    -- 2  | Bia
+    -- 3  | Caio
+    -- bolsas
+    -- aluno_id
+    -- 1
+    -- NULL
+    SELECT nome FROM alunos
+    WHERE id NOT IN (SELECT aluno_id FROM bolsas);
+  options:
+    - id: nenhum
+      correct: true
+      text:
+        pt: Nenhuma linha
+        en: No rows
+    - id: bia-caio
+      code: Bia, Caio
+      feedback:
+        pt: Seria isso se não houvesse o NULL em bolsas. Com ele, nenhum id passa no NOT IN.
+        en: That would be the answer without the NULL in bolsas. With it, no id gets through the NOT IN.
+    - id: ana
+      code: Ana
+      feedback:
+        pt: A Ana tem bolsa (id 1), então ela é justamente quem o NOT IN tira.
+        en: Ana has a scholarship (id 1), so she is exactly who the NOT IN removes.
+    - id: erro
+      text:
+        pt: Um erro, por causa do NULL na subconsulta
+        en: An error, because of the NULL in the subquery
+      feedback:
+        pt: A consulta roda sem erro. O NULL não quebra nada, só muda o resultado em silêncio.
+        en: The query runs without an error. The NULL breaks nothing, it just changes the result silently.
+  explanation:
+    pt: 2 NOT IN (1, NULL) vira 2 <> 1 AND 2 <> NULL. Comparar com NULL dá "desconhecido", e o WHERE só deixa passar o verdadeiro. Por isso nenhuma linha volta. Use NOT EXISTS ou filtre WHERE aluno_id IS NOT NULL na subconsulta.
+    en: 2 NOT IN (1, NULL) becomes 2 <> 1 AND 2 <> NULL. Comparing with NULL gives "unknown", and WHERE only lets true through. That is why no rows come back. Use NOT EXISTS, or filter WHERE aluno_id IS NOT NULL in the subquery.
+
+- id: sql-nivel-diferente-null
+  type: true-false
+  topic: sql
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: "Verdadeiro ou falso: SELECT nome FROM alunos WHERE curso <> 'ADS'; também traz os alunos com curso NULL."
+    en: "True or false: SELECT nome FROM alunos WHERE curso <> 'ADS'; also brings the students whose curso is NULL."
+  answer: false
+  wrongFeedback:
+    pt: É falso. Os alunos com curso NULL ficam de fora.
+    en: It is false. The students with a NULL curso are left out.
+  justifications:
+    - id: desconhecido
+      correct: true
+      text:
+        pt: NULL <> 'ADS' dá "desconhecido", e o WHERE só deixa passar o que é verdadeiro.
+        en: NULL <> 'ADS' gives "unknown", and WHERE only lets through what is true.
+    - id: diferente
+      text:
+        pt: NULL é diferente de 'ADS', então a condição é verdadeira.
+        en: NULL is different from 'ADS', so the condition is true.
+      feedback:
+        pt: Parece lógico, mas em SQL qualquer comparação com NULL dá "desconhecido", nem verdadeiro nem falso.
+        en: It sounds logical, but in SQL any comparison with NULL gives "unknown", neither true nor false.
+    - id: erro
+      text:
+        pt: A consulta dá erro quando encontra um NULL.
+        en: The query fails when it finds a NULL.
+      feedback:
+        pt: Não há erro. A linha com NULL só não passa no filtro.
+        en: There is no error. The row with NULL just does not pass the filter.
+  explanation:
+    pt: SQL usa lógica de três valores. Qualquer comparação com NULL dá "desconhecido", e o WHERE descarta isso. Para incluir os sem curso, escreva WHERE curso <> 'ADS' OR curso IS NULL.
+    en: SQL uses three-valued logic. Any comparison with NULL gives "unknown", and WHERE drops it. To include the ones without a course, write WHERE curso <> 'ADS' OR curso IS NULL.
+
+# Git ------------------------------------------------------------------
+
+- id: git-nivel-branch-criar
+  type: type-command
+  topic: git
+  difficulty: 3
+  shell: bash
+  tags: [nivelamento]
+  prompt:
+    pt: Crie um branch chamado relatorio e já mude para ele, com um só comando.
+    en: Create a branch named relatorio and switch to it right away, with a single command.
+  accept:
+    - git switch -c relatorio
+    - git switch --create relatorio
+    - git checkout -b relatorio
+  near:
+    - answer: git branch relatorio
+      feedback:
+        pt: O git branch cria o branch, mas você continua no atual. Falta mudar para ele.
+        en: git branch creates the branch, but you stay on the current one. You still need to switch to it.
+    - answer: git switch relatorio
+      feedback:
+        pt: Sem o -c, o switch só muda para um branch que já existe.
+        en: Without -c, switch only moves to a branch that already exists.
+  wrongFeedback:
+    pt: Use git switch com a opção que cria o branch.
+    en: Use git switch with the option that creates the branch.
+  explanation:
+    pt: git switch -c relatorio cria o branch a partir de onde você está e já muda para ele. O git checkout -b relatorio faz o mesmo, no jeito mais antigo.
+    en: git switch -c relatorio creates the branch from where you are and switches to it. git checkout -b relatorio does the same, the older way.
+
+- id: git-nivel-pull
+  type: true-false
+  topic: git
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: "Verdadeiro ou falso: o git pull baixa as novidades do remoto e já as junta ao seu branch atual."
+    en: "True or false: git pull downloads the news from the remote and already joins them into your current branch."
+  answer: true
+  wrongFeedback:
+    pt: É verdadeiro. O pull baixa e integra no mesmo passo.
+    en: It is true. pull downloads and integrates in the same step.
+  justifications:
+    - id: fetch-merge
+      correct: true
+      text:
+        pt: Ele faz um git fetch e depois integra, com merge (ou rebase, se estiver configurado).
+        en: It runs a git fetch and then integrates, with a merge (or a rebase, if configured).
+    - id: so-baixa
+      text:
+        pt: Ele só baixa, sem mexer no seu branch.
+        en: It only downloads, without touching your branch.
+      feedback:
+        pt: Quem só baixa é o git fetch. O pull baixa e integra.
+        en: The one that only downloads is git fetch. pull downloads and integrates.
+    - id: envia
+      text:
+        pt: Ele envia os seus commits e baixa os dos outros.
+        en: It sends your commits and downloads the others'.
+      feedback:
+        pt: O pull não envia nada. Quem envia é o git push.
+        en: pull sends nothing. git push is the one that sends.
+  explanation:
+    pt: git pull é um git fetch (baixar) seguido de uma integração no branch atual. Se os dois lados tiverem commits novos e nada estiver configurado, as versões recentes do Git pedem que você escolha entre merge e rebase. Para olhar antes de integrar, rode git fetch.
+    en: git pull is a git fetch (download) followed by an integration into the current branch. If both sides have new commits and nothing is configured, recent Git versions ask you to choose between merge and rebase. To look before integrating, run git fetch.
+
+- id: git-nivel-pares-desfazer
+  type: match-pairs
+  topic: git
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: Ligue cada comando ao que ele desfaz.
+    en: Match each command with what it undoes.
+  pairs:
+    - id: restore
+      left: { code: git restore notas.md }
+      right:
+        text:
+          pt: Descarta as mudanças do arquivo que ainda não foram preparadas
+          en: Discards the changes to the file that are not staged yet
+      feedback:
+        pt: git restore com só o arquivo volta o arquivo ao que está preparado. As mudanças descartadas não voltam.
+        en: git restore with just the file brings it back to what is staged. The discarded changes do not come back.
+    - id: restore-staged
+      left: { code: git restore --staged notas.md }
+      right:
+        text:
+          pt: Tira o arquivo da área de preparação, sem perder as mudanças
+          en: Takes the file out of the staging area, without losing the changes
+      feedback:
+        pt: Com --staged, o restore mexe só na área de preparação. O arquivo continua editado.
+        en: With --staged, restore touches only the staging area. The file stays edited.
+    - id: amend
+      left: { code: git commit --amend }
+      right:
+        text:
+          pt: Refaz o último commit, para corrigir a mensagem ou o conteúdo
+          en: Redoes the last commit, to fix the message or the content
+      feedback:
+        pt: O --amend troca o último commit por um novo, com o que estiver preparado agora.
+        en: The --amend option replaces the last commit with a new one, with whatever is staged now.
+    - id: revert
+      left: { code: git revert HEAD }
+      right:
+        text:
+          pt: Cria um commit novo que desfaz o último
+          en: Creates a new commit that undoes the last one
+      feedback:
+        pt: O revert não apaga nada do histórico. Ele acrescenta um commit com o contrário.
+        en: revert erases nothing from the history. It adds a commit with the opposite change.
+  explanation:
+    pt: restore descarta edições, restore --staged desfaz o add, commit --amend refaz o último commit e revert desfaz um commit criando outro, sem reescrever o histórico.
+    en: restore discards edits, restore --staged undoes the add, commit --amend redoes the last commit and revert undoes a commit by creating another one, without rewriting history.
+
+- id: git-nivel-gitignore
+  type: multiple-choice
+  topic: git
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: Você pôs *.log no .gitignore, mas o git status ainda mostra app.log como modificado. Por quê?
+    en: You added *.log to .gitignore, but git status still shows app.log as modified. Why?
+  options:
+    - id: ja-acompanhado
+      correct: true
+      text:
+        pt: O app.log já era acompanhado pelo Git, e o .gitignore só vale para arquivos não acompanhados
+        en: app.log was already tracked by Git, and .gitignore only applies to untracked files
+    - id: precisa-commit
+      text:
+        pt: O .gitignore só começa a valer depois de entrar num commit
+        en: .gitignore only takes effect after it goes into a commit
+      feedback:
+        pt: O .gitignore vale assim que é salvo, mesmo antes do commit. O motivo é outro.
+        en: .gitignore applies as soon as it is saved, even before the commit. The reason is something else.
+    - id: padrao
+      text:
+        pt: O padrão *.log não pega app.log, seria preciso escrever o nome inteiro
+        en: The *.log pattern does not match app.log, you would need the full name
+      feedback:
+        pt: O * pega qualquer nome, então *.log pega app.log. O padrão está certo.
+        en: The * matches any name, so *.log matches app.log. The pattern is right.
+    - id: push
+      text:
+        pt: É preciso rodar git push para o .gitignore valer
+        en: You need to run git push for .gitignore to apply
+      feedback:
+        pt: O .gitignore age no seu repositório local. O push não tem nada a ver com isso.
+        en: .gitignore acts on your local repository. push has nothing to do with it.
+  explanation:
+    pt: O .gitignore impede que arquivos novos entrem no Git. Um arquivo que já é acompanhado continua sendo. Para parar de acompanhar sem apagar do disco, rode git rm --cached app.log e faça um commit.
+    en: .gitignore keeps new files out of Git. A file that is already tracked stays tracked. To stop tracking it without deleting it from disk, run git rm --cached app.log and commit.
+
+- id: git-nivel-diff-staged
+  type: predict-output
+  topic: git
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: Num repositório sem outras mudanças, você roda estes comandos. O que o git diff mostra?
+    en: In a repository with no other changes, you run these commands. What does git diff show?
+  code: |-
+    $ echo "linha nova" >> notas.md
+    $ git add notas.md
+    $ git diff
+  options:
+    - id: vazio
+      correct: true
+      text:
+        pt: Nada, a saída fica vazia
+        en: Nothing, the output is empty
+    - id: linha
+      code: +linha nova
+      feedback:
+        pt: Isso aparece com git diff --staged. Sem opção, o git diff compara os arquivos com a área de preparação, e ali já está tudo igual.
+        en: That shows with git diff --staged. With no option, git diff compares the files with the staging area, and there everything already matches.
+    - id: nothing
+      code: nothing to commit, working tree clean
+      feedback:
+        pt: Essa frase é do git status, e ainda há algo preparado para o commit.
+        en: That sentence comes from git status, and there is still something staged for the commit.
+    - id: erro
+      text:
+        pt: Um erro, porque o arquivo já foi preparado
+        en: An error, because the file is already staged
+      feedback:
+        pt: O git diff não dá erro nesse caso. Ele só não acha diferença.
+        en: git diff does not fail in this case. It just finds no difference.
+  explanation:
+    pt: git diff sem opção mostra o que mudou e ainda não foi preparado. Depois do add, a mudança está na área de preparação, então não sobra diferença. Para ver o que vai no commit, use git diff --staged.
+    en: git diff with no option shows what changed and is not staged yet. After the add, the change is in the staging area, so no difference is left. To see what goes into the commit, use git diff --staged.
+
+- id: git-nivel-reset-soft
+  type: multiple-choice
+  topic: git
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: Você fez um commit cedo demais e rodou git reset --soft HEAD~1. O que acontece com as mudanças desse commit?
+    en: You made a commit too early and ran git reset --soft HEAD~1. What happens to the changes in that commit?
+  options:
+    - id: preparadas
+      correct: true
+      text:
+        pt: O commit sai do branch e as mudanças continuam preparadas, prontas para outro commit
+        en: The commit leaves the branch and the changes stay staged, ready for another commit
+    - id: apagadas
+      text:
+        pt: As mudanças são apagadas dos arquivos
+        en: The changes are erased from the files
+      feedback:
+        pt: Isso é o --hard, que descarta as mudanças. O --soft não toca nos arquivos.
+        en: That is --hard, which throws the changes away. --soft does not touch the files.
+    - id: nao-preparadas
+      text:
+        pt: As mudanças ficam nos arquivos, mas fora da área de preparação
+        en: The changes stay in the files, but out of the staging area
+      feedback:
+        pt: Isso é o --mixed, o padrão quando não se passa opção. O --soft mantém tudo preparado.
+        en: That is --mixed, the default when no option is given. --soft keeps everything staged.
+    - id: remoto
+      text:
+        pt: O commit também some do GitHub
+        en: The commit also disappears from GitHub
+      feedback:
+        pt: O reset só move o seu branch local. O remoto não muda até você enviar algo.
+        en: reset only moves your local branch. The remote does not change until you send something.
+  explanation:
+    pt: O reset move o branch para trás. Com --soft, a área de preparação e os arquivos ficam como estavam, então as mudanças do commit desfeito continuam preparadas. --mixed tira da preparação e --hard descarta tudo.
+    en: reset moves the branch back. With --soft, the staging area and the files stay as they were, so the changes of the undone commit remain staged. --mixed unstages them and --hard throws everything away.
+
+- id: git-nivel-revert-compartilhado
+  type: find-bug
+  topic: git
+  difficulty: 5
+  aiGenerated: true
+  tags: [nivelamento]
+  prompt:
+    pt: Uma IA sugeriu estes comandos para desfazer um commit que já está no main, o branch que a equipe toda usa. Em que linha está o problema?
+    en: An AI suggested these commands to undo a commit that is already on main, the branch the whole team uses. Which line has the problem?
+  code: |-
+    git switch main
+    git pull
+    git reset --hard HEAD~1
+    git push --force
+  bugLine: 3
+  fix: git revert HEAD
+  lineFeedback:
+    '1':
+      pt: Ir para o main está certo. É lá que está o commit.
+      en: Going to main is fine. That is where the commit is.
+    '2':
+      pt: Atualizar antes de mexer está certo.
+      en: Updating before changing anything is fine.
+    '4':
+      pt: O push forçado só é preciso por causa da linha anterior. Com a correção certa, um git push normal basta.
+      en: The forced push is only needed because of the line before. With the right fix, a normal git push is enough.
+  wrongFeedback:
+    pt: Pense no que acontece com quem já baixou esse commit.
+    en: Think about what happens to the people who already pulled that commit.
+  explanation:
+    pt: O reset reescreve o histórico, e o push --force joga fora o commit no remoto, que os colegas já têm. Num branch compartilhado, git revert HEAD cria um commit novo que desfaz o anterior, e um git push normal envia.
+    en: reset rewrites history, and push --force throws away the commit on the remote, which teammates already have. On a shared branch, git revert HEAD creates a new commit that undoes the previous one, and a normal git push sends it.
+
+# Python ---------------------------------------------------------------
+
+- id: python-nivel-indentacao
+  type: true-false
+  topic: python
+  difficulty: 1
+  tags: [nivelamento]
+  prompt:
+    pt: "Verdadeiro ou falso: em Python, a indentação (o recuo no começo da linha) faz parte da sintaxe."
+    en: "True or false: in Python, indentation (the space at the start of a line) is part of the syntax."
+  answer: true
+  wrongFeedback:
+    pt: É verdadeiro. Em Python, o recuo diz o que está dentro de um if, de um for ou de uma função.
+    en: It is true. In Python, the indentation says what is inside an if, a for or a function.
+  justifications:
+    - id: blocos
+      correct: true
+      text:
+        pt: É o recuo que mostra quais linhas pertencem a cada bloco.
+        en: The indentation is what shows which lines belong to each block.
+    - id: estetica
+      text:
+        pt: O recuo é só para deixar o código bonito, e o Python ignora.
+        en: Indentation is just to make the code look nice, and Python ignores it.
+      feedback:
+        pt: Em muitas linguagens é assim, mas não em Python. Um recuo errado dá IndentationError ou muda o que o código faz.
+        en: That is true in many languages, but not in Python. Wrong indentation gives an IndentationError or changes what the code does.
+    - id: chaves
+      text:
+        pt: Os blocos são marcados com chaves { }, como em Java.
+        en: Blocks are marked with braces { }, as in Java.
+      feedback:
+        pt: Em Python, chaves criam dicionários e conjuntos. Os blocos vêm do recuo.
+        en: In Python, braces create dictionaries and sets. Blocks come from indentation.
+  explanation:
+    pt: Python usa o recuo no lugar das chaves. Tudo que está recuado depois de uma linha terminada em dois-pontos faz parte daquele bloco.
+    en: Python uses indentation instead of braces. Everything indented after a line ending in a colon belongs to that block.
+
+- id: python-nivel-pares-tipos
+  type: match-pairs
+  topic: python
+  difficulty: 1
+  tags: [nivelamento]
+  prompt:
+    pt: Ligue cada valor ao seu tipo.
+    en: Match each value with its type.
+  pairs:
+    - id: int
+      left: { code: '42' }
+      right:
+        text:
+          pt: Número inteiro (int)
+          en: Whole number (int)
+      feedback:
+        pt: 42, sem aspas e sem ponto, é um número inteiro.
+        en: 42, with no quotes and no dot, is a whole number.
+    - id: float
+      left: { code: '3.14' }
+      right:
+        text:
+          pt: Número com casas decimais (float)
+          en: Number with decimals (float)
+      feedback:
+        pt: Em Python, as casas decimais vêm depois de um ponto. 3.14 é um float.
+        en: In Python, decimals come after a dot. 3.14 is a float.
+    - id: str
+      left: { code: '"42"' }
+      right:
+        text:
+          pt: Texto (str)
+          en: Text (str)
+      feedback:
+        pt: Entre aspas é texto, mesmo que pareça um número.
+        en: Anything in quotes is text, even if it looks like a number.
+    - id: bool
+      left: { code: 'True' }
+      right:
+        text:
+          pt: Verdadeiro ou falso (bool)
+          en: True or false (bool)
+      feedback:
+        pt: True e False, com a primeira letra maiúscula, são os dois valores do tipo bool.
+        en: True and False, with a capital first letter, are the two values of the bool type.
+  explanation:
+    pt: 42 é int, 3.14 é float, "42" é str (as aspas fazem dele texto) e True é bool. A função type() mostra o tipo de qualquer valor.
+    en: 42 is an int, 3.14 is a float, "42" is a str (the quotes make it text) and True is a bool. The type() function shows the type of any value.
+
+- id: python-nivel-texto-vezes
+  type: predict-output
+  topic: python
+  difficulty: 2
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    x = 3
+    y = "3"
+    print(x * 2, y * 2)
+  options:
+    - id: certo
+      correct: true
+      code: 6 33
+    - id: seis-seis
+      code: 6 6
+      feedback:
+        pt: O y é o texto "3", não o número. Texto vezes 2 repete o texto.
+        en: y is the text "3", not the number. Text times 2 repeats the text.
+    - id: trinta-tres
+      code: 33 33
+      feedback:
+        pt: O x é o número 3, então x * 2 é a conta, e dá 6.
+        en: x is the number 3, so x * 2 is arithmetic, and it gives 6.
+    - id: erro
+      code: TypeError
+      feedback:
+        pt: Texto vezes inteiro é permitido e repete o texto. O TypeError aparece ao somar texto com número, como em y + 1.
+        en: Text times an integer is allowed and repeats the text. The TypeError shows up when adding text and a number, as in y + 1.
+  explanation:
+    pt: Com números, * multiplica (3 * 2 = 6). Com texto, * repete ("3" * 2 = "33"). O print separa os dois valores com um espaço.
+    en: With numbers, * multiplies (3 * 2 = 6). With text, * repeats ("3" * 2 = "33"). print separates the two values with a space.
+
+- id: python-nivel-range
+  type: fill-code
+  topic: python
+  difficulty: 2
+  tags: [nivelamento]
+  prompt:
+    pt: Complete o código para mostrar os números de 1 a 5, um por linha.
+    en: Complete the code to print the numbers from 1 to 5, one per line.
+  code: |-
+    for n in [[1]](1, [[2]]):
+        print(n)
+  blanks:
+    - id: '1'
+      accept: [range]
+      near:
+        - answer: len
+          feedback:
+            pt: O len conta os itens de algo. Para gerar uma sequência de números, use range.
+            en: len counts the items of something. To make a sequence of numbers, use range.
+    - id: '2'
+      accept: ['6']
+      near:
+        - answer: '5'
+          feedback:
+            pt: O range para antes do fim. range(1, 5) dá 1, 2, 3 e 4.
+            en: range stops before the end. range(1, 5) gives 1, 2, 3 and 4.
+  wrongFeedback:
+    pt: Lembre que o range começa no primeiro número e para antes do segundo.
+    en: Remember that range starts at the first number and stops before the second.
+  explanation:
+    pt: range(1, 6) gera 1, 2, 3, 4 e 5. O fim nunca entra, por isso é 6.
+    en: range(1, 6) makes 1, 2, 3, 4 and 5. The end never comes in, so it is 6.
+
+- id: python-nivel-fatias
+  type: predict-output
+  topic: python
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    nums = [10, 20, 30, 40]
+    print(nums[1], nums[-1], nums[1:3])
+  options:
+    - id: certo
+      correct: true
+      code: '20 40 [20, 30]'
+    - id: base-um
+      code: '10 40 [10, 20, 30]'
+      feedback:
+        pt: Em Python, as posições começam em 0. nums[1] é o segundo item, o 20.
+        en: In Python, positions start at 0. nums[1] is the second item, 20.
+    - id: fim-incluso
+      code: '20 40 [20, 30, 40]'
+      feedback:
+        pt: A fatia para antes do fim. nums[1:3] pega as posições 1 e 2, não a 3.
+        en: A slice stops before the end. nums[1:3] takes positions 1 and 2, not 3.
+    - id: menos-um
+      code: '20 10 [20, 30]'
+      feedback:
+        pt: O índice -1 é o último item, não o primeiro.
+        en: Index -1 is the last item, not the first.
+  explanation:
+    pt: nums[1] é 20 (as posições começam em 0), nums[-1] é o último, 40, e nums[1:3] pega da posição 1 até antes da 3, ou seja, [20, 30].
+    en: nums[1] is 20 (positions start at 0), nums[-1] is the last one, 40, and nums[1:3] takes from position 1 up to before 3, that is, [20, 30].
+
+- id: python-nivel-dicionario
+  type: predict-output
+  topic: python
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    estoque = {"banana": 3, "pera": 0}
+    estoque["pera"] += 2
+    estoque["uva"] = 1
+    print(len(estoque), estoque.get("kiwi", 0))
+  options:
+    - id: certo
+      correct: true
+      code: 3 0
+    - id: dois
+      code: 2 0
+      feedback:
+        pt: Atribuir a uma chave que não existe, como estoque["uva"] = 1, cria a chave. O dicionário passa a ter 3.
+        en: Assigning to a key that does not exist, like estoque["uva"] = 1, creates it. The dictionary now has 3.
+    - id: none
+      code: 3 None
+      feedback:
+        pt: O get devolve None só quando não há valor padrão. Aqui o padrão é 0.
+        en: get returns None only when there is no default. Here the default is 0.
+    - id: keyerror
+      code: KeyError
+      feedback:
+        pt: O get nunca dá KeyError. Quem dá é estoque["kiwi"], com colchetes.
+        en: get never raises KeyError. estoque["kiwi"], with brackets, would.
+  explanation:
+    pt: A pera vai de 0 para 2, a uva entra como chave nova, e o dicionário fica com 3 chaves. O get("kiwi", 0) devolve o padrão 0, porque kiwi não existe.
+    en: pera goes from 0 to 2, uva comes in as a new key, and the dictionary ends up with 3 keys. get("kiwi", 0) returns the default 0, because kiwi does not exist.
+
+- id: python-nivel-return-no-laco
+  type: find-bug
+  topic: python
+  difficulty: 3
+  aiGenerated: true
+  tags: [nivelamento]
+  prompt:
+    pt: Uma IA escreveu esta função para somar uma lista. O código mostra 1 em vez de 6. Em que linha está o erro?
+    en: An AI wrote this function to add up a list. The code prints 1 instead of 6. Which line has the bug?
+  code: |-
+    def soma(numeros):
+        total = 0
+        for n in numeros:
+            total += n
+            return total
+
+    print(soma([1, 2, 3]))
+  bugLine: 5
+  fix: '    return total'
+  lineFeedback:
+    '2':
+      pt: Começar o total em 0 está certo.
+      en: Starting total at 0 is fine.
+    '3':
+      pt: O for passa por cada número, como deveria.
+      en: The for goes through each number, as it should.
+    '4':
+      pt: total += n está certo. Ele soma cada número. O problema vem logo depois.
+      en: total += n is fine. It adds each number. The problem comes right after.
+    '7':
+      pt: A chamada está certa. A lista [1, 2, 3] deveria dar 6.
+      en: The call is fine. The list [1, 2, 3] should give 6.
+  wrongFeedback:
+    pt: Olhe para o recuo de cada linha dentro do for.
+    en: Look at the indentation of each line inside the for.
+  explanation:
+    pt: O return está recuado dentro do for, então a função termina na primeira volta, com total = 1. Ele precisa ficar alinhado com o for, para rodar só depois do laço.
+    en: The return is indented inside the for, so the function ends on the first pass, with total = 1. It must line up with the for, so it runs only after the loop.
+
+- id: python-nivel-mesma-lista
+  type: predict-output
+  topic: python
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    a = [1, 2, 3]
+    b = a
+    b.append(4)
+    print(a)
+  options:
+    - id: certo
+      correct: true
+      code: '[1, 2, 3, 4]'
+    - id: original
+      code: '[1, 2, 3]'
+      feedback:
+        pt: b = a não copia a lista. Os dois nomes apontam para a mesma lista, então mudar por b muda a.
+        en: b = a does not copy the list. Both names point to the same list, so changing it through b changes a.
+    - id: none
+      code: None
+      feedback:
+        pt: O append devolve None, mas o código mostra a, não o resultado do append.
+        en: append returns None, but the code prints a, not the result of append.
+    - id: so-quatro
+      code: '[4]'
+      feedback:
+        pt: O append acrescenta no fim. Ele não troca o que já estava na lista.
+        en: append adds to the end. It does not replace what was already in the list.
+  explanation:
+    pt: Em Python, b = a dá um segundo nome para a mesma lista. Qualquer mudança por b aparece em a. Para uma cópia, use b = a.copy() ou b = list(a).
+    en: In Python, b = a gives a second name to the same list. Any change through b shows up in a. For a copy, use b = a.copy() or b = list(a).
+
+- id: python-nivel-texto-imutavel
+  type: predict-output
+  topic: python
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    nome = "ana"
+    nome.upper()
+    print(nome)
+  options:
+    - id: certo
+      correct: true
+      code: ana
+    - id: maiusculo
+      code: ANA
+      feedback:
+        pt: O upper() devolve um texto novo em maiúsculas, mas ninguém guardou esse texto. O nome continua igual.
+        en: upper() returns a new uppercase text, but nobody stored it. nome stays the same.
+    - id: capital
+      code: Ana
+      feedback:
+        pt: Só a primeira maiúscula seria o capitalize(). E, de todo jeito, o resultado não foi guardado.
+        en: Only the first letter in uppercase would be capitalize(). And either way, the result was not stored.
+    - id: none
+      code: None
+      feedback:
+        pt: O upper() devolve um texto, não None. E o print mostra nome, que não mudou.
+        en: upper() returns a text, not None. And print shows nome, which did not change.
+  explanation:
+    pt: Textos (str) não mudam em Python. Métodos como upper() devolvem um texto novo. Para guardar, escreva nome = nome.upper().
+    en: Strings (str) never change in Python. Methods such as upper() return a new string. To keep it, write nome = nome.upper().
+
+- id: python-nivel-padrao-mutavel
+  type: predict-output
+  topic: python
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    def adicionar(item, lista=[]):
+        lista.append(item)
+        return lista
+
+    a = adicionar(1)
+    b = adicionar(2)
+    print(b)
+  options:
+    - id: certo
+      correct: true
+      code: '[1, 2]'
+    - id: so-dois
+      code: '[2]'
+      feedback:
+        pt: Parece que cada chamada ganha uma lista vazia nova, mas a lista padrão é criada uma vez só, quando a função é definida.
+        en: It looks like each call gets a new empty list, but the default list is created only once, when the function is defined.
+    - id: so-um
+      code: '[1]'
+      feedback:
+        pt: O b vem da segunda chamada, que também acrescentou o 2.
+        en: b comes from the second call, which also added 2.
+    - id: erro
+      code: TypeError
+      feedback:
+        pt: Uma lista como valor padrão é permitida. O código roda, só que com uma surpresa.
+        en: A list as a default value is allowed. The code runs, just with a surprise.
+  explanation:
+    pt: O valor padrão lista=[] é criado uma vez, na definição da função, e reaproveitado em toda chamada. Por isso o 2 entra na mesma lista do 1. O jeito seguro é lista=None e, dentro, if lista is None, lista = [].
+    en: The default lista=[] is created once, when the function is defined, and reused on every call. That is why 2 goes into the same list as 1. The safe way is lista=None and, inside, if lista is None, lista = [].
+
+- id: python-nivel-remover-no-for
+  type: predict-output
+  topic: python
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: O que este código mostra?
+    en: What does this code print?
+  code: |-
+    nums = [1, 2, 2, 3]
+    for n in nums:
+        if n == 2:
+            nums.remove(n)
+    print(nums)
+  options:
+    - id: certo
+      correct: true
+      code: '[1, 2, 3]'
+    - id: esperado
+      code: '[1, 3]'
+      feedback:
+        pt: Era o esperado, mas remover durante o for pula um item. Depois que o primeiro 2 sai, o segundo 2 escorrega para a posição que o for já visitou.
+        en: That was the intent, but removing during the for skips an item. Once the first 2 is gone, the second 2 slides into the position the for already visited.
+    - id: erro
+      code: RuntimeError
+      feedback:
+        pt: Esse erro aparece quando um dicionário ou conjunto muda de tamanho durante o for. Com lista, o Python segue sem avisar.
+        en: That error shows up when a dictionary or set changes size during the for. With a list, Python carries on without a warning.
+    - id: intacta
+      code: '[1, 2, 2, 3]'
+      feedback:
+        pt: O remove tira, sim, um item da lista. Um dos 2 sai.
+        en: remove does take an item out of the list. One of the 2s goes.
+  explanation:
+    pt: O for anda pela lista por posição. Na posição 1 ele acha o 2 e o remove, e a lista vira [1, 2, 3]. A próxima posição é a 2, onde agora está o 3, e o segundo 2 é pulado. Para filtrar, crie uma lista nova, como [n for n in nums if n != 2].
+    en: The for walks the list by position. At position 1 it finds 2 and removes it, and the list becomes [1, 2, 3]. The next position is 2, where 3 now sits, so the second 2 is skipped. To filter, build a new list, such as [n for n in nums if n != 2].
+
+# Linux ----------------------------------------------------------------
+
+- id: linux-nivel-pwd
+  type: type-command
+  topic: linux
+  difficulty: 1
+  shell: bash
+  tags: [nivelamento]
+  prompt:
+    pt: Mostre em qual pasta você está agora.
+    en: Show which folder you are in right now.
+  accept:
+    - pwd
+  near:
+    - answer: ls
+      feedback:
+        pt: O ls lista o que tem dentro da pasta, mas não diz qual pasta é.
+        en: ls lists what is inside the folder, but does not say which folder it is.
+    - answer: cd
+      feedback:
+        pt: O cd sem nada leva você para a sua pasta pessoal. Ele muda de lugar em vez de mostrar onde você está.
+        en: cd on its own takes you to your home folder. It moves you instead of showing where you are.
+  wrongFeedback:
+    pt: O comando tem três letras e vem de "print working directory".
+    en: The command has three letters and comes from "print working directory".
+  explanation:
+    pt: pwd mostra o caminho completo da pasta atual, como /home/ana/projetos.
+    en: pwd shows the full path of the current folder, such as /home/ana/projetos.
+
+- id: linux-nivel-pares-comandos
+  type: match-pairs
+  topic: linux
+  difficulty: 1
+  tags: [nivelamento]
+  prompt:
+    pt: Ligue cada comando ao que ele faz.
+    en: Match each command with what it does.
+  pairs:
+    - id: ls
+      left: { code: ls }
+      right:
+        text:
+          pt: Lista o conteúdo de uma pasta
+          en: Lists the contents of a folder
+      feedback:
+        pt: ls lista arquivos e pastas.
+        en: ls lists files and folders.
+    - id: cd
+      left: { code: cd }
+      right:
+        text:
+          pt: Muda de pasta
+          en: Changes folder
+      feedback:
+        pt: cd vem de "change directory" e leva você para outra pasta.
+        en: cd stands for "change directory" and takes you to another folder.
+    - id: mkdir
+      left: { code: mkdir }
+      right:
+        text:
+          pt: Cria uma pasta
+          en: Creates a folder
+      feedback:
+        pt: mkdir vem de "make directory" e cria uma pasta.
+        en: mkdir stands for "make directory" and creates a folder.
+    - id: rm
+      left: { code: rm }
+      right:
+        text:
+          pt: Apaga arquivos
+          en: Deletes files
+      feedback:
+        pt: rm apaga, e no terminal não há lixeira. O arquivo some de vez.
+        en: rm deletes, and the terminal has no trash bin. The file is gone for good.
+  explanation:
+    pt: ls lista, cd muda de pasta, mkdir cria pasta e rm apaga. São os comandos mais usados no dia a dia.
+    en: ls lists, cd changes folder, mkdir creates a folder and rm deletes. They are the most used commands day to day.
+
+- id: linux-nivel-cd-pai
+  type: multiple-choice
+  topic: linux
+  difficulty: 2
+  tags: [nivelamento]
+  prompt:
+    pt: Você está na pasta /home/ana/docs e roda cd .. — em que pasta você fica?
+    en: You are in the /home/ana/docs folder and run cd .. — which folder do you end up in?
+  options:
+    - id: pai
+      correct: true
+      code: /home/ana
+    - id: raiz
+      code: /
+      feedback:
+        pt: Para ir à raiz seria cd /. O .. sobe só um nível.
+        en: Going to the root would be cd /. The .. goes up only one level.
+    - id: dois-niveis
+      code: /home
+      feedback:
+        pt: Isso seria cd ../.., que sobe dois níveis.
+        en: That would be cd ../.., which goes up two levels.
+    - id: mesma
+      code: /home/ana/docs
+      feedback:
+        pt: Ficar no mesmo lugar seria cd . (um ponto só). Dois pontos são a pasta de cima.
+        en: Staying put would be cd . (a single dot). Two dots mean the folder above.
+  explanation:
+    pt: Em todo caminho, .. quer dizer "a pasta de cima". De /home/ana/docs, cd .. leva para /home/ana.
+    en: In any path, .. means "the folder above". From /home/ana/docs, cd .. takes you to /home/ana.
+
+- id: linux-nivel-mkdir-p
+  type: type-command
+  topic: linux
+  difficulty: 2
+  shell: bash
+  tags: [nivelamento]
+  prompt:
+    pt: Crie a pasta projetos/site/css com um só comando, mesmo que projetos e site ainda não existam.
+    en: Create the folder projetos/site/css with a single command, even if projetos and site do not exist yet.
+  accept:
+    - mkdir -p projetos/site/css
+    - mkdir --parents projetos/site/css
+  near:
+    - answer: mkdir projetos/site/css
+      feedback:
+        pt: Sem o -p, o mkdir falha se projetos ou site ainda não existirem.
+        en: Without -p, mkdir fails if projetos or site do not exist yet.
+    - answer: mkdir -r projetos/site/css
+      feedback:
+        pt: O mkdir não tem -r. A opção que cria as pastas do caminho é -p.
+        en: mkdir has no -r. The option that creates the folders along the path is -p.
+  wrongFeedback:
+    pt: Use mkdir com a opção que cria as pastas que faltam no caminho.
+    en: Use mkdir with the option that creates the missing folders along the path.
+  explanation:
+    pt: mkdir -p cria todas as pastas do caminho que ainda não existem, e não reclama das que já existem.
+    en: mkdir -p creates every folder along the path that does not exist yet, and does not complain about the ones that already exist.
+
+- id: linux-nivel-sort-uniq
+  type: predict-output
+  topic: linux
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: O que o último comando mostra?
+    en: What does the last command print?
+  code: |-
+    $ cat nomes.txt
+    ana
+    bia
+    ana
+    caio
+    $ sort nomes.txt | uniq | wc -l
+  options:
+    - id: tres
+      correct: true
+      code: '3'
+    - id: quatro
+      code: '4'
+      feedback:
+        pt: Sem o uniq seriam 4 linhas. O uniq tira a ana repetida, que o sort deixou lado a lado.
+        en: Without uniq there would be 4 lines. uniq removes the repeated ana, which sort put side by side.
+    - id: dois
+      code: '2'
+      feedback:
+        pt: Só a ana se repete. A bia e o caio continuam, então sobram 3 nomes.
+        en: Only ana repeats. bia and caio stay, so 3 names are left.
+    - id: nomes
+      code: ana bia caio
+      feedback:
+        pt: Esses são os nomes que chegam ao wc. O wc -l troca as linhas pela contagem delas.
+        en: Those are the names that reach wc. wc -l replaces the lines with their count.
+  explanation:
+    pt: O sort põe os nomes em ordem (ana, ana, bia, caio), o uniq junta as linhas iguais vizinhas (ana, bia, caio) e o wc -l conta as linhas, 3.
+    en: sort puts the names in order (ana, ana, bia, caio), uniq merges equal neighboring lines (ana, bia, caio) and wc -l counts the lines, 3.
+
+- id: linux-nivel-redirecionar
+  type: fill-code
+  topic: linux
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: Complete para gravar inicio em log.txt apagando o que havia, e depois acrescentar a data no fim, sem apagar.
+    en: Complete it to write inicio to log.txt erasing what was there, and then add the date at the end, without erasing.
+  code: |-
+    echo "inicio" [[1]] log.txt
+    date [[2]] log.txt
+  blanks:
+    - id: '1'
+      accept: ['>']
+      near:
+        - answer: '>>'
+          feedback:
+            pt: Com >>, o que já estava em log.txt continuaria lá. Para começar do zero, use >.
+            en: With >>, whatever was already in log.txt would stay. To start from scratch, use >.
+    - id: '2'
+      accept: ['>>']
+      near:
+        - answer: '>'
+          feedback:
+            pt: Com >, o arquivo seria apagado de novo e só a data ficaria.
+            en: With >, the file would be erased again and only the date would be left.
+  wrongFeedback:
+    pt: Um sinal de maior substitui o arquivo, e dois acrescentam no fim.
+    en: One greater-than sign replaces the file, and two add to the end.
+  explanation:
+    pt: O > manda a saída para o arquivo, apagando o conteúdo anterior. O >> manda para o fim do arquivo, sem apagar. Os dois criam o arquivo se ele não existir.
+    en: The > sends the output to the file, erasing what was there. The >> sends it to the end of the file, without erasing. Both create the file if it does not exist.
+
+- id: linux-nivel-ponto-barra
+  type: true-false
+  topic: linux
+  difficulty: 3
+  tags: [nivelamento]
+  prompt:
+    pt: "Verdadeiro ou falso: se backup.sh está na pasta atual e tem permissão de execução, basta digitar backup.sh para rodá-lo."
+    en: "True or false: if backup.sh is in the current folder and is executable, typing backup.sh is enough to run it."
+  answer: false
+  wrongFeedback:
+    pt: É falso. Normalmente aparece "command not found".
+    en: It is false. Usually you get "command not found".
+  justifications:
+    - id: path
+      correct: true
+      text:
+        pt: O shell procura os comandos nas pastas do PATH, e a pasta atual costuma não estar lá. Por isso se escreve ./backup.sh.
+        en: The shell looks for commands in the PATH folders, and the current folder is usually not there. That is why you write ./backup.sh.
+    - id: root
+      text:
+        pt: Só o root pode rodar scripts.
+        en: Only root can run scripts.
+      feedback:
+        pt: Qualquer usuário roda um script que tenha permissão de execução para ele.
+        en: Any user can run a script that has execute permission for them.
+    - id: bash-antes
+      text:
+        pt: É obrigatório escrever bash antes do nome do script.
+        en: You must always type bash before the script name.
+      feedback:
+        pt: bash backup.sh também funciona, mas não é obrigatório. Com permissão de execução, ./backup.sh roda direto.
+        en: bash backup.sh works too, but it is not required. With execute permission, ./backup.sh runs it directly.
+  explanation:
+    pt: Um nome sem barra é procurado nas pastas listadas no PATH. O ./ diz "nesta pasta aqui", e aí o shell acha o script.
+    en: A name with no slash is looked up in the folders listed in PATH. The ./ says "in this folder right here", and then the shell finds the script.
+
+- id: linux-nivel-chmod-octal
+  type: multiple-choice
+  topic: linux
+  difficulty: 4
+  tags: [nivelamento]
+  prompt:
+    pt: Depois de chmod 754 script.sh, como o ls -l mostra as permissões do arquivo?
+    en: After chmod 754 script.sh, how does ls -l show the file's permissions?
+  options:
+    - id: certo
+      correct: true
+      code: '-rwxr-xr--'
+    - id: setecentos-cinquenta-e-cinco
+      code: '-rwxr-xr-x'
+      feedback:
+        pt: Isso é 755. O último dígito é 4, que dá só leitura para os outros.
+        en: That is 755. The last digit is 4, which gives others read only.
+    - id: setecentos-sessenta-e-quatro
+      code: '-rwxrw-r--'
+      feedback:
+        pt: Isso é 764. O 5 do grupo é leitura e execução (4 + 1), não leitura e escrita.
+        en: That is 764. The group's 5 is read and execute (4 + 1), not read and write.
+    - id: invertido
+      code: '-r--r-xrwx'
+      feedback:
+        pt: Os dígitos foram lidos ao contrário. A ordem é dono, grupo e outros.
+        en: The digits were read backwards. The order is owner, group and others.
+  explanation:
+    pt: Cada dígito soma leitura (4), escrita (2) e execução (1). 7 = rwx para o dono, 5 = r-x para o grupo e 4 = r-- para os outros.
+    en: Each digit adds read (4), write (2) and execute (1). 7 = rwx for the owner, 5 = r-x for the group and 4 = r-- for others.
+
+- id: linux-nivel-chmod-dono
+  type: type-command
+  topic: linux
+  difficulty: 4
+  shell: bash
+  tags: [nivelamento]
+  prompt:
+    pt: Dê permissão de execução só para o dono do arquivo backup.sh, sem mudar as outras permissões.
+    en: Give execute permission only to the owner of backup.sh, without changing the other permissions.
+  accept:
+    - chmod u+x backup.sh
+  near:
+    - answer: chmod +x backup.sh
+      feedback:
+        pt: Sem o u, o +x dá execução para todos (dono, grupo e outros), respeitando a umask.
+        en: Without the u, +x gives execute to everyone (owner, group and others), subject to the umask.
+    - answer: chmod 700 backup.sh
+      feedback:
+        pt: O 700 troca todas as permissões de uma vez e tira as do grupo e dos outros. Use o modo simbólico.
+        en: 700 replaces every permission at once and removes the group's and others'. Use symbolic mode.
+    - answer: chmod x+u backup.sh
+      feedback:
+        pt: A ordem é quem, operação e permissão, como em u+x.
+        en: The order is who, operation and permission, as in u+x.
+  wrongFeedback:
+    pt: Use chmod no modo simbólico, dizendo quem (u), a operação (+) e a permissão (x).
+    en: Use chmod in symbolic mode, saying who (u), the operation (+) and the permission (x).
+  explanation:
+    pt: No chmod simbólico, u é o dono, g o grupo, o os outros e a todos. u+x acrescenta a execução só para o dono e mantém o resto como estava.
+    en: In symbolic chmod, u is the owner, g the group, o the others and a everyone. u+x adds execute for the owner only and keeps the rest as it was.
+
+- id: linux-nivel-ordem-redirecionamento
+  type: predict-output
+  topic: linux
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: A pasta /nao-existe não existe. Onde aparece a mensagem de erro do ls?
+    en: The /nao-existe folder does not exist. Where does the ls error message show up?
+  code: |-
+    $ ls /nao-existe 2>&1 > saida.txt
+  options:
+    - id: terminal
+      correct: true
+      text:
+        pt: No terminal, e saida.txt fica vazio
+        en: In the terminal, and saida.txt is left empty
+    - id: arquivo
+      text:
+        pt: Em saida.txt
+        en: In saida.txt
+      feedback:
+        pt: Isso aconteceria com > saida.txt 2>&1. A ordem importa. O 2>&1 copia o destino que a saída tinha naquele momento, e ainda era o terminal.
+        en: That would happen with > saida.txt 2>&1. Order matters. 2>&1 copies the target the output had at that moment, and it was still the terminal.
+    - id: nenhum
+      text:
+        pt: Em lugar nenhum
+        en: Nowhere
+      feedback:
+        pt: Para sumir com o erro, seria 2>/dev/null.
+        en: To hide the error, it would be 2>/dev/null.
+    - id: os-dois
+      text:
+        pt: Em saida.txt e no terminal
+        en: In saida.txt and in the terminal
+      feedback:
+        pt: Um redirecionamento não duplica a saída. Para ver e gravar ao mesmo tempo, usa-se o tee.
+        en: A redirection does not duplicate the output. To see and save at the same time, you use tee.
+  explanation:
+    pt: O shell lê os redirecionamentos da esquerda para a direita. 2>&1 faz o erro ir para onde a saída aponta agora, o terminal. Depois, > saida.txt muda só a saída padrão. O erro vai para o terminal e o arquivo, criado pelo >, fica vazio.
+    en: The shell reads redirections from left to right. 2>&1 sends errors to where the output points now, the terminal. Then > saida.txt moves only standard output. The error goes to the terminal and the file, created by >, stays empty.
+
+- id: linux-nivel-permissao-pasta
+  type: true-false
+  topic: linux
+  difficulty: 5
+  tags: [nivelamento]
+  prompt:
+    pt: "Verdadeiro ou falso: um usuário comum com permissão de leitura (r) numa pasta, mas sem a de execução (x), consegue entrar nela com cd."
+    en: "True or false: a regular user with read (r) permission on a folder, but without execute (x), can enter it with cd."
+  answer: false
+  wrongFeedback:
+    pt: É falso. O cd responde "Permission denied".
+    en: It is false. cd answers "Permission denied".
+  justifications:
+    - id: x-entra
+      correct: true
+      text:
+        pt: Numa pasta, é o x que deixa entrar e acessar o que está dentro. O r só deixa listar os nomes.
+        en: On a folder, x is what lets you enter and reach what is inside. r only lets you list the names.
+    - id: x-programas
+      text:
+        pt: O x só vale para programas, e numa pasta ele não faz nada.
+        en: x only matters for programs, and on a folder it does nothing.
+      feedback:
+        pt: Numa pasta o x tem outro sentido. Ele é a permissão de entrar e atravessar a pasta.
+        en: On a folder, x has another meaning. It is the permission to enter and pass through the folder.
+    - id: r-basta
+      text:
+        pt: Com r dá para fazer tudo na pasta, menos criar arquivos.
+        en: With r you can do everything in the folder except create files.
+      feedback:
+        pt: O r só mostra os nomes. Sem x, não dá para entrar nem abrir os arquivos de dentro.
+        en: r only shows the names. Without x, you cannot enter or open the files inside.
+  explanation:
+    pt: Em pastas, r lista os nomes, w cria e apaga itens (junto com x) e x deixa entrar e acessar o que está dentro. Por isso pastas costumam ter r e x juntos, como em 755.
+    en: On folders, r lists the names, w creates and deletes entries (together with x) and x lets you enter and reach what is inside. That is why folders usually have r and x together, as in 755.

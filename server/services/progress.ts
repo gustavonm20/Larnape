@@ -86,6 +86,16 @@ export async function startSession(
   return row.id;
 }
 
+/** The kind of an open or finished session of this person, or null. */
+export async function sessionKindOf(
+  db: Db,
+  personId: number,
+  id: number | null,
+): Promise<SessionKind | null> {
+  if (id === null) return null;
+  return ((await findSession(db, personId, id))?.kind as SessionKind | undefined) ?? null;
+}
+
 async function findSession(db: Db, personId: number, id: number) {
   return db
     .select()
@@ -101,8 +111,9 @@ export async function recordAttempt(
   day: IsoDate,
   now: Date,
 ): Promise<number> {
+  const session =
+    input.sessionId === null ? null : await findSession(db, personId, input.sessionId);
   if (input.sessionId !== null) {
-    const session = await findSession(db, personId, input.sessionId);
     if (!session) throw new ProgressError('not-found', 'Sessão de estudo não encontrada.');
     if (session.endedAt) throw new ProgressError('finished', 'Esta sessão de estudo já terminou.');
   }
@@ -123,7 +134,8 @@ export async function recordAttempt(
       hintsUsed: input.hintsUsed,
       timeMs: input.timeMs,
       firstTry: input.firstTry,
-      unplugged: false,
+      // Answers of an unplugged session (no AI, no hints, no materials) are marked as such.
+      unplugged: session?.kind === 'unplugged',
       answer: JSON.stringify(input.answer ?? null),
       localDay: day,
       createdAt: now.toISOString(),
@@ -215,9 +227,10 @@ export async function finishSession(
     answers.filter((a) => a.firstTry && a.correct && countsAsOwn(a)).map((a) => a.exerciseId),
   ).size;
 
-  // A review sitting (the Ensaios) is not an episode: its minutes count for the
-  // day, and it can complete the day's goal, but it has no scenes to reward.
-  const reviewing = session.kind === 'review';
+  // A review sitting (the Ensaios) or a placement test is not an episode: its
+  // minutes count for the day, and it can complete the day's goal, but it has no
+  // scenes to reward and no activity to mark as done.
+  const reviewing = session.kind === 'review' || session.kind === 'placement';
   const gains = reviewing
     ? xpForEpisode({
         scenesCompleted: 0,

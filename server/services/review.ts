@@ -23,6 +23,8 @@ import {
   type Schedule,
 } from '../../shared/domain/review.ts';
 import type { IsoDate } from '../../shared/domain/calendar.ts';
+import { mistakeCard } from '../../shared/domain/exercise.ts';
+import { localize } from '../../shared/schemas/episode.ts';
 import type { Bilingual, Deck, DeckTopic } from '../../shared/schemas/content.ts';
 import type { Language } from '../../shared/schemas/profile.ts';
 import type {
@@ -99,6 +101,11 @@ function viewOf(row: CardRow, content: Content, language: Language): CardView | 
     front = pick(source.front, language);
     back = pick(source.back, language);
     tags = source.tags;
+  } else if (row.origin === 'mistake') {
+    // A mistake shows the exercise as it is now, in the person's language; if the
+    // exercise left the content, the text saved with the card stays.
+    const exercise = content.exercises.find((e) => e.id === row.sourceId);
+    if (exercise) ({ front, back } = mistakeCard(localize(exercise, language), language));
   }
   return {
     id: row.id,

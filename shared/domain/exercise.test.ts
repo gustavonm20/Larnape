@@ -135,6 +135,11 @@ describe('helpers', () => {
   it('normalizes answers', () => {
     expect(normalizeAnswer('  git   add  a.md ')).toBe('git add a.md');
     expect(normalizeAnswer('FROM', false)).toBe('from');
+    // A phone's smart punctuation must not turn a right command into a wrong one.
+    expect(normalizeAnswer('git commit -m “Primeiras notas”')).toBe(
+      'git commit -m "Primeiras notas"',
+    );
+    expect(normalizeAnswer('‘a’')).toBe("'a'");
   });
 
   it('shuffles the same way every time and never leaves the order as it was', () => {

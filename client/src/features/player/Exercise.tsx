@@ -95,8 +95,11 @@ function emptyAnswer(exercise: ExerciseView): ExerciseAnswer {
   }
 }
 
-/** Whether the answer is complete enough to be checked. */
-function isReady(exercise: ExerciseView, answer: ExerciseAnswer): boolean {
+/**
+ * Whether the answer is complete enough to be checked. A Parsons problem starts
+ * shuffled, so it needs at least one move (`touched`) before it counts.
+ */
+function isReady(exercise: ExerciseView, answer: ExerciseAnswer, touched: boolean): boolean {
   switch (answer.type) {
     case 'multiple-choice':
     case 'predict-output':
@@ -108,7 +111,7 @@ function isReady(exercise: ExerciseView, answer: ExerciseAnswer): boolean {
         exercise.type === 'fill-code' && exercise.blanks.every((b) => answer.blanks[b.id]?.trim())
       );
     case 'parsons':
-      return true;
+      return touched;
     case 'match-pairs':
       return exercise.type === 'match-pairs' && exercise.pairs.every((p) => answer.matches[p.id]);
     case 'find-bug':
@@ -127,6 +130,8 @@ export function Exercise({
   onNext,
   nextLabel,
   takeFocus = false,
+  reveal = true,
+  askAi = true,
 }: {
   exercise: ExerciseView;
   /** "2 de 6", shown above the prompt. */
@@ -136,9 +141,22 @@ export function Exercise({
   nextLabel: string;
   /** Take the focus on arrival (the second exercise of a scene on), so the question is in view. */
   takeFocus?: boolean;
+  /**
+   * Show the result, the right answer and why after each answer. A placement test
+   * and an unplugged session say nothing until the end: the answer is recorded and
+   * the next question comes.
+   */
+  reveal?: boolean;
+  /** Ask whether AI was used. An unplugged session or a placement test has none. */
+  askAi?: boolean;
 }) {
   const { t } = useI18n();
-  const [answer, setAnswer] = useState<ExerciseAnswer>(() => emptyAnswer(exercise));
+  const [answer, setAnswerState] = useState<ExerciseAnswer>(() => emptyAnswer(exercise));
+  const [touched, setTouched] = useState(false);
+  const setAnswer = (next: ExerciseAnswer | ((current: ExerciseAnswer) => ExerciseAnswer)) => {
+    setTouched(true);
+    setAnswerState(next);
+  };
   const [confidence, setConfidence] = useState(0);
   const [aiUse, setAiUse] = useState<AiUse>('none');
   const [grade, setGrade] = useState<Grade | null>(null);
@@ -148,7 +166,7 @@ export function Exercise({
   const nextButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
-  const ready = isReady(exercise, answer);
+  const ready = isReady(exercise, answer, touched);
   const open = exercise.type === 'open-answer';
 
   function check() {
@@ -158,14 +176,15 @@ export function Exercise({
       return;
     }
     const result = gradeExercise(exercise, answer);
-    setGrade(result);
     onAnswered({
       answer,
       grade: result,
       confidence: confidence === 0 ? null : confidence,
-      aiUse,
+      aiUse: askAi ? aiUse : 'none',
       timeMs: Math.min(Date.now() - startedAt.current, 3_600_000),
     });
+    if (reveal) setGrade(result);
+    else onNext();
   }
 
   useEffect(() => {
@@ -181,7 +200,10 @@ export function Exercise({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (isTypingTarget(event.target)) return;
+      // Keys typed on the confidence scale or the AI question belong to them.
+      if (event.target instanceof Element && event.target.closest('[data-answer-meta]')) return;
       if (event.key === 'Enter') {
         // A focused button or link already acts on Enter by itself.
         if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
@@ -210,6 +232,13 @@ export function Exercise({
   });
 
   const done = grade !== null;
+  const resultTitle = !grade
+    ? ''
+    : grade.correct
+      ? t('Certo!')
+      : grade.score > 0
+        ? t('Quase: {pct}% certo', { pct: Math.round(grade.score * 100) })
+        : t('Ainda não. Vale rever o porquê.');
 
   return (
     <article aria-labelledby={`ex-${exercise.id}`} className="space-y-5">
@@ -239,7 +268,10 @@ export function Exercise({
       />
 
       {!done && (
-        <div className="space-y-4 rounded-[var(--radius-row)] border border-line bg-raised p-4">
+        <div
+          data-answer-meta
+          className="space-y-4 rounded-[var(--radius-row)] border border-line bg-raised p-4"
+        >
           <Scale
             legend={t('Quão seguro você está? (opcional)')}
             hint={t('O app compara a sua confiança com o acerto, para você calibrar a sensação.')}
@@ -248,38 +280,36 @@ export function Exercise({
             minLabel={t('chutando')}
             maxLabel={t('certeza')}
           />
-          <label className="block text-sm">
-            <span className="font-bold text-text">{t('Usou IA nesta resposta?')}</span>
-            <select
-              value={aiUse}
-              onChange={(event) => setAiUse(event.target.value as AiUse)}
-              className="mt-2 block min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-base sm:w-auto"
-            >
-              {AI_USES.map((use) => (
-                <option key={use} value={use}>
-                  {t(AI_LABELS[use])}
-                </option>
-              ))}
-            </select>
-          </label>
+          {askAi && (
+            <label className="block text-sm">
+              <span className="font-bold text-text">{t('Usou IA nesta resposta?')}</span>
+              <select
+                value={aiUse}
+                onChange={(event) => setAiUse(event.target.value as AiUse)}
+                className="mt-2 block min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-base sm:w-auto"
+              >
+                {AI_USES.map((use) => (
+                  <option key={use} value={use}>
+                    {t(AI_LABELS[use])}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <Button variant="primary" onClick={check} disabled={!ready} icon="check">
             {open && !revealed ? t('Ver a resposta modelo') : t('Conferir')}
           </Button>
         </div>
       )}
 
+      {/* Always in the page, so a screen reader announces the result when it fills in. */}
+      <p aria-live="polite" className="sr-only">
+        {grade ? resultTitle : ''}
+      </p>
+
       {grade && (
-        <div className="space-y-4" aria-live="polite">
-          <Callout
-            tone={grade.correct ? 'success' : 'info'}
-            title={
-              grade.correct
-                ? t('Certo!')
-                : grade.score > 0
-                  ? t('Quase: {pct}% certo', { pct: Math.round(grade.score * 100) })
-                  : t('Ainda não. Vale rever o porquê.')
-            }
-          >
+        <div className="space-y-4">
+          <Callout tone={grade.correct ? 'success' : 'info'} title={resultTitle}>
             {grade.feedback.length > 0 && (
               <ul className="list-disc space-y-1 pl-5">
                 {grade.feedback.map((line) => (
@@ -511,6 +541,7 @@ function AnswerInput({
                 disabled={done}
                 autoComplete="off"
                 autoCapitalize="off"
+                autoCorrect="off"
                 spellCheck={false}
                 onKeyDown={submitOnEnter}
                 onChange={(event) =>
@@ -546,6 +577,7 @@ function AnswerInput({
               <Button
                 size="sm"
                 variant="ghost"
+                className="min-w-11"
                 disabled={done || i === 0}
                 onClick={() => move(i, i - 1)}
                 aria-label={t('Subir a linha {n}', { n: i + 1 })}
@@ -555,6 +587,7 @@ function AnswerInput({
               <Button
                 size="sm"
                 variant="ghost"
+                className="min-w-11"
                 disabled={done || i === order.length - 1}
                 onClick={() => move(i, i + 1)}
                 aria-label={t('Descer a linha {n}', { n: i + 1 })}
@@ -658,6 +691,7 @@ function AnswerInput({
               aria-label={t('Comando')}
               autoComplete="off"
               autoCapitalize="off"
+              autoCorrect="off"
               spellCheck={false}
               onKeyDown={submitOnEnter}
               onChange={(event) => onChange({ type: 'type-command', command: event.target.value })}
@@ -771,7 +805,8 @@ function RightAnswer({ exercise }: { exercise: ExerciseView }) {
       body = (
         <p>
           {t('Linha {n}. Correção:', { n: exercise.bugLine })}{' '}
-          <code className="font-mono">{exercise.fix}</code>
+          {/* Indentation can be the fix itself (Python): keep every space. */}
+          <code className="font-mono whitespace-pre">{exercise.fix}</code>
         </p>
       );
       break;

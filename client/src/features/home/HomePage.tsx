@@ -45,6 +45,7 @@ const ACTION =
 function OnAir({
   today,
   focus,
+  unplugged,
   focusLabel,
   detail,
   tone,
@@ -54,12 +55,14 @@ function OnAir({
   focusLabel: string;
   detail: string;
   tone: keyof typeof BAR_FILL;
+  /** The weekly unplugged day: the desplugada comes first (plan §6). */
+  unplugged: boolean;
 }) {
   const { t, weekday } = useI18n();
   const review = useQuery({ queryKey: queryKeys.review, queryFn: api.review });
   const episodes = useQuery({ queryKey: queryKeys.episodes, queryFn: api.episodes });
   const toReview = review.data ? review.data.counts.due + review.data.counts.newToday : 0;
-  const episode = episodes.data ? todaysEpisode(episodes.data, focus) : null;
+  const episode = !unplugged && episodes.data ? todaysEpisode(episodes.data, focus) : null;
   const filled = `${ACTION} bg-ink text-white hover:bg-[#2f3a55]`;
   const outlined = `${ACTION} border-2 border-ink text-ink hover:bg-ink/10`;
 
@@ -86,34 +89,67 @@ function OnAir({
       )}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
+        {unplugged && (
+          <Link to="/desplugada" className={filled}>
+            <Icon name="target" />
+            {t('Começar a desplugada')}
+          </Link>
+        )}
         {episode && (
           <Link to={`/episodio/${episode.id}`} className={filled}>
             <Icon name="play" />
-            {episode.status === 'in-progress'
-              ? t('Continuar o episódio')
-              : t('Assistir o episódio')}
+            {/* The player starts at the first scene, so it never promises to resume. */}
+            {t('Assistir o episódio')}
           </Link>
         )}
         {toReview > 0 ? (
-          <Link to="/ensaios" className={episode ? outlined : filled}>
+          <Link to="/ensaios" className={episode || unplugged ? outlined : filled}>
             <Icon name="cards" />
             {toReview === 1
               ? t('Revisar 1 card nos Ensaios')
               : t('Revisar {n} cards nos Ensaios', { n: toReview })}
           </Link>
         ) : (
-          <Link to="/roteiro" className={episode ? outlined : filled}>
+          <Link to="/roteiro" className={episode || unplugged ? outlined : filled}>
             <Icon name="map" />
             {t('Abrir o roteiro')}
           </Link>
         )}
-        {!episode && (
+        {!episode && !unplugged && (
           <Link to="/ensaios/baralhos" className={outlined}>
             {t('Baralhos e cards')}
           </Link>
         )}
       </div>
     </section>
+  );
+}
+
+/** The other ways to practice: the placement test and the takes to redo. */
+function PracticeLinks() {
+  const { t } = useI18n();
+  const room = useQuery({ queryKey: queryKeys.editRoom, queryFn: api.editRoom });
+  const takes = room.data?.pending.length ?? 0;
+  const link = 'inline-flex min-h-11 items-center gap-2 font-bold';
+  return (
+    <nav aria-label={t('Outras práticas')} className="flex flex-wrap gap-x-6 px-1">
+      <Link to="/sala-de-edicao" className={link}>
+        <Icon name="scissors" />
+        {takes === 0
+          ? t('Sala de edição')
+          : takes === 1
+            ? t('Sala de edição: 1 tomada para refazer')
+            : t('Sala de edição: {n} tomadas para refazer', { n: takes })}
+      </Link>
+      <Link to="/nivelamento" className={link}>
+        <Icon name="target" />
+        {t('Nivelamento')}
+      </Link>
+      <Link to="/desplugada" className={link}>
+        <Icon name="flag" />
+        {t('Sessão desplugada')}
+      </Link>
+    </nav>
   );
 }
 
@@ -148,6 +184,7 @@ export function HomePage() {
         <OnAir
           today={today}
           focus={focus}
+          unplugged={unplugged && focus !== 'rest'}
           tone={FOCUS_SERIES[focus] ?? 'plain'}
           focusLabel={t(STUDY_FOCUS_LABELS[focus])}
           detail={
@@ -163,6 +200,7 @@ export function HomePage() {
             'Por enquanto, os episódios são de amostra; os de verdade chegam na Fase 3. Cada um abre quando você conclui o anterior, e o Diretor vai escolher o do dia entre os que estão abertos.',
           )}
         </p>
+        <PracticeLinks />
       </div>
 
       <WeekGrade rhythm={settings.rhythm} today={today} />

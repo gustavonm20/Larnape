@@ -64,7 +64,7 @@ npm run logo:build   # regera a marca em docs/marca/ a partir de scripts/logo/sp
 ```
 client/src/
   app/            rotas, Root (estado e redirecionamento), AppShell, atalhos, navegação
-  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), player (episódio e exercícios), profile (campos e validação compartilhados), ...
+  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), player (episódio e exercícios), practice (Sala de edição, nivelamento, desplugada), profile (campos e validação compartilhados), ...
   components/ui/  primitivas sobre Radix (Button, Card, Badge, Callout, Field, Choices, Dialog, Icon)
   lib/            api (TanStack Query), audio (Web Audio), preferences (tema e movimento), labels
   styles/         tokens.css (temas escuro e claro) e index.css

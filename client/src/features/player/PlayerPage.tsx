@@ -15,7 +15,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useParams } from 'react-router';
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -26,9 +26,9 @@ import { cn } from '../../lib/cn.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { isTypingTarget } from '../../app/shortcuts.tsx';
 import type { SceneMinutes } from '../../../../shared/domain/director.ts';
-import type { SessionResult } from '../../../../shared/schemas/engine.ts';
 import type { EpisodeView, ExerciseView } from '../../../../shared/schemas/episode.ts';
 import { Exercise, type AnswerResult } from './Exercise.tsx';
+import { attemptOf, useStudySession, type SessionEnd } from './session.ts';
 
 const SCENES = [
   { key: 'previously', label: msg('Anteriormente em…') },
@@ -39,39 +39,6 @@ const SCENES = [
 ] as const satisfies ReadonlyArray<{ key: keyof SceneMinutes; label: string }>;
 
 const COUNTDOWN_SECONDS = 10;
-
-type Sitting = { id: Promise<number>; known: number | null; startedAt: number } | null;
-
-/** Closes the open session with what was done; with keepalive when the page is closing. */
-function closeSitting(
-  sitting: { current: Sitting },
-  client: QueryClient,
-  scenesCompleted: number,
-  completed: boolean,
-  closing = false,
-): Promise<SessionResult | null> {
-  const open = sitting.current;
-  if (!open) return Promise.resolve(null);
-  sitting.current = null;
-  const finish = {
-    minutes: Math.round((Date.now() - open.startedAt) / 60_000),
-    scenesCompleted,
-    completed,
-  };
-  if (closing && open.known !== null) {
-    void api.finishSession(open.known, finish, true).catch(() => {});
-    return Promise.resolve(null);
-  }
-  return open.id
-    .then((id) => api.finishSession(id, finish))
-    .then((result) => {
-      void client.invalidateQueries({ queryKey: queryKeys.progress });
-      void client.invalidateQueries({ queryKey: queryKeys.episodes });
-      void client.invalidateQueries({ queryKey: queryKeys.activities });
-      return result;
-    })
-    .catch(() => null);
-}
 
 export function PlayerPage() {
   const { id = '' } = useParams();
@@ -86,7 +53,7 @@ export function PlayerPage() {
         <Callout tone="danger" role="alert">
           {errorMessage(query.error, t)}
         </Callout>
-        <Link to="/" className="font-bold">
+        <Link to="/" className="inline-flex min-h-11 items-center font-bold">
           {t('Voltar ao Início')}
         </Link>
       </div>
@@ -116,7 +83,7 @@ function Player({
 }) {
   const { t } = useI18n();
   const person = useActivePerson();
-  const client = useQueryClient();
+  const session = useStudySession(episode.id, 'regular');
   const sound = person?.settings.sound ?? false;
   const autoplay = person?.settings.autoplayNext ?? true;
 
@@ -126,71 +93,24 @@ function Player({
   const [between, setBetween] = useState(false);
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [results, setResults] = useState<Array<{ id: string; correct: boolean }>>([]);
-  const [summary, setSummary] = useState<{
-    result: SessionResult | null;
-    completed: boolean;
-  } | null>(null);
-  const sitting = useRef<Sitting>(null);
-  const progress = useRef({ scenes: 0 });
+  const [summary, setSummary] = useState<(SessionEnd & { completed: boolean }) | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-
-  // Close the session if the page closes or the screen is left half-way.
-  useEffect(() => {
-    const done = progress;
-    const onPageHide = () => closeSitting(sitting, client, done.current.scenes, false, true);
-    window.addEventListener('pagehide', onPageHide);
-    return () => {
-      window.removeEventListener('pagehide', onPageHide);
-      void closeSitting(sitting, client, done.current.scenes, false);
-    };
-  }, [client]);
 
   // Each new scene gets the focus, so a screen reader says where you are.
   useEffect(() => {
     heading.current?.focus();
   }, [scene, summary]);
 
-  function start() {
-    if (sitting.current) return;
-    const open = {
-      id: api.startSession({ activityId: episode.id, kind: 'regular' }).then((r) => r.id),
-      known: null as number | null,
-      startedAt: Date.now(),
-    };
-    void open.id.then((known) => (open.known = known)).catch(() => {});
-    sitting.current = open;
-  }
-
   function record(exercise: ExerciseView, result: AnswerResult) {
     setResults((list) => [...list, { id: exercise.id, correct: result.grade.correct }]);
     playCue(result.grade.correct ? 'correct' : 'wrong', sound);
-    const open = sitting.current;
-    void (open ? open.id : Promise.resolve(null))
-      .then((sessionId) =>
-        api.recordAttempt({
-          sessionId,
-          exerciseId: exercise.id,
-          activityId: episode.id,
-          topic: exercise.topic,
-          exerciseType: exercise.type,
-          difficulty: exercise.difficulty,
-          correct: result.grade.correct,
-          score: result.grade.score,
-          confidence: result.confidence,
-          aiUse: result.aiUse,
-          hintsUsed: 0,
-          timeMs: result.timeMs,
-          firstTry: true,
-          answer: result.answer,
-        }),
-      )
-      .catch(() => {});
+    session.record(attemptOf(exercise, result, episode.id));
   }
 
   function finishScene() {
     const done = Math.max(completedScenes, scene + 1);
     setCompletedScenes(done);
-    progress.current.scenes = done;
+    session.setScenes(done);
     playCue('sceneEnd', sound);
     if (scene === SCENES.length - 1) {
       void finish(true);
@@ -207,9 +127,11 @@ function Player({
   }
 
   async function finish(completed: boolean) {
-    const result = await closeSitting(sitting, client, progress.current.scenes, completed);
+    const end = await session.finish(completed);
     setBetween(false);
-    setSummary({ result, completed });
+    setSummary({ ...end, completed });
+    if (end.result?.xp.some((gain) => gain.type === 'dailyGoal')) playCue('streak', sound);
+    else if (completed && end.status === 'saved') playCue('finale', sound);
   }
 
   if (summary) {
@@ -311,7 +233,7 @@ function Player({
               size="lg"
               icon="play"
               onClick={() => {
-                start();
+                session.begin();
                 finishScene();
               }}
             >
@@ -433,10 +355,14 @@ function NextScene({
         <Icon name="check" className="text-success" />
         {t('Cena concluída.')}
       </p>
-      <p aria-live="polite">
-        {running
-          ? t('Próxima cena, {scene}, em {s} s.', { scene: label, s: left })
-          : t('Próxima cena: {scene}.', { scene: label })}
+      {/* Said once by a screen reader; the ticking number is only for the eyes. */}
+      <p>
+        <span aria-live="polite">{t('Próxima cena: {scene}.', { scene: label })}</span>{' '}
+        {running && (
+          <span aria-hidden className="figures text-muted">
+            {t('Começa em {s} s.', { s: left })}
+          </span>
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -448,7 +374,14 @@ function NextScene({
           {t('Ir agora')}
         </Button>
         {running && (
-          <Button variant="secondary" onClick={() => setRunning(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRunning(false);
+              // This button goes away; the focus stays on the way forward.
+              goButton.current?.focus();
+            }}
+          >
             {t('Esperar aqui')}
           </Button>
         )}
@@ -467,7 +400,7 @@ function Summary({
   episode: EpisodeView;
   scenesDone: number;
   results: Array<{ id: string; correct: boolean }>;
-  summary: { result: SessionResult | null; completed: boolean };
+  summary: SessionEnd & { completed: boolean };
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useI18n();
@@ -477,7 +410,9 @@ function Summary({
     <div className="mx-auto max-w-3xl space-y-6">
       <p className="text-sm text-subtle">{episode.title}</p>
       <h1 ref={heading} tabIndex={-1} className="font-display text-3xl font-bold outline-none">
-        {summary.completed ? t('Episódio concluído') : t('Até a próxima')}
+        {summary.completed && summary.status === 'saved'
+          ? t('Episódio concluído')
+          : t('Até a próxima')}
       </h1>
       <dl className="grid gap-3 sm:grid-cols-3">
         {[
@@ -497,14 +432,27 @@ function Summary({
           </div>
         ))}
       </dl>
+      {summary.status === 'failed' && (
+        <Callout tone="danger" role="alert">
+          {t(
+            'Não foi possível salvar o fim do episódio no servidor local. Confira se o Larnape está rodando. As respostas que já chegaram continuam guardadas.',
+          )}
+        </Callout>
+      )}
       <p className="text-muted">
-        {summary.completed
-          ? summary.result?.mastered
-            ? t('Dominado: a nota ficou alta. O episódio fica marcado assim no seu progresso.')
-            : t('O episódio fica marcado como concluído, e o que vem depois dele na série se abre.')
-          : t(
-              'O que você fez já conta para o dia. Dá para voltar e fazer o episódio inteiro quando quiser.',
-            )}
+        {summary.status === 'not-started'
+          ? t('Você saiu antes de começar. O episódio continua aqui quando quiser.')
+          : summary.status === 'failed'
+            ? null
+            : summary.completed
+              ? summary.result?.mastered
+                ? t('Dominado: a nota ficou alta. O episódio fica marcado assim no seu progresso.')
+                : t(
+                    'O episódio fica marcado como concluído, e o que vem depois dele na série se abre.',
+                  )
+              : t(
+                  'O que você fez já conta para o dia. Dá para voltar e fazer o episódio inteiro quando quiser.',
+                )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Link

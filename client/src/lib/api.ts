@@ -31,6 +31,14 @@ import {
 } from '../../../shared/schemas/api.ts';
 import type { OnboardingInput, Profile, Settings } from '../../../shared/schemas/profile.ts';
 import type { EpisodeSummary, PlayableEpisode } from '../../../shared/schemas/episode.ts';
+import type {
+  EditRoomView,
+  PlacementBank,
+  PlacementInput,
+  PlacementOutcome,
+  PlacementTopic,
+  UnpluggedSet,
+} from '../../../shared/schemas/practice.ts';
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -122,6 +130,13 @@ export const api = {
   episodes: () => request<EpisodeSummary[]>('GET', '/api/episodes'),
   episode: (id: string) =>
     request<PlayableEpisode>('GET', `/api/episodes/${encodeURIComponent(id)}`),
+  editRoom: () => request<EditRoomView>('GET', '/api/edit-room'),
+  placementTopics: () => request<PlacementTopic[]>('GET', '/api/placement'),
+  placementBank: (topic: string) =>
+    request<PlacementBank>('GET', `/api/placement/${encodeURIComponent(topic)}`),
+  savePlacement: (topic: string, input: PlacementInput) =>
+    request<PlacementOutcome>('POST', `/api/placement/${encodeURIComponent(topic)}`, input),
+  unplugged: () => request<UnpluggedSet>('GET', '/api/unplugged'),
 };
 
 export const queryKeys = {
@@ -134,6 +149,10 @@ export const queryKeys = {
   activities: ['activities'] as const,
   episodes: ['episodes'] as const,
   episode: (id: string) => ['episode', id] as const,
+  editRoom: ['edit-room'] as const,
+  placement: ['placement'] as const,
+  placementBank: (topic: string) => ['placement', topic] as const,
+  unplugged: ['unplugged'] as const,
 };
 
 export function useAppState() {

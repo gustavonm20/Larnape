@@ -197,3 +197,20 @@ export const reviewLog = sqliteTable('review_log', {
   reviewedAt: text('reviewed_at').notNull(),
   localDay: text('local_day').notNull(),
 });
+
+export const placementResult = sqliteTable('placement_result', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  personId: integer('person_id')
+    .notNull()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  topic: text('topic').notNull(),
+  level: integer('level').notNull(),
+  correct: integer('correct').notNull(),
+  total: integer('total').notNull(),
+  steps: text('steps', { mode: 'json' })
+    .$type<Array<{ id: string; difficulty: number; correct: boolean }>>()
+    .notNull()
+    .default([]),
+  localDay: text('local_day').notNull(),
+  createdAt: text('created_at').notNull(),
+});

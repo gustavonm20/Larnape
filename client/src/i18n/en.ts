@@ -1208,7 +1208,6 @@ export const EN: Record<string, string> = {
   'Por quê?': 'Why?',
   'Preveja a saída': 'Predict the output',
   Prática: 'Practice',
-  'Próxima cena, {scene}, em {s} s.': 'Next scene, {scene}, in {s} s.',
   'Próxima cena: {scene}.': 'Next scene: {scene}.',
   'Próximo exercício': 'Next exercise',
   'Quase: {pct}% certo': 'Almost: {pct}% right',
@@ -1239,9 +1238,91 @@ export const EN: Record<string, string> = {
   'sua resposta': 'your answer',
   '{n} de {total}': '{n} of {total}',
   'Assistir o episódio': 'Watch the episode',
-  'Continuar o episódio': 'Continue the episode',
   'Episódio:': 'Episode:',
   'Confirmar a resposta ou seguir para o próximo exercício':
     'Check the answer or go on to the next exercise',
   'Ir para a próxima cena de um episódio': 'Go to the next scene of an episode',
+  '+{n} XP': '+{n} XP',
+  '1 já refeita': '1 already redone',
+  '1 tentativa que não deu certo': '1 try that did not work out',
+  '1 tomada já foi refeita.': '1 take has already been redone.',
+  '1 tomada para refazer': '1 take to redo',
+  'Ainda não feito': 'Not done yet',
+  'Ainda não há exercícios para a desplugada': 'No exercises for the unplugged session yet',
+  'Ainda não há nivelamento para os seus temas': 'No placement test for your topics yet',
+  'Aqui ficam as tomadas para refazer: os exercícios cuja última resposta não deu certo. Cada um também virou um card nos Ensaios.':
+    'Here are the takes to redo: the exercises whose latest answer did not work out. Each one also became a card in the Rehearsals.',
+  'As que não deram certo estão na Sala de edição, com a resposta e o porquê, e viraram cards nos Ensaios.':
+    'The ones that did not work out are in the Editing room, with the answer and the reason, and they became cards in the Rehearsals.',
+  'Base sólida: dá para pular o que é introdutório.':
+    'Solid base: you can skip the introductory part.',
+  'Bem à frente: os episódios iniciais vão parecer revisão.':
+    'Well ahead: the first episodes will feel like review.',
+  'Calculando o seu nível…': 'Working out your level…',
+  'Começa em {s} s.': 'Starts in {s} s.',
+  'Começando do zero: o melhor é seguir os episódios desde o primeiro.':
+    'Starting from scratch: the best path is to follow the episodes from the first one.',
+  'Começar a desplugada': 'Start the unplugged session',
+  'Começar o nivelamento': 'Start the placement test',
+  'De 5 a 8 questões. Responda sem consultar nada e sem IA: o resultado só serve se mostrar o que você sabe hoje. Nada é corrigido na hora; você vê o resultado no fim.':
+    'Between 5 and 8 questions. Answer without looking anything up and without AI: the result only helps if it shows what you know today. Nothing is graded on the spot; you see the result at the end.',
+  'Domínio alto neste fundamento.': 'High mastery in this fundamental.',
+  'Ela usa os exercícios dos episódios do seu tema, que chegam com o conteúdo da Fase 3.':
+    'It uses the exercises of the episodes on your topic, which arrive with the Phase 3 content.',
+  'Episódios que você pode pular': 'Episodes you can skip',
+  Fazer: 'Take it',
+  'Feche o que puder ajudar: IA, buscador, anotações.':
+    'Close anything that could help: AI, search engine, notes.',
+  'Fundamento não encontrado.': 'Fundamental not found.',
+  'Ir para a Sala de edição': 'Go to the Editing room',
+  'Nada para refazer': 'Nothing to redo',
+  'Nada é corrigido na hora. O resultado aparece no fim.':
+    'Nothing is graded on the spot. The result shows at the end.',
+  Nivelamento: 'Placement test',
+  'Não foi possível salvar o fim da sessão no servidor local. Confira se o Larnape está rodando. As respostas que já chegaram continuam guardadas.':
+    'The end of the session could not be saved on the local server. Check that Larnape is running. The answers that already arrived are kept.',
+  'Não foi possível salvar o fim do episódio no servidor local. Confira se o Larnape está rodando. As respostas que já chegaram continuam guardadas.':
+    'The end of the episode could not be saved on the local server. Check that Larnape is running. The answers that already arrived are kept.',
+  'Nível {level} de 5': 'Level {level} of 5',
+  'O básico do básico já está aí.': 'The very basics are already there.',
+  'O termômetro do que ficou de verdade: exercícios do que você já viu, sem IA, sem dicas e sem consulta.':
+    'The thermometer of what really stuck: exercises on what you have already seen, with no AI, no hints and no materials.',
+  'Os bancos de questões chegam com o conteúdo da Fase 3.':
+    'The question banks arrive with the Phase 3 content.',
+  'Outras práticas': 'Other practice',
+  'Parar aqui': 'Stop here',
+  'Pronto: eles contam como feitos, e o que vem depois já abriu.':
+    'Done: they count as finished, and what comes after them is now open.',
+  'Próxima questão': 'Next question',
+  'Pular estes episódios': 'Skip these episodes',
+  'Quando uma resposta não der certo num episódio, ela aparece aqui.':
+    'When an answer in an episode does not work out, it shows up here.',
+  'Questão {n} de até {max}': 'Question {n} of up to {max}',
+  Refazer: 'Redo',
+  'Refazer a tomada': 'Redo the take',
+  'Sala de edição: 1 tomada para refazer': 'Editing room: 1 take to redo',
+  'Sala de edição: {n} tomadas para refazer': 'Editing room: {n} takes to redo',
+  'Sessão desplugada': 'Unplugged session',
+  'Tomada para refazer': 'Take to redo',
+  'Tudo certo sem ajuda. Isso é o que ficou de verdade.':
+    'All right with no help. That is what really stuck.',
+  'Um teste curto por fundamento, de 5 a 8 questões, que fica mais difícil quando você acerta e mais fácil quando erra. Ele mostra por onde começar e o que você pode pular.':
+    'A short test per fundamental, 5 to 8 questions, that gets harder when you get one right and easier when you miss. It shows where to start and what you can skip.',
+  'Ver os cards nos Ensaios': 'See the cards in the Rehearsals',
+  'Você acertou {n} de {total}. É uma sugestão do app: o seu domínio continua mudando com o que você estuda.':
+    'You got {n} of {total} right. This is a suggestion from the app: your mastery keeps changing as you study.',
+  'Você já se vira no básico.': 'You can already handle the basics.',
+  'Você saiu antes de começar. O episódio continua aqui quando quiser.':
+    'You left before starting. The episode is here whenever you want.',
+  'Voltar ao nivelamento': 'Back to the placement test',
+  'Voltar à lista': 'Back to the list',
+  'certa:': 'right:',
+  'para refazer:': 'to redo:',
+  '{n} de {total} sem ajuda': '{n} of {total} with no help',
+  '{n} exercícios, um de cada vez.': '{n} exercises, one at a time.',
+  '{n} já refeitas': '{n} already redone',
+  '{n} tentativas que não deram certo': '{n} tries that did not work out',
+  '{n} tomadas já foram refeitas.': '{n} takes have already been redone.',
+  '{n} tomadas para refazer': '{n} takes to redo',
+  'Último resultado: nível {level} de 5, em {day}.': 'Last result: level {level} of 5, on {day}.',
 };
