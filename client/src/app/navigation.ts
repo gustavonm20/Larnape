@@ -8,6 +8,8 @@ import { msg } from '../i18n/index.tsx';
 export interface NavItem {
   to: string;
   label: string;
+  /** A shorter label for the phone's tab bar, when the full one would be cut. */
+  short?: string;
   /** Common term, shown under the creative name. */
   plain: string;
   icon: IconName;
@@ -45,6 +47,38 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/configuracoes',
     label: msg('Configurações'),
     plain: msg('perfil, ritmo e backup'),
+    icon: 'gear',
+  },
+];
+
+/**
+ * The menu of the Modo Trabalho: common names only, no series terms, so a
+ * colleague looking at the screen sees a plain notebook (idea §2).
+ */
+export const WORK_NAV_ITEMS: readonly NavItem[] = [
+  {
+    to: '/trabalho',
+    label: msg('Início do Trabalho'),
+    short: msg('Início'),
+    plain: msg('nota rápida e chamados abertos'),
+    icon: 'home',
+  },
+  {
+    to: '/trabalho/anotacoes',
+    label: msg('Anotações'),
+    plain: msg('árvore, caixa de entrada e lixeira'),
+    icon: 'note',
+  },
+  {
+    to: '/trabalho/chamados',
+    label: msg('Chamados'),
+    plain: msg('prioridade, status e histórico'),
+    icon: 'ticket',
+  },
+  {
+    to: '/configuracoes',
+    label: msg('Configurações'),
+    plain: msg('perfil, aparência e backup'),
     icon: 'gear',
   },
 ];

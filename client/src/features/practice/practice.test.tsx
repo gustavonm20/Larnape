@@ -106,7 +106,7 @@ describe('nivelamento', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Pular estes episódios' }));
-    expect(await screen.findByRole('status')).toBeTruthy();
+    expect(await screen.findByText(/eles contam como feitos/)).toBeTruthy();
     expect(calls.some((c) => c.path === '/api/activities/amostra-sql-select/skip')).toBe(true);
   });
 });

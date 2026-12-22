@@ -1,5 +1,7 @@
 /**
  * Layout of the app after the onboarding (docs/adr/0017).
+ * - The header always shows the mode, Estudo | Trabalho, written as text. The
+ *   Modo Trabalho has its own menu, a one-color logo and a discreet tab.
  * - Computer: a rail on the left with the whole menu, like the channel list of
  *   a TV guide.
  * - Phone: a tab bar at the bottom, within reach of the thumb, with the four main
@@ -7,10 +9,12 @@
  * Focus moves to the new page after each navigation, so screen readers announce it.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { NAV_ITEMS, PHONE_TABS } from './navigation.ts';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { ModeProvider, WORK_HOME, useMode, type AppMode } from './mode.tsx';
+import { NAV_ITEMS, PHONE_TABS, WORK_NAV_ITEMS, type NavItem } from './navigation.ts';
 import { useOpenShortcuts } from './shortcuts.tsx';
-import { Wordmark } from '../components/brand/Brand.tsx';
+import { Wordmark, monoFaviconHref } from '../components/brand/Brand.tsx';
+import { QuickNoteProvider, useOpenQuickNote } from '../features/work/QuickNote.tsx';
 import { IconButton } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
@@ -23,6 +27,7 @@ function HeaderActions() {
   const person = useActivePerson();
   const save = useSaveSettings();
   const openShortcuts = useOpenShortcuts();
+  const { mode } = useMode();
   const { t } = useI18n();
   if (!person) return null;
   const { settings } = person;
@@ -45,12 +50,15 @@ function HeaderActions() {
         label={isDark ? t('Usar o tema claro') : t('Usar o tema escuro')}
         onClick={() => save.mutate({ ...settings, theme: isDark ? 'light' : 'dark' })}
       />
-      <IconButton
-        icon={settings.sound ? 'volume' : 'mute'}
-        label={settings.sound ? t('Desligar os sons') : t('Ligar os sons')}
-        aria-pressed={!settings.sound}
-        onClick={() => save.mutate({ ...settings, sound: !settings.sound })}
-      />
+      {/* The Modo Trabalho makes no sound, so it has no sound toggle. */}
+      {mode === 'study' && (
+        <IconButton
+          icon={settings.sound ? 'volume' : 'mute'}
+          label={settings.sound ? t('Desligar os sons') : t('Ligar os sons')}
+          aria-pressed={!settings.sound}
+          onClick={() => save.mutate({ ...settings, sound: !settings.sound })}
+        />
+      )}
       {/* Keyboard shortcuts do not help on a touch screen; "?" still opens them. */}
       <span className="hidden sm:contents">
         <IconButton icon="keyboard" label={t('Atalhos do teclado (?)')} onClick={openShortcuts} />
@@ -59,18 +67,55 @@ function HeaderActions() {
   );
 }
 
-function RailLink({
-  item,
-  onNavigate,
-}: {
-  item: (typeof NAV_ITEMS)[number];
-  onNavigate?: () => void;
-}) {
+/** Estudo | Trabalho, always visible, with the mode written (never color alone). */
+function ModeSwitch() {
+  const { mode, setMode } = useMode();
+  const navigate = useNavigate();
+  const { t } = useI18n();
+  const options: Array<{ value: AppMode; label: string }> = [
+    { value: 'study', label: t('Estudo') },
+    { value: 'work', label: t('Trabalho') },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label={t('Modo')}
+      className="flex shrink-0 rounded-full border border-line-strong p-0.5"
+    >
+      {options.map((option) => {
+        const active = mode === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => {
+              if (active) return;
+              setMode(option.value);
+              void navigate(option.value === 'work' ? WORK_HOME : '/');
+            }}
+            className={cn(
+              'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition-colors duration-150',
+              active ? 'bg-text text-bg' : 'text-muted hover:text-text',
+            )}
+          >
+            {active && <Icon name="check" size={16} />}
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const isHome = (to: string) => to === '/' || to === WORK_HOME;
+
+function RailLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const { t } = useI18n();
   return (
     <NavLink
       to={item.to}
-      end={item.to === '/'}
+      end={isHome(item.to)}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
@@ -101,8 +146,90 @@ function RailLink({
   );
 }
 
+function PhoneTab({ item }: { item: NavItem }) {
+  const { t } = useI18n();
+  return (
+    <NavLink
+      to={item.to}
+      end={isHome(item.to)}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-bold no-underline',
+          isActive ? 'text-text' : 'text-muted',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span
+            aria-hidden
+            className={cn(
+              'flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150',
+              isActive ? 'bg-text text-bg' : undefined,
+            )}
+          >
+            <Icon name={item.icon} />
+          </span>
+          <span className="max-w-full truncate">{t(item.short ?? item.label)}</span>
+        </>
+      )}
+    </NavLink>
+  );
+}
+
 function PhoneTabBar({ onMore }: { onMore: () => void }) {
   const { t } = useI18n();
+  const { mode } = useMode();
+  const openQuickNote = useOpenQuickNote();
+  if (mode === 'work') {
+    // The quick note sits in the middle of the bar, under the thumb (idea §7).
+    const [home, notes, tickets] = WORK_NAV_ITEMS;
+    return (
+      <nav
+        aria-label={t('Atalhos principais')}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        <ul className="grid grid-cols-5">
+          <li>
+            <PhoneTab item={home!} />
+          </li>
+          <li>
+            <PhoneTab item={notes!} />
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={openQuickNote}
+              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-bold text-text"
+            >
+              <span
+                aria-hidden
+                className="flex h-8 w-14 items-center justify-center rounded-full bg-accent text-on-accent"
+              >
+                <Icon name="plus" />
+              </span>
+              {t('Nota rápida')}
+            </button>
+          </li>
+          <li>
+            <PhoneTab item={tickets!} />
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={onMore}
+              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-bold text-muted"
+            >
+              <span aria-hidden className="flex h-8 w-14 items-center justify-center">
+                <Icon name="menu" />
+              </span>
+              {t('Mais')}
+            </button>
+          </li>
+        </ul>
+      </nav>
+    );
+  }
   const tabs = NAV_ITEMS.filter((item) => (PHONE_TABS as readonly string[]).includes(item.to));
   return (
     <nav
@@ -112,31 +239,7 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
       <ul className="grid grid-cols-5">
         {tabs.map((item) => (
           <li key={item.to}>
-            <NavLink
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-bold no-underline',
-                  isActive ? 'text-text' : 'text-muted',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150',
-                      isActive ? 'bg-text text-bg' : undefined,
-                    )}
-                  >
-                    <Icon name={item.icon} />
-                  </span>
-                  <span className="max-w-full truncate">{t(item.label)}</span>
-                </>
-              )}
-            </NavLink>
+            <PhoneTab item={item} />
           </li>
         ))}
         <li>
@@ -157,11 +260,32 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
 }
 
 export function AppShell() {
+  return (
+    <ModeProvider>
+      <Shell />
+    </ModeProvider>
+  );
+}
+
+/** The discreet tab of the Modo Trabalho: the symbol in one color (idea §3). */
+function useModeFavicon(mode: AppMode) {
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) return;
+    link.href = mode === 'work' ? monoFaviconHref() : '/favicon.svg';
+  }, [mode]);
+}
+
+function Shell() {
   const { pathname } = useLocation();
   const { t } = useI18n();
+  const { mode } = useMode();
   const mainRef = useRef<HTMLElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const previousPath = useRef(pathname);
+  const items = mode === 'work' ? WORK_NAV_ITEMS : NAV_ITEMS;
+  const homePath = mode === 'work' ? WORK_HOME : '/';
+  useModeFavicon(mode);
 
   // After a navigation, focus moves to the new page, so screen readers announce it.
   useEffect(() => {
@@ -171,80 +295,92 @@ export function AppShell() {
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  // The app opens on the home of the mode this device remembers.
+  if (pathname === '/' && mode === 'work') return <Navigate to={WORK_HOME} replace />;
+
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
-      <a
-        href="#conteudo"
-        className="sr-only z-50 rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        {t('Pular para o conteúdo')}
-      </a>
+    <QuickNoteProvider shortcut={mode === 'work'}>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+        <a
+          href="#conteudo"
+          className="sr-only z-50 rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          {t('Pular para o conteúdo')}
+        </a>
 
-      <aside className="hidden border-r border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="px-5 pt-7 pb-6">
-          <Link
-            to="/"
-            className="text-text no-underline"
-            aria-label={t('Larnape, ir para o Início')}
-          >
-            <Wordmark />
-          </Link>
-        </div>
-        <nav aria-label={t('Principal')} className="flex-1 overflow-y-auto px-3 py-2">
-          <ul className="space-y-0.5">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <RailLink item={item} />
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="border-t border-line px-5 py-4 text-xs text-subtle">
-          <Link to="/styleguide" className="text-subtle">
-            {t('Styleguide (interno)')}
-          </Link>
-          <p className="mt-1">{t('Tudo fica no seu computador. Nenhuma telemetria.')}</p>
-        </div>
-      </aside>
-
-      <div className="min-w-0 pb-24 lg:pb-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-bg/95 px-3 py-2 sm:px-4 lg:px-10">
-          {/* On narrow screens with large text, the wordmark is cut before the page overflows. */}
-          <div className="flex min-w-0 items-center overflow-hidden lg:hidden">
+        <aside className="hidden border-r border-line bg-sunken lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+          <div className="px-5 pt-7 pb-6">
             <Link
-              to="/"
+              to={homePath}
               className="text-text no-underline"
               aria-label={t('Larnape, ir para o Início')}
             >
-              <Wordmark className="text-lg" />
+              <Wordmark mono={mode === 'work'} />
             </Link>
           </div>
-          <span className="hidden lg:block" />
-          <HeaderActions />
-        </header>
+          <nav aria-label={t('Principal')} className="flex-1 overflow-y-auto px-3 py-2">
+            <ul className="space-y-0.5">
+              {items.map((item) => (
+                <li key={item.to}>
+                  <RailLink item={item} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="border-t border-line px-5 py-4 text-xs text-subtle">
+            {mode === 'study' && (
+              <Link to="/styleguide" className="text-subtle">
+                {t('Styleguide (interno)')}
+              </Link>
+            )}
+            <p className="mt-1">
+              {mode === 'work'
+                ? t('Anotações e chamados ficam só nos seus aparelhos.')
+                : t('Tudo fica no seu computador. Nenhuma telemetria.')}
+            </p>
+          </div>
+        </aside>
 
-        <main
-          id="conteudo"
-          ref={mainRef}
-          tabIndex={-1}
-          className="mx-auto w-full max-w-5xl px-4 pt-4 pb-12 outline-none sm:pt-6 lg:px-10"
-        >
-          <Outlet />
-        </main>
+        <div className="min-w-0 pb-24 lg:pb-0">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-bg/95 px-3 py-2 sm:px-4 lg:px-10">
+            <div className="flex min-w-0 items-center gap-2">
+              {/* On a phone only the symbol shows, to leave room for the mode switch. */}
+              <Link
+                to={homePath}
+                className="shrink-0 text-text no-underline lg:hidden"
+                aria-label={t('Larnape, ir para o Início')}
+              >
+                <Wordmark className="text-lg sm:hidden" symbolOnly mono={mode === 'work'} />
+                <Wordmark className="hidden text-lg sm:block" mono={mode === 'work'} />
+              </Link>
+              <ModeSwitch />
+            </div>
+            <HeaderActions />
+          </header>
+
+          <main
+            id="conteudo"
+            ref={mainRef}
+            tabIndex={-1}
+            className="mx-auto w-full max-w-5xl px-4 pt-4 pb-12 outline-none sm:pt-6 lg:px-10"
+          >
+            <Outlet />
+          </main>
+        </div>
+
+        <PhoneTabBar onMore={() => setMoreOpen(true)} />
+        <Dialog open={moreOpen} onOpenChange={setMoreOpen} title={t('Menu')}>
+          <nav aria-label={t('Principal')}>
+            <ul className="space-y-0.5">
+              {items.map((item) => (
+                <li key={item.to}>
+                  <RailLink item={item} onNavigate={() => setMoreOpen(false)} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Dialog>
       </div>
-
-      <PhoneTabBar onMore={() => setMoreOpen(true)} />
-      <Dialog open={moreOpen} onOpenChange={setMoreOpen} title={t('Menu')}>
-        <nav aria-label={t('Principal')}>
-          <ul className="space-y-0.5">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <RailLink item={item} onNavigate={() => setMoreOpen(false)} />
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </Dialog>
-    </div>
+    </QuickNoteProvider>
   );
 }

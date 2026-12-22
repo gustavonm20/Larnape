@@ -24,6 +24,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: [msg('Espaço')], action: msg('Ir para a próxima cena de um episódio') },
   { keys: [msg('Espaço')], action: msg('Mostrar a resposta do card nos Ensaios') },
   { keys: ['1', '2', '3', '4'], action: msg('Responder o card: De novo, Difícil, Bom ou Fácil') },
+  { keys: ['n'], action: msg('Abrir uma nota rápida (no modo Trabalho)') },
+  {
+    keys: [msg('Alt + ↑'), msg('Alt + ↓')],
+    action: msg('Mudar a ordem de uma anotação na árvore'),
+  },
+  {
+    keys: [msg('Alt + →'), msg('Alt + ←')],
+    action: msg('Pôr uma anotação dentro da de cima ou tirá-la um nível'),
+  },
 ];
 
 const ShortcutsContext = createContext<() => void>(() => {});

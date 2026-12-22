@@ -21,6 +21,15 @@ import type {
 } from '../../../shared/schemas/episode.ts';
 import type { EditRoomView, PlacementTopic } from '../../../shared/schemas/practice.ts';
 import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
+import type {
+  NoteCreate,
+  NotePatch,
+  TicketCreate,
+  TicketPatch,
+  TicketView,
+  WorkNote,
+} from '../../../shared/schemas/work.ts';
+import { branchIds, ticketPriority } from '../../../shared/domain/work.ts';
 
 export const TODAY = '2026-12-14';
 
@@ -81,6 +90,172 @@ interface FakeState {
   placementLevel?: number;
   skippable?: Array<{ id: string; title: string }>;
   unplugged?: ExerciseView[];
+  /** Phase 2B: the Modo Trabalho, kept in memory. */
+  workNotes?: WorkNote[];
+  tickets?: TicketView[];
+}
+
+/** A note as the fake server stores it, created on TODAY. */
+export function fakeNote(parts: Partial<WorkNote> & { id: string }): WorkNote {
+  return {
+    parentId: null,
+    position: 0,
+    title: '',
+    body: '',
+    tags: [],
+    inbox: false,
+    archivedAt: null,
+    deletedAt: null,
+    createdAt: `${TODAY}T15:00:00.000Z`,
+    updatedAt: `${TODAY}T15:00:00.000Z`,
+    ...parts,
+  };
+}
+
+/** The fake Modo Trabalho routes: enough of server/services/work.ts for the screens. */
+function workRoute(
+  state: FakeState,
+  method: string,
+  path: string,
+  body: unknown,
+  json: (status: number, data: unknown) => Response,
+): Response | null {
+  const notes = (state.workNotes ??= []);
+  const tickets = (state.tickets ??= []);
+  const stamp = () => new Date().toISOString();
+  const inTree = (n: WorkNote) => !n.inbox && !n.archivedAt && !n.deletedAt;
+  const missingNote = () => json(404, { error: 'not-found', message: 'Anotação não encontrada.' });
+
+  if (method === 'GET' && path === '/api/work/notes') return json(200, notes);
+  if (method === 'POST' && path === '/api/work/notes') {
+    const input = body as NoteCreate;
+    const found = notes.find((n) => n.id === input.id);
+    if (found) return json(200, found);
+    const siblings = notes.filter((n) => n.parentId === input.parentId && inTree(n));
+    const note = fakeNote({ ...input, position: siblings.length });
+    notes.push(note);
+    return json(201, note);
+  }
+  const noteMatch = /^\/api\/work\/notes\/([\w-]+)(\/restore)?$/.exec(path);
+  if (noteMatch) {
+    const note = notes.find((n) => n.id === noteMatch[1]);
+    if (!note) return missingNote();
+    if (method === 'POST' && noteMatch[2]) {
+      // The branch that went to the trash with it comes back with it.
+      const when = note.deletedAt;
+      for (const id of branchIds(notes, note.id)) {
+        const n = notes.find((x) => x.id === id)!;
+        if (n.deletedAt === when) n.deletedAt = null;
+      }
+      return json(200, note);
+    }
+    if (method === 'DELETE') {
+      const ids = branchIds(notes, note.id).filter(
+        (id) => !notes.find((n) => n.id === id)!.deletedAt,
+      );
+      const when = stamp();
+      for (const id of ids) notes.find((n) => n.id === id)!.deletedAt = when;
+      return json(200, { ok: true, ids });
+    }
+    if (method === 'PATCH') {
+      const patch = body as NotePatch;
+      if (patch.parentId && branchIds(notes, note.id).includes(patch.parentId)) {
+        return json(400, {
+          error: 'cycle',
+          message: 'Uma anotação não pode ficar dentro dela mesma nem de uma sub-anotação dela.',
+        });
+      }
+      const leavesInbox = patch.inbox === false && note.inbox;
+      const parentId = patch.parentId === undefined ? note.parentId : patch.parentId;
+      const reorder = patch.position !== undefined || parentId !== note.parentId || leavesInbox;
+      if (patch.title !== undefined) note.title = patch.title;
+      if (patch.body !== undefined) note.body = patch.body;
+      if (patch.tags !== undefined) note.tags = patch.tags;
+      if (patch.inbox !== undefined) note.inbox = patch.inbox;
+      if (patch.archived !== undefined) note.archivedAt = patch.archived ? stamp() : null;
+      note.parentId = parentId;
+      if (reorder) {
+        const siblings = notes
+          .filter((n) => n.id !== note.id && n.parentId === parentId && inTree(n))
+          .sort((a, b) => a.position - b.position);
+        const index = Math.min(patch.position ?? siblings.length, siblings.length);
+        siblings.forEach((n, i) => (n.position = i < index ? i : i + 1));
+        note.position = index;
+      }
+      note.updatedAt = stamp();
+      return json(200, note);
+    }
+  }
+
+  const summary = ({ events: _e, links: _l, ...rest }: TicketView) => rest;
+  if (method === 'GET' && path === '/api/work/tickets') {
+    return json(200, [...tickets].sort((a, b) => a.priority - b.priority).map(summary));
+  }
+  if (method === 'POST' && path === '/api/work/tickets') {
+    const { source, ...input } = body as TicketCreate;
+    const id = tickets.length + 1;
+    const at = stamp();
+    const view: TicketView = {
+      ...input,
+      id,
+      priority: ticketPriority(input.impact, input.urgency),
+      status: 'new',
+      createdAt: at,
+      updatedAt: at,
+      resolvedAt: null,
+      events: [{ id: 1, kind: 'created', from: null, to: null, text: '', at }],
+      links: source
+        ? [
+            {
+              fromKind: 'note',
+              fromId: source.id,
+              toKind: 'ticket',
+              toId: String(id),
+              excerpt: source.excerpt ?? '',
+            },
+          ]
+        : [],
+    };
+    tickets.push(view);
+    return json(201, view);
+  }
+  const ticketMatch = /^\/api\/work\/tickets\/(\d+)(\/comments)?$/.exec(path);
+  if (ticketMatch) {
+    const view = tickets.find((x) => x.id === Number(ticketMatch[1]));
+    if (!view) return json(404, { error: 'not-found', message: 'Chamado não encontrado.' });
+    const at = stamp();
+    const event = (
+      kind: TicketView['events'][number]['kind'],
+      rest: { from?: string | null; to?: string | null; text?: string },
+    ) =>
+      view.events.push({
+        id: view.events.length + 1,
+        kind,
+        from: rest.from ?? null,
+        to: rest.to ?? null,
+        text: rest.text ?? '',
+        at,
+      });
+    if (method === 'GET' && !ticketMatch[2]) return json(200, view);
+    if (method === 'POST' && ticketMatch[2]) {
+      event('comment', { text: (body as { text: string }).text });
+      return json(200, view);
+    }
+    if (method === 'PATCH') {
+      const { status, ...fields } = body as TicketPatch;
+      const changed = Object.keys(fields);
+      Object.assign(view, fields);
+      view.priority = ticketPriority(view.impact, view.urgency);
+      if (changed.length > 0) event('update', { to: changed.join(',') });
+      if (status && status !== view.status) {
+        event('status', { from: view.status, to: status });
+        view.status = status;
+      }
+      view.updatedAt = at;
+      return json(200, view);
+    }
+  }
+  return null;
 }
 
 /** A queue with nothing in it. */
@@ -246,6 +421,10 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           activityDone: false,
           mastered: false,
         });
+      }
+      if (path.startsWith('/api/work/') && active) {
+        const answer = workRoute(state, method, path, body, json);
+        if (answer) return answer;
       }
       if (method === 'GET' && path === '/api/progress' && active) {
         return json(200, state.progress ?? emptyProgress());

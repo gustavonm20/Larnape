@@ -39,6 +39,15 @@ import type {
   PlacementTopic,
   UnpluggedSet,
 } from '../../../shared/schemas/practice.ts';
+import type {
+  NoteCreate,
+  NotePatch,
+  TicketCreate,
+  TicketPatch,
+  TicketSummary,
+  TicketView,
+  WorkNote,
+} from '../../../shared/schemas/work.ts';
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -137,6 +146,22 @@ export const api = {
   savePlacement: (topic: string, input: PlacementInput) =>
     request<PlacementOutcome>('POST', `/api/placement/${encodeURIComponent(topic)}`, input),
   unplugged: () => request<UnpluggedSet>('GET', '/api/unplugged'),
+  // Modo Trabalho (Phase 2B): everything stays in this app's own API.
+  workNotes: () => request<WorkNote[]>('GET', '/api/work/notes'),
+  createNote: (input: NoteCreate) => request<WorkNote>('POST', '/api/work/notes', input),
+  patchNote: (id: string, patch: NotePatch) =>
+    request<WorkNote>('PATCH', `/api/work/notes/${encodeURIComponent(id)}`, patch),
+  deleteNote: (id: string) =>
+    request<{ ok: true; ids: string[] }>('DELETE', `/api/work/notes/${encodeURIComponent(id)}`),
+  restoreNote: (id: string) =>
+    request<WorkNote>('POST', `/api/work/notes/${encodeURIComponent(id)}/restore`),
+  tickets: () => request<TicketSummary[]>('GET', '/api/work/tickets'),
+  ticket: (id: number) => request<TicketView>('GET', `/api/work/tickets/${id}`),
+  createTicket: (input: TicketCreate) => request<TicketView>('POST', '/api/work/tickets', input),
+  patchTicket: (id: number, patch: TicketPatch) =>
+    request<TicketView>('PATCH', `/api/work/tickets/${id}`, patch),
+  commentTicket: (id: number, text: string) =>
+    request<TicketView>('POST', `/api/work/tickets/${id}/comments`, { text }),
 };
 
 export const queryKeys = {
@@ -153,6 +178,9 @@ export const queryKeys = {
   placement: ['placement'] as const,
   placementBank: (topic: string) => ['placement', topic] as const,
   unplugged: ['unplugged'] as const,
+  workNotes: ['work', 'notes'] as const,
+  tickets: ['work', 'tickets'] as const,
+  ticket: (id: number) => ['work', 'tickets', id] as const,
 };
 
 export function useAppState() {

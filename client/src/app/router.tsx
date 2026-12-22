@@ -18,6 +18,11 @@ import { ReviewPage } from '../features/review/ReviewPage.tsx';
 import { RoteiroPage } from '../features/roteiro/RoteiroPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { StyleguidePage } from '../features/styleguide/StyleguidePage.tsx';
+import { NotePage } from '../features/work/NotePage.tsx';
+import { NotesPage } from '../features/work/NotesPage.tsx';
+import { TicketPage } from '../features/work/TicketPage.tsx';
+import { TicketsPage } from '../features/work/TicketsPage.tsx';
+import { WorkHomePage } from '../features/work/WorkHomePage.tsx';
 
 /** Kept apart from the browser router so tests can mount the same routes in memory. */
 export const routes: RouteObject[] = [
@@ -41,6 +46,12 @@ export const routes: RouteObject[] = [
           { path: '/nivelamento/:topic', element: <PlacementPage /> },
           { path: '/desplugada', element: <UnpluggedPage /> },
           { path: '/styleguide', element: <StyleguidePage /> },
+          // Modo Trabalho (Phase 2B, docs/ideias/modo-trabalho.md).
+          { path: '/trabalho', element: <WorkHomePage /> },
+          { path: '/trabalho/anotacoes', element: <NotesPage /> },
+          { path: '/trabalho/anotacoes/:id', element: <NotePage /> },
+          { path: '/trabalho/chamados', element: <TicketsPage /> },
+          { path: '/trabalho/chamados/:id', element: <TicketPage /> },
           ...Object.keys(COMING_SOON).map((path) => ({
             path,
             element: <ComingSoonPage path={path} />,

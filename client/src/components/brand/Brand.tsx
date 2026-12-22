@@ -16,20 +16,44 @@ const FILL: Record<LogoFill, string> = {
   amber: 'var(--brand-amber)',
 };
 
+/** The symbol alone (the pages, without the name), cut from the lockup. */
+const SYMBOL_VIEWBOX = '0 -11.5 76 76';
+
+interface WordmarkProps {
+  className?: string;
+  /** One color, the text color: the discreet version used by the Modo Trabalho. */
+  mono?: boolean;
+  /** Only the symbol, for narrow headers. */
+  symbolOnly?: boolean;
+}
+
 /** The logo: symbol and name. Sized by the font size (`text-xl` by default). */
-export function Wordmark({ className = 'text-xl' }: { className?: string }) {
+export function Wordmark({ className = 'text-xl', mono, symbolOnly }: WordmarkProps) {
+  const paths = symbolOnly ? LOGO_PATHS.filter((path) => path.fill !== 'text') : LOGO_PATHS;
   return (
     <svg
-      viewBox={LOGO_VIEWBOX}
+      viewBox={symbolOnly ? SYMBOL_VIEWBOX : LOGO_VIEWBOX}
       role="img"
       aria-label="Larnape"
       className={cn('block h-[1.6em] w-auto shrink-0', className)}
     >
-      {LOGO_PATHS.map((path) => (
-        <path key={path.fill} d={path.d} fill={FILL[path.fill]} />
+      {paths.map((path) => (
+        <path key={path.fill} d={path.d} fill={mono ? 'var(--text)' : FILL[path.fill]} />
       ))}
     </svg>
   );
+}
+
+/** The symbol in one color as an SVG data address, for the discreet browser tab. */
+export function monoFaviconHref(): string {
+  const d = LOGO_PATHS.filter((path) => path.fill !== 'text')
+    .map((path) => path.d)
+    .join('');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SYMBOL_VIEWBOX}">` +
+    '<style>path{fill:#0F1B33}@media (prefers-color-scheme:dark){path{fill:#F7F4EE}}</style>' +
+    `<path d="${d}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 interface ClapperProps {
