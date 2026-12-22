@@ -63,7 +63,7 @@ export function NotesPage() {
   const [trashing, setTrashing] = useState<WorkNote | null>(null);
 
   if (notes.isPending) return <Spinner />;
-  if (notes.isError) {
+  if (notes.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(notes.error, t)}

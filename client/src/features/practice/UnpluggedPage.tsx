@@ -27,7 +27,7 @@ export function UnpluggedPage() {
   const query = useQuery({ queryKey: queryKeys.unplugged, queryFn: api.unplugged });
 
   if (query.isPending) return <Spinner />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(query.error, t)}

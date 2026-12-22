@@ -26,7 +26,7 @@ export function EditRoomPage() {
   const [retaking, setRetaking] = useState<EditRoomItem | null>(null);
 
   if (query.isPending) return <Spinner />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(query.error, t)}

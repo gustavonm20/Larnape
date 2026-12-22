@@ -29,6 +29,7 @@ Larnape é um app local de estudo em formato de série. Nasceu do plano de carre
 - **Pessoas:** todo dado pessoal pertence a uma pessoa (`person_id`). A API recebe quem é pelo cabeçalho `X-Larnape-Person`. Não há senha entre pessoas (ADR 0011).
 - **Celular:** o app tem que rodar no celular. Toda tela nova é conferida em 375 px, com toque e alvos de pelo menos 44 × 44 px. O acesso do celular ao app (plano §12.1) só é ligado com o "sim" do usuário, pelo protocolo §11.
 - **Modo Trabalho (documento vivo):** ao final de **cada tarefa**, revisar e melhorar a ideia em `docs/ideias/modo-trabalho.md` e registrar uma entrada nova em "Evolução" (o que mudou e por quê). Dados do modo Trabalho nunca saem dos aparelhos do usuário, e o app não se conecta ao sistema de chamados da empresa.
+- **Celular (ADR 0022):** quem chega pelo proxy do Tailscale precisa de aparelho pareado. Rota nova da API já nasce protegida; não a inclua em `OPEN_TO_UNPAIRED`. O service worker (`client/public/sw.js`) nunca guarda nada de `/api`.
 - O "relatório anterior" não está disponível: Cloud, o catálogo de cursos de redes e o roteiro Azure ficam como "Aguardando relatório anterior".
 
 ## Stack
@@ -64,7 +65,7 @@ npm run logo:build   # regera a marca em docs/marca/ a partir de scripts/logo/sp
 ```
 client/src/
   app/            rotas, Root (estado e redirecionamento), AppShell, atalhos, navegação
-  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), player (episódio e exercícios), practice (Sala de edição, nivelamento, desplugada), profile (campos e validação compartilhados), ...
+  features/       onboarding, people, roteiro, settings, styleguide, home, review (Ensaios), player (episódio e exercícios), practice (Sala de edição, nivelamento, desplugada), work (modo Trabalho e fila de notas), devices (pareamento do celular), profile (campos e validação compartilhados), ...
   components/ui/  primitivas sobre Radix (Button, Card, Badge, Callout, Field, Choices, Dialog, Icon)
   lib/            api (TanStack Query), audio (Web Audio), preferences (tema e movimento), labels
   styles/         tokens.css (temas escuro e claro) e index.css

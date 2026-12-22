@@ -45,6 +45,8 @@ export function createApp(options: AppOptions) {
   if (options.staticDir) {
     const root = relative(process.cwd(), options.staticDir) || '.';
     app.use('/*', serveStatic({ root }));
+    // A missing file is a 404, never the page: a phone would keep it as if it were code.
+    app.get('/assets/*', (c) => c.notFound());
     // Single-page app: unknown paths get index.html and React Router takes over.
     app.get('*', serveStatic({ root, path: 'index.html' }));
   }

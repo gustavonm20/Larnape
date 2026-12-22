@@ -28,6 +28,7 @@ import { getActivePerson, setActivePerson } from '../lib/person.ts';
 import { isAwayFromPc } from '../lib/pwa.ts';
 import { PairingPage } from '../features/devices/PairingPage.tsx';
 import { PcAwayPage } from '../features/devices/PcAwayPage.tsx';
+import { QuickNoteProvider } from '../features/work/QuickNote.tsx';
 import { useQueueSync } from '../features/work/queue.ts';
 import { applyAppearance } from '../lib/preferences.ts';
 import { I18nProvider, useDeviceLanguage, useI18n } from '../i18n/index.tsx';
@@ -133,14 +134,19 @@ function RootContent() {
   useNotPairedWatch();
   useQueueSync(state.isSuccess);
 
-  // Trying again puts the state back to "pending". The screen stays as it is until
-  // there is an answer, so a quick note being written on it is not lost.
-  const [pcAway, setPcAway] = useState(false);
-  const awayNow = state.isPending
-    ? pcAway
-    : state.isError && isAwayFromPc() && isPcAway(state.error);
-  if (awayNow !== pcAway) setPcAway(awayNow);
-  if (awayNow) {
+  // Trying again puts the state back to "pending". These two screens stay as they
+  // are until there is an answer, so nothing typed on them is lost.
+  const [stopped, setStopped] = useState<'away' | 'not-paired' | null>(null);
+  const stoppedNow = state.isPending
+    ? stopped
+    : isNotPaired(state.error)
+      ? 'not-paired'
+      : state.isLoadingError && isAwayFromPc() && isPcAway(state.error)
+        ? 'away'
+        : null;
+  if (stoppedNow !== stopped) setStopped(stoppedNow);
+  if (stoppedNow === 'not-paired') return <PairingPage />;
+  if (stoppedNow === 'away') {
     return <PcAwayPage trying={state.isFetching} onRetry={() => void state.refetch()} />;
   }
 
@@ -152,9 +158,9 @@ function RootContent() {
     );
   }
 
-  if (state.isError && isNotPaired(state.error)) return <PairingPage />;
-
-  if (state.isError) {
+  // With the state already loaded, a failed reload keeps the page (and what is being
+  // typed on it): ServerStatusBanner is what warns.
+  if (state.isLoadingError) {
     return (
       <main className="mx-auto grid min-h-dvh max-w-xl content-center gap-6 p-6">
         <Wordmark />
@@ -204,7 +210,10 @@ export function Root() {
 
   return (
     <I18nProvider language={language}>
-      <RootContent />
+      {/* Above every screen, so a note being written survives a change of screen. */}
+      <QuickNoteProvider>
+        <RootContent />
+      </QuickNoteProvider>
     </I18nProvider>
   );
 }

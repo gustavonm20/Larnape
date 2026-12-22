@@ -35,6 +35,9 @@ function worker(site: Record<string, string>) {
         if (!response.ok) throw new TypeError(`cannot cache ${r}`);
         store.set(pathOf(r), response);
       },
+      addAll: async (list: string[]) => {
+        for (const r of list) store.set(pathOf(r), await fetchFake(r));
+      },
       keys: async () => [...store.keys()].map((path) => ({ url: ORIGIN + path })),
       delete: async (r: { url: string }) => store.delete(pathOf(r)),
     };
@@ -88,6 +91,7 @@ const v1 = {
 };
 const v2 = {
   ...extras,
+  '/favicon.svg': 'new icon',
   '/': '<script src="/assets/index-B.js"></script><link href="/assets/index-A.css">',
   '/assets/index-B.js': 'two',
   '/assets/index-A.css': v1['/assets/index-A.css'],
@@ -122,6 +126,7 @@ describe('service worker', () => {
     const page = await sw.get('/', 'navigate');
     expect(await page!.text()).toBe(v2['/']);
     expect(sw.saved()).toEqual(Object.keys(v2).sort());
+    expect(await (await sw.get('/favicon.svg'))!.text()).toBe('new icon');
   });
 
   it('keeps the old version whole when the new one cannot be saved entirely', async () => {

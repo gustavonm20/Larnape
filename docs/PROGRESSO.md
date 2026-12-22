@@ -1,13 +1,13 @@
 # Progresso do Larnape
 
-Atualizado em 21/12/2026.
+Atualizado em 22/12/2026.
 
 | Fase | Situação |
 |---|---|
 | 0 · Plano | Aprovada (`docs/plano-fase-0.md`) |
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
 | 2 · Motor de aprendizagem | **Em andamento:** **etapas 2.1 a 2.5 prontas; aguardando sua validação** |
-| 2B · Modo Trabalho e celular | Planejada em 14/12/2026 (`docs/plano-fase-0.md` §12) |
+| 2B · Modo Trabalho e celular | **Código pronto; falta ligar o Tailscale (com o seu "sim") e testar no seu celular** |
 | 3 · Catálogo e conteúdo | Não iniciada |
 | 4 · Sandboxes e Bastidores | Não iniciada |
 | 5 · Carreira | Não iniciada |
@@ -19,6 +19,29 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 22/12/2026: Fase 2B (modo Trabalho e celular, ADR 0022)
+
+- **Modo Trabalho:** seletor Estudo e Trabalho lembrado no aparelho; anotações em árvore com caixa de entrada, busca, modelos e lixeira; nota rápida (tecla `n`); chamados com prioridade, status e histórico, criados a partir de uma anotação ou de um trecho; texto pronto para copiar.
+- **Celular:** pareamento por código, lista de aparelhos com "Desparear", app instalável e nota rápida que espera o computador voltar. Passo a passo em [`celular.md`](celular.md).
+- **Backup:** opção sem o modo Trabalho; importar não apaga anotações nem desfaz pareamentos.
+- **Conferido no navegador:** as 20 telas do app em 375 px, sem estourar a largura e com alvos de 44 px. Pareamento, computador desligado e nota entregue uma única vez, com um proxy local no papel do Tailscale.
+- **Achados na conferência e corrigidos:**
+  - a tela "O computador não respondeu" recarregava em laço;
+  - a nota demorava até 20 s para sair depois que o computador voltava;
+  - a página de estilo quebrava no app em produção (cor `#fff`);
+  - fontes pequenas eram barradas pela política de segurança.
+- **Revisão por um agente:** nenhum caminho para um celular sem pareamento chegar aos dados. 15 achados, todos corrigidos, com testes para os principais. Os mais sérios:
+  - um site malicioso aberto no computador podia usar a API local (DNS rebinding); agora só a página do próprio Larnape pode;
+  - a nota rápida se perdia ao trocar de tela durante o envio ou quando o computador voltava;
+  - um aparelho gravava por cima do que o outro tinha mudado; agora as duas versões aparecem para você escolher;
+  - uma falha ao recarregar fechava o editor com texto não salvo;
+  - importar um backup antigo apagava anotações e chamados.
+- **`npm run check`:** passa (332 testes).
+- **Item conhecido:** as telas de estudo não se atualizam sozinhas quando o outro aparelho muda algo. Recarregar a página resolve.
+- **Não testado:** o Tailscale de verdade, a instalação no Android e o service worker num navegador real. Dependem do seu "sim" e do seu celular.
 
 ---
 

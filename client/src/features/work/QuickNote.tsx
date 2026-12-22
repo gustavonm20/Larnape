@@ -1,28 +1,31 @@
 /**
  * Nota rápida (idea §2 and §7): one tap, or the `n` key in the Modo Trabalho,
- * opens a note that lands in the inbox, to be organized later. The note's id is
- * made on this device when the dialog opens, so sending it twice never makes two.
+ * opens a note that lands in the inbox, to be organized later. It goes first to
+ * the queue of this device (queue.ts) and from there to the PC, so closing the
+ * dialog, changing the screen or losing the connection never loses it.
  */
 import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Dialog } from '../../components/ui/Dialog.tsx';
 import { TextAreaField } from '../../components/ui/Field.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { errorMessage, isNotPaired, isPcAway } from '../../lib/api.ts';
+import { queryKeys } from '../../lib/api.ts';
 import { getActivePerson } from '../../lib/person.ts';
 import { isTypingTarget } from '../../app/shortcuts.tsx';
-import { firstLine, newNoteId, noteInput, useCreateNote } from './hooks.ts';
+import { firstLine, noteInput } from './hooks.ts';
 import { SensitiveHints } from './parts.tsx';
-import { enqueueNote } from './queue.ts';
+import { enqueueNote, flushQueue, queuedNotes } from './queue.ts';
 
 const QuickNoteContext = createContext<() => void>(() => {});
 
@@ -31,32 +34,11 @@ export function useOpenQuickNote(): () => void {
   return useContext(QuickNoteContext);
 }
 
-export function QuickNoteProvider({
-  children,
-  shortcut,
-}: {
-  children: ReactNode;
-  /** Whether the `n` key opens it (only in the Modo Trabalho). */
-  shortcut: boolean;
-}) {
-  const { t } = useI18n();
-  const create = useCreateNote();
-  const [open, setOpen] = useState(false);
-  const [id, setId] = useState('');
-  const [text, setText] = useState('');
-  const [saved, setSaved] = useState<'no' | 'pc' | 'device'>('no');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  function openNote() {
-    setId(newNoteId());
-    setText('');
-    setSaved('no');
-    create.reset();
-    setOpen(true);
-  }
-
+/** The `n` key opens the quick note while `active` (only in the Modo Trabalho). */
+export function useQuickNoteShortcut(active: boolean): void {
+  const openNote = useEffectEvent(useOpenQuickNote());
   useEffect(() => {
-    if (!shortcut) return;
+    if (!active) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'n' || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
@@ -67,7 +49,24 @@ export function QuickNoteProvider({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [active]);
+}
+
+export function QuickNoteProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  /** What was typed stays here if the dialog is closed without saving. */
+  const [text, setText] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<'no' | 'sending' | 'pc' | 'device'>('no');
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  function openNote() {
+    setSaved('no');
+    setFailed(false);
+    setOpen(true);
+  }
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -92,21 +91,21 @@ export function QuickNoteProvider({
       .trim();
     // A long first line keeps its whole text in the body.
     const body = firstLine(text).length > 120 ? text.trim() : rest;
-    const note = noteInput({ id, title, body, inbox: true });
-    const done = (where: 'pc' | 'device') => {
-      setOpen(false);
-      setSaved(where);
+    const note = noteInput({ title, body, inbox: true });
+    const person = getActivePerson();
+    if (person === null || !enqueueNote(person, note)) {
+      setFailed(true);
+      return;
+    }
+    setText('');
+    setOpen(false);
+    setSaved('sending');
+    clearTimeout(timer.current);
+    void flushQueue().then((sent) => {
+      if (sent > 0) void client.invalidateQueries({ queryKey: queryKeys.workNotes });
+      setSaved(queuedNotes().some((q) => q.note.id === note.id) ? 'device' : 'pc');
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setSaved('no'), 8000);
-    };
-    create.mutate(note, {
-      onSuccess: () => done('pc'),
-      onError: (error) => {
-        // Without the PC, the note waits here; any other error keeps the text on screen.
-        const person = getActivePerson();
-        if (!isPcAway(error) && !isNotPaired(error)) return;
-        if (person !== null && enqueueNote(person, note)) done('device');
-      },
     });
   }
 
@@ -114,6 +113,11 @@ export function QuickNoteProvider({
     <QuickNoteContext.Provider value={openNote}>
       {children}
       <div role="status" className="fixed inset-x-3 bottom-24 z-40 flex justify-center lg:bottom-6">
+        {saved === 'sending' && (
+          <p className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-bold">
+            {t('Guardando a nota…')}
+          </p>
+        )}
         {saved === 'device' && (
           <p className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm font-bold">
             {t('Nota guardada neste aparelho. Ela vai para o computador quando ele responder.')}
@@ -152,9 +156,11 @@ export function QuickNoteProvider({
             }}
           />
           <SensitiveHints text={text} />
-          {create.isError && (
+          {failed && (
             <p role="alert" className="text-sm font-bold text-danger">
-              {errorMessage(create.error, t)} {t('O texto continua aqui: tente de novo.')}
+              {t(
+                'Este aparelho não conseguiu guardar a nota. O texto continua aqui: copie-o antes de sair.',
+              )}
             </p>
           )}
           <Button
@@ -163,7 +169,7 @@ export function QuickNoteProvider({
             size="lg"
             icon="inbox"
             className="w-full"
-            disabled={create.isPending || text.trim() === ''}
+            disabled={text.trim() === ''}
           >
             {t('Guardar na caixa de entrada')}
           </Button>

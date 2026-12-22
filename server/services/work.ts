@@ -40,6 +40,28 @@ export class WorkError extends Error {
   }
 }
 
+/**
+ * Refuses to write over a value another device saved in the meantime. Sending the
+ * same change twice (the answer got lost on the way) is not a conflict.
+ */
+function checkBase(
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  base: Record<string, unknown> | undefined,
+): void {
+  const text = (value: unknown) => JSON.stringify(value ?? null);
+  for (const [field, was] of Object.entries(base ?? {})) {
+    if (patch[field] === undefined) continue;
+    const now = text(current[field]);
+    if (now !== text(was) && now !== text(patch[field])) {
+      throw new WorkError(
+        'conflict',
+        'Isto mudou em outro aparelho enquanto você editava. Compare as duas versões antes de salvar.',
+      );
+    }
+  }
+}
+
 // ---- Notes -----------------------------------------------------------------
 
 type NoteRow = typeof workNote.$inferSelect;
@@ -191,6 +213,7 @@ export async function patchNote(
   const notes = await allNotes(db, personId);
   const current = notes.find((n) => n.id === id);
   if (!current) throw notFound();
+  checkBase({ ...current }, patch, patch.base);
 
   const set: Partial<typeof workNote.$inferInsert> = { updatedAt: now.toISOString() };
   let parentId = current.parentId;
@@ -494,6 +517,7 @@ export async function patchTicket(
   now: Date,
 ): Promise<void> {
   const current = await ticketRow(db, personId, id);
+  checkBase(current, patch, patch.base);
   const set: Partial<typeof ticket.$inferInsert> = {};
   const changed: string[] = [];
   for (const field of TICKET_FIELDS) {

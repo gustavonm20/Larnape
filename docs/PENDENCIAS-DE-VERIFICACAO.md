@@ -60,7 +60,7 @@ Desde o onboarding para qualquer pessoa (ADR 0012), o app faz algumas sugestões
 | Sentido de "MA" na turma "4/MA" | O onboarding guarda "4/MA" como está. Falta você dizer o que "MA" significa (por exemplo, turno ou unidade). |
 | Data de início do estágio | Fica em branco até você preencher no onboarding. Os marcos do estágio dependem dela. |
 | Data de formatura | O onboarding sugere dez/2027, a partir do briefing. Confirme no app. |
-| Modo Trabalho: chamados atendidos, tarefas suas ou os dois | Perguntas em aberto em `docs/ideias/modo-trabalho.md` §9. |
+| ~~Modo Trabalho: chamados atendidos, tarefas suas ou os dois~~ | **Resolvido em 21/12/2026:** os dois. |
 | Sistema de chamados da empresa | Só para o texto copiado sair no formato certo. O app não se conecta a ele. |
 | Política da empresa para anotar o trabalho num aparelho pessoal | Confirmar com o gestor antes de usar o modo Trabalho com dados reais. |
 | ~~Onde você vai usar o celular~~ | **Resolvido em 14/12/2026:** em casa e no trabalho. Escolhida a opção A do plano §12.1. |
@@ -79,11 +79,11 @@ Ao receber o arquivo, colocar em `docs/contexto/` e gerar o conteúdo com a skil
 
 | Item | Situação |
 |---|---|
-| Autor provisório dos commits | `Larnape Local <larnape@localhost>`, configurado só neste repositório. **Reescrever o autor antes do primeiro push** (você decide nome e e-mail; o e-mail *noreply* do GitHub protege sua privacidade). |
+| ~~Autor provisório dos commits~~ | **Resolvido em 21/12/2026:** autor `gustavonm20` com o e-mail *noreply* do GitHub. |
 | ESLint 9 marcado como descontinuado no npm | Fica no 9 enquanto o `eslint-plugin-jsx-a11y` não aceitar o 10 (ADR 0008). Rever a cada fase. |
 | TypeScript fixado em ~6.0.3 | Rever quando o `typescript-eslint` aceitar o 7. |
-| Tailscale (opção A, escolhida para o acesso pelo celular) | Conferir no site oficial, antes da Fase 2B: plano gratuito para uso pessoal, o recurso que repassa um serviço local com HTTPS só para os seus aparelhos, apps para Windows e para o seu celular, funcionamento pelos dados móveis, e o tamanho da instalação. |
-| Seu celular: Android ou iPhone | Muda como o Larnape é instalado como app (PWA) e como a fila de notas sem conexão se comporta em segundo plano. |
+| Tailscale (acesso pelo celular) | **Conferido em 21/12/2026** nas páginas oficiais (tailscale.com/pricing; kb/1242 `serve`; kb/1153 HTTPS; pkgs.tailscale.com/stable): plano Personal gratuito para uso não comercial, `serve` só entre os seus aparelhos, com HTTPS, e apps para Windows e Android 8 ou mais novo. **Não confirmado:** o tamanho do instalador, se ele pede permissão de administrador e uma frase explícita sobre 4G/5G. |
+| ~~Seu celular: Android ou iPhone~~ | **Resolvido em 21/12/2026:** Android. |
 | Busca de texto completo (FTS5) no `node:sqlite` | Conferir se vem habilitada no SQLite embutido no Node 26. Sem ela, a busca do modo Trabalho usa `LIKE`. |
 | Dicionário inglês (`client/src/i18n/en.ts`) | Escrito pelo Claude em 15/12/2026. Vale uma revisão humana, principalmente dos termos da Lei do Estágio (efetivação, termo de compromisso, recesso) e dos nomes das funções de filmagem nos níveis. |
 | Unbounded | Licença SIL OFL 1.1 conferida no pacote `@fontsource-variable/unbounded` 5.3.1 (npm, 16/12/2026). Substituiu a Courier Prime (ADR 0017). |

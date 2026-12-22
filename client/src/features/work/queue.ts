@@ -1,7 +1,8 @@
 /**
- * Quick notes waiting for the PC (docs/ideias/modo-trabalho.md §7). When the PC
- * does not answer, the note stays on this device and goes by itself when the
- * connection comes back, while the app is open or the next time it opens.
+ * Quick notes on their way to the PC (docs/ideias/modo-trabalho.md §7). Every
+ * quick note passes here first. When the PC does not answer, it stays on this
+ * device and goes by itself when the connection comes back, while the app is
+ * open or the next time it opens.
  *
  * - The id is made here, and the server ignores a repeated one: sending twice
  *   never makes two notes.
@@ -21,6 +22,8 @@ const RETRY_MS = 20_000;
 export interface QueuedNote {
   personId: number;
   note: NoteCreate;
+  /** Still in its first try: not worth calling it "waiting" yet. */
+  fresh?: boolean;
   /** Why the server refused it (a Portuguese key), when it did. */
   refused?: string;
 }
@@ -62,7 +65,10 @@ function save(list: readonly QueuedNote[]): boolean {
 
 /** Keeps a note on this device. False when the device refused: the text must stay on screen. */
 export function enqueueNote(personId: number, note: NoteCreate): boolean {
-  return save([...queuedNotes().filter((q) => q.note.id !== note.id), { personId, note }]);
+  return save([
+    ...queuedNotes().filter((q) => q.note.id !== note.id),
+    { personId, note, fresh: true },
+  ]);
 }
 
 export function discardNote(id: string): void {
@@ -84,8 +90,13 @@ export function flushQueue(includeRefused = false): Promise<number> {
 
 async function send(includeRefused: boolean): Promise<number> {
   let sent = 0;
-  for (const { personId, note, refused } of queuedNotes()) {
-    if (refused && !includeRefused) continue;
+  const tried = new Set<string>();
+  // The queue is read again at every step: a note may arrive while another goes.
+  for (;;) {
+    const next = queuedNotes().find((q) => !tried.has(q.note.id) && (includeRefused || !q.refused));
+    if (!next) break;
+    const { personId, note } = next;
+    tried.add(note.id);
     try {
       await api.createNote(note, personId);
       discardNote(note.id);
@@ -94,9 +105,14 @@ async function send(includeRefused: boolean): Promise<number> {
       const away =
         isPcAway(error) ||
         (error instanceof ApiRequestError && (error.status === 401 || error.status >= 500));
-      if (away) break;
+      if (away) {
+        save(queuedNotes().map(({ fresh: _fresh, ...q }) => q));
+        break;
+      }
       const reason = error instanceof Error ? error.message : String(error);
-      save(queuedNotes().map((q) => (q.note.id === note.id ? { ...q, refused: reason } : q)));
+      save(
+        queuedNotes().map((q) => (q.note.id === note.id ? { personId, note, refused: reason } : q)),
+      );
     }
   }
   return sent;

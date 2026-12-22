@@ -5,6 +5,7 @@
  */
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { MIGRATIONS_DIR, runMigrations, schemaVersion } from '../db/database.ts';
+import { WORK_TABLES } from './work.ts';
 import type { BackupFile } from '../../shared/schemas/api.ts';
 
 /**
@@ -178,9 +179,12 @@ export function upgradeBackup(backup: BackupFile, now: Date): BackupFile {
     temp.exec('PRAGMA foreign_keys = ON;');
     runMigrations(temp, MIGRATIONS_DIR, backup.schemaVersion);
     replaceAll(temp, backup);
+    const before = new Set(userTables(temp));
     runMigrations(temp, MIGRATIONS_DIR);
-    // What the file left out is still left out, so the import keeps it.
-    return exportBackup(temp, now, backup.omitted ?? []);
+    // What the file left out is still left out, so the import keeps it. A file from
+    // before the Modo Trabalho says nothing about it, which is the same thing.
+    const unknown = WORK_TABLES.filter((table) => !before.has(table));
+    return exportBackup(temp, now, [...new Set([...(backup.omitted ?? []), ...unknown])]);
   } finally {
     temp.close();
   }

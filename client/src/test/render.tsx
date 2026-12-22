@@ -2,7 +2,7 @@
  * Test helpers for components: a fake local API (in memory, no server) and a
  * way to mount the real routes in a memory router. Only used by *.test.tsx.
  */
-import { render } from '@testing-library/react';
+import { configure, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
 import { RouterProvider, createMemoryRouter } from 'react-router';
@@ -35,6 +35,9 @@ import type {
   WorkNote,
 } from '../../../shared/schemas/work.ts';
 import { branchIds, ticketPriority } from '../../../shared/domain/work.ts';
+
+// The default (1 s) is short for the heaviest pages when every suite runs at once.
+configure({ asyncUtilTimeout: 4000 });
 
 export const TODAY = '2026-12-14';
 
@@ -80,6 +83,8 @@ interface FakeState {
   people: FakePerson[];
   /** While true, every request fails as if the server window were closed. */
   down: boolean;
+  /** Milliseconds every answer takes. */
+  delay?: number;
   /** What GET /api/progress answers; an empty history when left out. */
   progress?: ProgressSummary;
   /** What GET /api/review answers; answering a card removes it from the queue. */
@@ -324,6 +329,7 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
       const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
       const header = (init?.headers as Record<string, string> | undefined)?.[PERSON_HEADER];
       calls.push({ method, path, body, person: header });
+      if (state.delay) await new Promise((resolve) => setTimeout(resolve, state.delay));
       if (state.down) throw new TypeError('Failed to fetch');
 
       const active = header

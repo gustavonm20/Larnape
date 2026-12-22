@@ -64,7 +64,7 @@ export function Boletim() {
   const progress = useProgress();
 
   if (progress.isPending) return null;
-  if (progress.isError) {
+  if (progress.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(progress.error, t)}

@@ -261,7 +261,7 @@ export function ReviewPage() {
   });
 
   if (review.isPending || !person) return <Spinner />;
-  if (review.isError) {
+  if (review.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(review.error, t)}

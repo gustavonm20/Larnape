@@ -9,13 +9,21 @@ import { Button } from '../../components/ui/Button.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { queryKeys } from '../../lib/api.ts';
 import { getActivePerson } from '../../lib/person.ts';
+import type { AppState } from '../../../../shared/schemas/api.ts';
 import { discardNote, flushQueue, useQueuedNotes } from './queue.ts';
 
 export function WaitingNotes() {
   const { t } = useI18n();
   const client = useQueryClient();
   const person = getActivePerson();
-  const notes = useQueuedNotes().filter((q) => q.personId === person);
+  // Someone removed on the PC cannot open their notes anymore: whoever is here sees
+  // them. Read from the cache, without asking the server from this component.
+  const people = client.getQueryData<AppState>(queryKeys.state)?.people;
+  const notes = useQueuedNotes().filter(
+    (q) =>
+      !q.fresh &&
+      (q.personId === person || (people !== undefined && !people.some((p) => p.id === q.personId))),
+  );
   const [sending, setSending] = useState(false);
   if (notes.length === 0) return null;
   const refused = notes.filter((q) => q.refused);

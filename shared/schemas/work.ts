@@ -29,6 +29,8 @@ export const noteCreateSchema = z.object({
 });
 export type NoteCreate = z.infer<typeof noteCreateSchema>;
 
+const changesSomething = (patch: object) => Object.keys(patch).some((key) => key !== 'base');
+
 export const notePatchSchema = z
   .object({
     parentId: noteIdSchema.nullable(),
@@ -39,9 +41,14 @@ export const notePatchSchema = z
     tags,
     inbox: z.boolean(),
     archived: z.boolean(),
+    /**
+     * What the changed texts were when this device read them. If another device
+     * changed them since, the server answers 409 instead of writing over it.
+     */
+    base: z.object({ title, body, tags }).partial(),
   })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, { message: 'Nada para mudar.' });
+  .refine(changesSomething, { message: 'Nada para mudar.' });
 export type NotePatch = z.infer<typeof notePatchSchema>;
 
 export interface WorkNote {
@@ -132,9 +139,14 @@ export type TicketCreate = z.infer<typeof ticketCreateSchema>;
 
 /** A change: only what was sent, never a default. */
 export const ticketPatchSchema = z
-  .object({ ...ticketShape, status: z.enum(TICKET_STATUSES) })
+  .object({
+    ...ticketShape,
+    status: z.enum(TICKET_STATUSES),
+    /** Like the note's: what the changed fields were when this device read them. */
+    base: z.object(ticketShape).partial(),
+  })
   .partial()
-  .refine((patch) => Object.keys(patch).length > 0, { message: 'Nada para mudar.' });
+  .refine(changesSomething, { message: 'Nada para mudar.' });
 export type TicketPatch = z.infer<typeof ticketPatchSchema>;
 
 export const ticketCommentSchema = z.object({ text: z.string().trim().min(1).max(4_000) });

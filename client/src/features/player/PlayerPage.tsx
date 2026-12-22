@@ -47,7 +47,7 @@ export function PlayerPage() {
   usePageTitle(query.data?.episode.title ?? msg('Episódio'));
 
   if (query.isPending) return <Spinner />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div className="space-y-4">
         <Callout tone="danger" role="alert">

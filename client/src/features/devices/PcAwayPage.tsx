@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { useServerHealth } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
-import { QuickNoteProvider, useOpenQuickNote } from '../work/QuickNote.tsx';
+import { useOpenQuickNote } from '../work/QuickNote.tsx';
 import { WaitingNotes } from '../work/WaitingNotes.tsx';
 
 interface Props {
@@ -17,15 +17,7 @@ interface Props {
   onRetry: () => void;
 }
 
-export function PcAwayPage(props: Props) {
-  return (
-    <QuickNoteProvider shortcut={false}>
-      <Content {...props} />
-    </QuickNoteProvider>
-  );
-}
-
-function Content({ trying, onRetry }: Props) {
+export function PcAwayPage({ trying, onRetry }: Props) {
   usePageTitle('O computador não respondeu');
   const { t } = useI18n();
   const openQuickNote = useOpenQuickNote();

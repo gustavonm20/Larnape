@@ -265,6 +265,67 @@ describe('modo Trabalho', () => {
     expect(manual.value).toBe(copied);
   });
 
+  it('sends only what changed, and shows what another device changed', async () => {
+    const { state, calls } = installFakeApi({
+      people: [person()],
+      workNotes: [fakeNote({ id: A, title: 'Título', body: 'v1' })],
+    });
+    const user = userEvent.setup();
+    const { client } = renderApp(`/trabalho/anotacoes/${A}`);
+    const title = await screen.findByLabelText<HTMLInputElement>('Título');
+    await user.type(title, ' novo');
+    await user.click(screen.getByRole('button', { name: 'Salvar a anotação' }));
+    await screen.findByText('Anotação salva.');
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      title: 'Título novo',
+      base: { title: 'Título' },
+    });
+
+    const body = screen.getByLabelText<HTMLTextAreaElement>('Texto');
+    await user.type(body, ' meu');
+    state.workNotes![0] = { ...state.workNotes![0]!, body: 'v2 do computador' };
+    await client.invalidateQueries({ queryKey: ['work'] });
+    expect(await screen.findByText('v2 do computador')).toBeTruthy();
+    expect(body.value).toBe('v1 meu');
+    await user.click(screen.getByRole('button', { name: 'Usar esta versão: Texto' }));
+    expect(body.value).toBe('v2 do computador');
+  });
+
+  it('keeps the editor when the list cannot be read again, and asks before leaving', async () => {
+    const { state } = installFakeApi({
+      people: [person()],
+      workNotes: [fakeNote({ id: A, title: 'Título', body: 'v1' })],
+    });
+    const user = userEvent.setup();
+    const { client, router } = renderApp(`/trabalho/anotacoes/${A}`);
+    const body = await screen.findByLabelText<HTMLTextAreaElement>('Texto');
+    await user.type(body, ' sem salvar');
+    state.down = true;
+    await client.invalidateQueries();
+    await waitFor(() => expect(client.getQueryState(['work', 'notes'])?.status).toBe('error'));
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Texto').value).toBe('v1 sem salvar');
+
+    void router.navigate('/trabalho');
+    await screen.findByRole('dialog', { name: 'Sair sem salvar?' });
+    await user.click(screen.getByRole('button', { name: 'Continuar editando' }));
+    expect(router.state.location.pathname).toBe(`/trabalho/anotacoes/${A}`);
+    void router.navigate('/trabalho');
+    await user.click(await screen.findByRole('button', { name: 'Sair sem salvar' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/trabalho'));
+  });
+
+  it('keeps what is typed in a ticket while it is being saved', async () => {
+    const { state } = installFakeApi({ people: [person()], tickets: [ticket()] });
+    const user = userEvent.setup();
+    renderApp('/trabalho/chamados/1');
+    await user.type(await screen.findByLabelText('Título'), ' mais');
+    state.delay = 200;
+    await user.click(screen.getByRole('button', { name: 'Salvar o chamado' }));
+    await user.type(screen.getByLabelText(/^Solução/), 'Cabo');
+    await screen.findByText('Chamado salvo.');
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/^Solução/).value).toBe('Cabo');
+  });
+
   it('makes no request outside the app while using the work screens', async () => {
     const { calls } = installFakeApi({
       people: [person()],

@@ -273,7 +273,7 @@ export function DecksPage() {
   const cards = useQuery({ queryKey: queryKeys.cards, queryFn: api.cards });
 
   if (cards.isPending) return <Spinner />;
-  if (cards.isError) {
+  if (cards.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(cards.error, t)}

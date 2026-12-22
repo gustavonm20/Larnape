@@ -24,6 +24,8 @@ import {
   useRestoreNote,
   useWorkNotes,
 } from './hooks.ts';
+import { Conflicts, LeaveGuard } from './DraftGuards.tsx';
+import { useDraft } from './useDraft.ts';
 import { TEMPLATES, templateBody, type TemplateId } from './labels.ts';
 import {
   ConfirmTrash,
@@ -41,7 +43,7 @@ export function NotePage() {
   const notes = useWorkNotes();
 
   if (notes.isPending) return <Spinner />;
-  if (notes.isError) {
+  if (notes.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(notes.error, t)}
@@ -80,6 +82,22 @@ const parseTags = (text: string) =>
     ),
   ].slice(0, 12);
 
+interface NoteDraft {
+  title: string;
+  body: string;
+  tags: string;
+}
+
+const sameText = (key: keyof NoteDraft, a: string, b: string) =>
+  key === 'body'
+    ? a === b
+    : key === 'title'
+      ? a.trim() === b.trim()
+      : parseTags(a).join(',') === parseTags(b).join(',');
+
+/** A ticket's description is shorter than a note may be. */
+const TICKET_TEXT = 10_000;
+
 function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
   const { t, date } = useI18n();
   const today = useAppState().data?.today ?? '';
@@ -89,19 +107,18 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
   const restore = useRestoreNote();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const bodyId = useId();
-  const [title, setTitle] = useState(note.title);
-  const [body, setBody] = useState(note.body);
-  const [tags, setTags] = useState(note.tags.join(', '));
+  const form = useDraft<NoteDraft>(
+    { title: note.title, body: note.body, tags: note.tags.join(', ') },
+    sameText,
+  );
+  const { title, body, tags } = form.draft;
   const [selection, setSelection] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [ticketDraft, setTicketDraft] = useState<TicketDraft | null>(null);
   const [moving, setMoving] = useState(false);
   const [trashing, setTrashing] = useState(false);
 
-  const dirty =
-    title.trim() !== note.title.trim() ||
-    body !== note.body ||
-    parseTags(tags).join(',') !== note.tags.join(',');
+  const dirty = form.changed.length > 0;
 
   function save(event?: FormEvent) {
     event?.preventDefault();
@@ -109,18 +126,25 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
       setNotice(t('Nada mudou desde a última vez que você salvou.'));
       return;
     }
+    const values = (from: NoteDraft) => {
+      const all = { title: from.title.trim(), body: from.body, tags: parseTags(from.tags) };
+      return Object.fromEntries(form.changed.map((key) => [key, all[key]]));
+    };
+    form.markSent();
     patch.mutate(
-      { id: note.id, patch: { title: title.trim(), body, tags: parseTags(tags) } },
+      { id: note.id, patch: { ...values(form.draft), base: values(form.base) } },
       { onSuccess: () => setNotice(t('Anotação salva.')) },
     );
   }
 
   function applyTemplate(id: TemplateId) {
     const text = templateBody(id, t);
-    setBody(body.trim() === '' ? text : `${body.replace(/\s+$/, '')}\n\n${text}`);
+    form.set({ body: body.trim() === '' ? text : `${body.replace(/\s+$/, '')}\n\n${text}` });
     if (title.trim() === '') {
       const name = t(TEMPLATES.find((item) => item.id === id)!.name);
-      setTitle(id === 'shift' && today ? `${name} · ${date(today, 'short')}` : name);
+      form.set({
+        title: id === 'shift' && today ? `${name} · ${date(today, 'short')}` : name,
+      });
     }
     setNotice(null);
   }
@@ -132,10 +156,23 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
     setSelection(field.value.slice(field.selectionStart, field.selectionEnd));
   }
 
+  function noticeIfLong(text: string) {
+    if (text.length <= TICKET_TEXT) return;
+    setNotice(
+      t(
+        'O texto é longo: o chamado leva os primeiros {n} caracteres e a ligação com esta anotação.',
+        {
+          n: TICKET_TEXT,
+        },
+      ),
+    );
+  }
+
   function ticketFromNote() {
+    noticeIfLong(body.trim());
     setTicketDraft({
       title: title.trim() || firstLine(body),
-      description: body.trim(),
+      description: body.trim().slice(0, TICKET_TEXT),
       source: { kind: 'note', id: note.id },
     });
   }
@@ -143,9 +180,10 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
   function ticketFromSelection() {
     const excerpt = selection.trim();
     if (!excerpt) return;
+    noticeIfLong(excerpt);
     setTicketDraft({
       title: firstLine(excerpt),
-      description: excerpt,
+      description: excerpt.slice(0, TICKET_TEXT),
       source: { kind: 'note', id: note.id, excerpt: excerpt.slice(0, 4_000) },
     });
   }
@@ -179,13 +217,23 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
         </Callout>
       )}
 
+      <LeaveGuard dirty={dirty} />
+      <Conflicts
+        items={(Object.keys(form.conflicts) as Array<keyof NoteDraft>).map((key) => ({
+          key,
+          label: { title: t('Título'), body: t('Texto'), tags: t('Etiquetas') }[key],
+          other: form.conflicts[key] ?? '',
+        }))}
+        onTake={(key) => form.takeOther(key as keyof NoteDraft)}
+      />
+
       <form onSubmit={save} className="space-y-5">
         <TextField
           label={t('Título')}
           value={title}
           maxLength={200}
           onChange={(e) => {
-            setTitle(e.target.value);
+            form.set({ title: e.target.value });
             setNotice(null);
           }}
         />
@@ -222,7 +270,7 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
             maxLength={20_000}
             aria-describedby={`${bodyId}-hint`}
             onChange={(e) => {
-              setBody(e.target.value);
+              form.set({ body: e.target.value });
               setNotice(null);
             }}
             onSelect={readSelection}
@@ -238,7 +286,7 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
           value={tags}
           hint={t('Separadas por vírgula, por exemplo: rede, impressora.')}
           onChange={(e) => {
-            setTags(e.target.value);
+            form.set({ tags: e.target.value });
             setNotice(null);
           }}
         />

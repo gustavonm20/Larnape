@@ -1620,4 +1620,25 @@ export const EN: Record<string, string> = {
   '{name} foi pareado.': '{name} was paired.',
   '{n} notas aguardando envio': '{n} notes waiting to be sent',
   'Último acesso em {date}.': 'Last seen on {date}.',
+  '(vazio)': '(empty)',
+  'Continuar editando': 'Keep editing',
+  'Este aparelho não conseguiu guardar a nota. O texto continua aqui: copie-o antes de sair.':
+    'This device could not keep the note. The text is still here: copy it before leaving.',
+  'Guardando a nota…': 'Saving the note…',
+  'Isto também mudou em outro aparelho': 'This was also changed on another device',
+  'Isto mudou em outro aparelho enquanto você editava. Compare as duas versões antes de salvar.':
+    'This changed on another device while you were editing. Compare the two versions before saving.',
+  'O arquivo {name} vai substituir todos os dados do app, de todas as pessoas. As anotações e os chamados do modo Trabalho só são trocados se o arquivo os tiver. Se algo der errado, nada é alterado.':
+    'The file {name} will replace all the data in the app, for everyone. Work mode notes and tickets are only replaced if the file has them. If something goes wrong, nothing changes.',
+  'O arquivo {name}, exportado em {date}, vai substituir todos os dados do app, de todas as pessoas. As anotações e os chamados do modo Trabalho só são trocados se o arquivo os tiver. Se algo der errado, nada é alterado.':
+    'The file {name}, exported on {date}, will replace all the data in the app, for everyone. Work mode notes and tickets are only replaced if the file has them. If something goes wrong, nothing changes.',
+  'O que você mudou aqui ainda não foi salvo.': 'What you changed here has not been saved yet.',
+  'O seu texto continua no formulário. Se você salvar, ele fica no lugar deste:':
+    'Your text is still in the form. If you save, it takes the place of this one:',
+  'O texto é longo: o chamado leva os primeiros {n} caracteres e a ligação com esta anotação.':
+    'The text is long: the ticket takes the first {n} characters and the link to this note.',
+  'Sair sem salvar': 'Leave without saving',
+  'Sair sem salvar?': 'Leave without saving?',
+  'Só o próprio Larnape pode usar esta API.': 'Only Larnape itself can use this API.',
+  'Usar esta versão: {field}': 'Use this version: {field}',
 };

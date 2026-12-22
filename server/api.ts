@@ -66,6 +66,7 @@ import {
   Pairing,
   addDevice,
   deviceForToken,
+  isFromLarnape,
   isRemoteRequest,
   listDevices,
   revokeDevice,
@@ -185,6 +186,12 @@ export function createApi({ database, content, clock }: ApiDeps) {
   const OPEN_TO_UNPAIRED = new Set(['/api/health', '/api/devices/me', '/api/devices/pair']);
 
   api.use('*', async (c, next) => {
+    if (!isFromLarnape(c.req.raw)) {
+      return c.json<ApiError>(
+        { error: 'foreign-site', message: 'Só o próprio Larnape pode usar esta API.' },
+        403,
+      );
+    }
     if (!isRemoteRequest(c.req.raw.headers) || OPEN_TO_UNPAIRED.has(c.req.path)) return next();
     const paired = await deviceForToken(db, getCookie(c, DEVICE_COOKIE), clock());
     if (!paired) {
@@ -196,7 +203,7 @@ export function createApi({ database, content, clock }: ApiDeps) {
     return next();
   });
 
-  /** Only on this PC: pairing codes, the device list and backups. */
+  /** Only on this PC: pairing codes, the device list, backups and removing a person. */
   const localOnly = createMiddleware<Env>(async (c, next) => {
     if (isRemoteRequest(c.req.raw.headers)) {
       return c.json<ApiError>(
@@ -316,7 +323,8 @@ export function createApi({ database, content, clock }: ApiDeps) {
     return c.json<CreatedPerson>({ id }, 201);
   });
 
-  api.delete('/people/:id', async (c) => {
+  // It erases everything of someone, and the backup that would undo it is on the PC.
+  api.delete('/people/:id', localOnly, async (c) => {
     const id = Number(c.req.param('id'));
     if (!Number.isInteger(id) || !(await deletePerson(db, id))) {
       return fail(c, 404, 'person-not-found', 'Essa pessoa não existe mais neste Larnape.');

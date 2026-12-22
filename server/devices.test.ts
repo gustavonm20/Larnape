@@ -32,6 +32,46 @@ async function deviceApp() {
   return { ...t, request, phone };
 }
 
+describe('only Larnape uses the local API', () => {
+  const ok: Array<Record<string, string>> = [
+    { Host: 'localhost:3717' },
+    { Host: '127.0.0.1:3717', Origin: 'http://localhost:5717', 'Sec-Fetch-Site': 'same-origin' },
+    { Host: '[::1]:3717', Origin: 'http://[::1]:3717' },
+  ];
+  const foreign: Array<Record<string, string>> = [
+    { Host: 'evil.example:3717' },
+    { Host: 'localhost.evil.example' },
+    { Host: 'localhost:3717', Origin: 'https://evil.example' },
+    { Host: 'localhost:3717', Origin: 'null' },
+    { Host: 'localhost:3717', 'Sec-Fetch-Site': 'cross-site' },
+  ];
+
+  it('lets its own page in and refuses other sites, also by DNS rebinding', async () => {
+    const { request } = await deviceApp();
+    for (const headers of ok) {
+      expect((await request('POST', '/api/devices/pairing-code', { headers })).status).toBe(201);
+    }
+    for (const headers of foreign) {
+      const answer = await request('POST', '/api/devices/pairing-code', { headers });
+      expect(answer, JSON.stringify(headers)).toMatchObject({ status: 403 });
+      expect(answer.json).toMatchObject({ error: 'foreign-site' });
+    }
+    const read = await request('GET', '/api/state', { headers: { Host: 'evil.example' } });
+    expect(read.status).toBe(403);
+  });
+
+  it('does not let a site pass for a phone, nor a phone remove a person', async () => {
+    const { request, phone } = await deviceApp();
+    const fake = { Host: 'evil.example', 'X-Forwarded-For': '1.2.3.4' };
+    expect((await request('GET', '/api/state', { headers: fake })).status).toBe(401);
+    const { code } = (await request('POST', '/api/devices/pairing-code')).json as { code: string };
+    const paired = await phone('POST', '/api/devices/pair', { code, name: 'Celular' });
+    const token = (paired.headers.get('Set-Cookie') ?? '').split(';')[0]!;
+    expect((await phone('DELETE', '/api/people/1', undefined, token)).status).toBe(403);
+    expect((await request('GET', '/api/state')).json).toMatchObject({ people: [{ id: 1 }] });
+  });
+});
+
 describe('paired devices', () => {
   it('lets this PC in without pairing, and keeps an unpaired phone out of everything', async () => {
     const { request, phone } = await deviceApp();

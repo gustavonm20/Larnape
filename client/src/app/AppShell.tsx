@@ -14,7 +14,7 @@ import { ModeProvider, WORK_HOME, useMode, type AppMode } from './mode.tsx';
 import { NAV_ITEMS, PHONE_TABS, WORK_NAV_ITEMS, type NavItem } from './navigation.ts';
 import { useOpenShortcuts } from './shortcuts.tsx';
 import { Wordmark, monoFaviconHref } from '../components/brand/Brand.tsx';
-import { QuickNoteProvider, useOpenQuickNote } from '../features/work/QuickNote.tsx';
+import { useOpenQuickNote, useQuickNoteShortcut } from '../features/work/QuickNote.tsx';
 import { IconButton } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
@@ -295,11 +295,13 @@ function Shell() {
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  useQuickNoteShortcut(mode === 'work');
+
   // The app opens on the home of the mode this device remembers.
   if (pathname === '/' && mode === 'work') return <Navigate to={WORK_HOME} replace />;
 
   return (
-    <QuickNoteProvider shortcut={mode === 'work'}>
+    <>
       <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
         <a
           href="#conteudo"
@@ -381,6 +383,6 @@ function Shell() {
           </nav>
         </Dialog>
       </div>
-    </QuickNoteProvider>
+    </>
   );
 }

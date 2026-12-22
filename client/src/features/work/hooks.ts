@@ -15,12 +15,15 @@ import type {
   WorkNote,
 } from '../../../../shared/schemas/work.ts';
 
+/** The PC and the phone write to the same notes: read again on every visit. */
+const SHARED_DATA = { staleTime: 0, refetchOnWindowFocus: true } as const;
+
 export function useWorkNotes() {
-  return useQuery({ queryKey: queryKeys.workNotes, queryFn: api.workNotes });
+  return useQuery({ queryKey: queryKeys.workNotes, queryFn: api.workNotes, ...SHARED_DATA });
 }
 
 export function useTickets() {
-  return useQuery({ queryKey: queryKeys.tickets, queryFn: api.tickets });
+  return useQuery({ queryKey: queryKeys.tickets, queryFn: api.tickets, ...SHARED_DATA });
 }
 
 export function useTicket(id: number) {
@@ -28,6 +31,7 @@ export function useTicket(id: number) {
     queryKey: queryKeys.ticket(id),
     queryFn: () => api.ticket(id),
     enabled: Number.isInteger(id) && id > 0,
+    ...SHARED_DATA,
   });
 }
 
@@ -70,7 +74,8 @@ export function usePatchNote() {
   const refresh = useRefreshNotes();
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: NotePatch }) => api.patchNote(id, patch),
-    onSuccess: refresh,
+    // Also after an error: a conflict needs the other device's version on screen.
+    onSettled: refresh,
   });
 }
 
@@ -102,10 +107,9 @@ export function usePatchTicket(id: number) {
   const refresh = useRefreshTickets();
   return useMutation({
     mutationFn: (patch: TicketPatch) => api.patchTicket(id, patch),
-    onSuccess: (view) => {
-      client.setQueryData(queryKeys.ticket(id), view);
-      void refresh();
-    },
+    onSuccess: (view) => client.setQueryData(queryKeys.ticket(id), view),
+    // Also after an error: a conflict needs the other device's version on screen.
+    onSettled: () => void refresh(),
   });
 }
 
@@ -162,9 +166,14 @@ export function treeMove(tree: NoteNode[], id: string, action: TreeAction): Note
   if (!place) return [];
   const { siblings, index, parent } = place;
 
-  if (action === 'up') return index === 0 ? [] : [{ id, patch: { position: index - 1 } }];
+  // A note whose parent is archived shows at the top level: moving it there makes it so.
+  const shownUnder = parent?.note.id ?? null;
+  const settle = place.node.note.parentId === shownUnder ? {} : { parentId: shownUnder };
+  if (action === 'up') {
+    return index === 0 ? [] : [{ id, patch: { ...settle, position: index - 1 } }];
+  }
   if (action === 'down') {
-    return index >= siblings.length - 1 ? [] : [{ id, patch: { position: index + 1 } }];
+    return index >= siblings.length - 1 ? [] : [{ id, patch: { ...settle, position: index + 1 } }];
   }
   if (action === 'indent') {
     // Into the item above, as its last child.
@@ -211,11 +220,11 @@ export function noteTitle(note: Pick<WorkNote, 'title' | 'body'>, untitled: stri
   return note.title.trim() || firstLine(note.body) || untitled;
 }
 
-/** The first line with text, without Markdown heading or list marks. */
+/** The first line with text, without Markdown heading or bullet marks. "10. andar" keeps its number. */
 export function firstLine(text: string): string {
   const line = text.split('\n').find((l) => l.trim() !== '') ?? '';
   return line
-    .replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
+    .replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?)/, '')
     .trim()
     .slice(0, 200);
 }

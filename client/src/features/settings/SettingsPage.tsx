@@ -585,11 +585,11 @@ function BackupSection() {
           description={
             pending.exportedAt
               ? t(
-                  'O arquivo {name}, exportado em {date}, vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.',
+                  'O arquivo {name}, exportado em {date}, vai substituir todos os dados do app, de todas as pessoas. As anotações e os chamados do modo Trabalho só são trocados se o arquivo os tiver. Se algo der errado, nada é alterado.',
                   { name: pending.fileName, date: date(pending.exportedAt.slice(0, 10)) },
                 )
               : t(
-                  'O arquivo {name} vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.',
+                  'O arquivo {name} vai substituir todos os dados do app, de todas as pessoas. As anotações e os chamados do modo Trabalho só são trocados se o arquivo os tiver. Se algo der errado, nada é alterado.',
                   { name: pending.fileName },
                 )
           }
@@ -617,6 +617,7 @@ function BackupSection() {
 
 function RemovePersonSection({ person }: { person: ActivePerson }) {
   const { t } = useI18n();
+  const onPhone = useDeviceSelf().data?.remote ?? false;
   const client = useQueryClient();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -628,6 +629,8 @@ function RemovePersonSection({ person }: { person: ActivePerson }) {
     },
   });
 
+  // Only on the PC, like the backup that could bring the person back.
+  if (onPhone) return null;
   return (
     <Section
       id="remover"

@@ -47,7 +47,7 @@ function PlacementList() {
   const query = useQuery({ queryKey: queryKeys.placement, queryFn: api.placementTopics });
 
   if (query.isPending) return <Spinner />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(query.error, t)}
@@ -107,7 +107,7 @@ function PlacementRun({ topic }: { topic: DeckTopic }) {
   });
 
   if (query.isPending) return <Spinner />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div className="space-y-4">
         <Callout tone="danger" role="alert">

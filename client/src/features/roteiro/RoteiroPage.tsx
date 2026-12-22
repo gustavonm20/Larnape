@@ -131,14 +131,14 @@ function EditMilestoneDialog({
 export function RoteiroPage() {
   usePageTitle('Seu roteiro');
   const { t, date } = useI18n();
-  const { data, isPending, isError, error } = usePlan();
+  const { data, isPending, isLoadingError, error } = usePlan();
   const person = useActivePerson();
   const patch = usePatchMilestone();
   const recalculate = useRecalculateMilestones();
   const [editing, setEditing] = useState<Milestone | null>(null);
 
   if (isPending) return <Spinner label={t('Montando seu roteiro…')} />;
-  if (isError) {
+  if (isLoadingError) {
     return (
       <Callout tone="danger" role="alert" title={t('Não foi possível carregar o roteiro')}>
         {errorMessage(error, t)}

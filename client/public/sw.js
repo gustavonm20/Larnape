@@ -18,7 +18,11 @@ const assetsIn = (text) => [...new Set(text.match(/\/assets\/[\w.-]+/g) ?? [])];
 async function saveShell(page) {
   const cache = await caches.open(CACHE);
   const wanted = new Set(['/', ...EXTRAS]);
-  for (const url of assetsIn(await page.clone().text())) {
+  const html = await page.clone().text();
+  // The manifest and the icons keep their names between versions: fetch them again.
+  const saved = await cache.match('/');
+  if (saved && (await saved.text()) !== html) await cache.addAll(EXTRAS);
+  for (const url of assetsIn(html)) {
     wanted.add(url);
     if (!(await cache.match(url))) await cache.add(url);
     if (url.endsWith('.css')) {

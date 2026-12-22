@@ -11,7 +11,7 @@ import { Callout, Spinner } from '../../components/ui/Card.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { PageHeader, BAR_FILL, COLOR_BARS } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { switchPerson, useAppState } from '../../lib/api.ts';
+import { errorMessage, switchPerson, useAppState } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 
 export function PeoplePage() {
@@ -21,14 +21,22 @@ export function PeoplePage() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [opening, setOpening] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (!state.data) return <Spinner />;
   const { people, person } = state.data;
 
   async function choose(id: number) {
     setOpening(id);
-    await switchPerson(client, id);
-    await navigate('/', { replace: true });
+    setError(null);
+    try {
+      await switchPerson(client, id);
+      await navigate('/', { replace: true });
+    } catch (reason) {
+      setError(errorMessage(reason, t));
+    } finally {
+      setOpening(null);
+    }
   }
 
   return (
@@ -67,6 +75,12 @@ export function PeoplePage() {
           </li>
         ))}
       </ul>
+
+      {error && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
       <Link
         to="/onboarding"

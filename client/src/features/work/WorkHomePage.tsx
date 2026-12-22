@@ -93,7 +93,7 @@ export function WorkHomePage() {
         </DayBreak>
         {tickets.isPending ? (
           <Spinner />
-        ) : tickets.isError ? (
+        ) : tickets.isLoadingError ? (
           <Callout tone="danger" role="alert">
             {errorMessage(tickets.error, t)}
           </Callout>

@@ -2,9 +2,9 @@
 
 Ideia pedida em 14/12/2026: além do modo Estudo, o app tem um modo **Trabalho**. Nele você faz anotações do seu trabalho, com subdivisões, e cria chamados a partir do que escolher.
 
-**Regra deste documento:** ao final de cada tarefa do Claude neste projeto, esta ideia é revisada e melhorada, com uma entrada nova em [Evolução](#evolução). A implementação está prevista para a **Fase 2B** (ver `docs/plano-fase-0.md` §12).
+**Regra deste documento:** ao final de cada tarefa do Claude neste projeto, esta ideia é revisada e melhorada, com uma entrada nova em [Evolução](#evolução). O MVP foi feito na **Fase 2B** (ADR 0022).
 
-Situação: **proposta, ainda não implementada.**
+Situação: **MVP implementado em 22/12/2026.** O acesso pelo celular ainda depende de ligar o Tailscale.
 
 ---
 
@@ -147,18 +147,31 @@ Decidido em 14/12/2026: você usa o celular também no trabalho, pelos dados mó
 
 ## 10. Perguntas em aberto (para você)
 
-1. Os chamados são os que você **atende** no HelpDesk, tarefas **suas**, ou os dois? (O rascunho aceita os dois pelo campo "tipo".)
-2. Qual sistema de chamados a empresa usa? Serve para o texto copiado sair no formato certo. O app não vai se conectar a ele.
-3. A empresa permite anotar informações do trabalho num aparelho pessoal? Vale confirmar com o gestor antes de usar com dados reais.
-4. Quais categorias de chamado mais aparecem no seu dia a dia?
-5. Seu celular é Android ou iPhone? Muda a instalação como app e o envio da fila em segundo plano.
+1. Qual sistema de chamados a empresa usa? Serve para o texto copiado sair no formato certo. O app não vai se conectar a ele.
+2. A empresa permite anotar informações do trabalho num aparelho pessoal? Vale confirmar com o gestor antes de usar com dados reais.
+3. Quais categorias de chamado mais aparecem no seu dia a dia?
 
 Respondidas:
 - Onde o celular é usado: em casa e no trabalho (14/12/2026).
+- O celular é Android (21/12/2026).
+- Os chamados são os dois: os que você atende e as suas tarefas (21/12/2026).
 
 ---
 
 ## Evolução
+
+### v13 · 22/12/2026
+O MVP saiu do papel. O que mudou da ideia para o app:
+- **Aviso de dado sensível** ao escrever: o app mostra que o texto parece ter senha, CPF ou número de cartão, e a decisão é sua.
+- **Backup sem o modo Trabalho**, para levar só o estudo a outro computador.
+- **Nota recusada não some:** fica no aparelho com o motivo.
+- **Duas versões lado a lado** quando o celular e o computador mudam o mesmo texto. Ninguém grava por cima sem você ver.
+
+Ideias que a implementação trouxe, para depois do uso real:
+- **Escrever um comentário no chamado sem o computador** (§7). Hoje só a nota rápida funciona sem conexão, e é no atendimento que a conexão falta.
+- **Fechar o turno** (§7): um botão no diário que junta os chamados mexidos no dia e o que ficou pendente.
+
+Motivo: as duas nascem do momento em que o celular está na mão e o computador está longe.
 
 ### v12 · 21/12/2026
 A Sala de edição e a desplugada trazem duas ideias:

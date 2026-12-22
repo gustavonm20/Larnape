@@ -160,7 +160,7 @@ export function HomePage() {
   const plan = usePlan();
 
   if (plan.isPending || !person) return <Spinner />;
-  if (plan.isError) {
+  if (plan.isLoadingError) {
     return (
       <Callout tone="danger" role="alert">
         {errorMessage(plan.error, t)}

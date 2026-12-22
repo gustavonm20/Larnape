@@ -96,8 +96,8 @@ interface RequestOptions {
   keepalive?: boolean;
   /** Gives up after this long, for what has something useful to do without the PC. */
   timeout?: number;
-  /** Someone other than the active person (a note that waited for the PC). */
-  personId?: number;
+  /** Someone other than the active person (a note that waited for the PC); null is nobody. */
+  personId?: number | null;
 }
 
 async function request<T>(
@@ -108,7 +108,7 @@ async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const person = personId ?? getActivePerson();
+  const person = personId === undefined ? getActivePerson() : personId;
   if (person !== null) headers[PERSON_HEADER] = String(person);
 
   let response: Response;
@@ -145,7 +145,11 @@ async function request<T>(
 
 export const api = {
   health: () => request<{ ok: true }>('GET', '/api/health', undefined, { timeout: PATIENCE_MS }),
-  state: () => request<AppState>('GET', '/api/state', undefined, { timeout: PATIENCE_MS }),
+  state: (personId?: number | null) =>
+    request<AppState>('GET', '/api/state', undefined, {
+      timeout: PATIENCE_MS,
+      ...(personId === undefined ? {} : { personId }),
+    }),
   createPerson: (input: OnboardingInput) => request<CreatedPerson>('POST', '/api/people', input),
   deletePerson: (id: number) => request<{ ok: true }>('DELETE', `/api/people/${id}`),
   previewPlan: (profile: Profile) => request<PlanPreview>('POST', '/api/plan/preview', { profile }),
@@ -244,7 +248,7 @@ export function useDeviceSelf() {
 }
 
 export function useAppState() {
-  return useQuery({ queryKey: queryKeys.state, queryFn: api.state });
+  return useQuery({ queryKey: queryKeys.state, queryFn: () => api.state() });
 }
 
 /** The active person. Only call it below Root, which guarantees there is one. */
@@ -281,14 +285,16 @@ export function useServerHealth() {
  * Changes who is studying on this device (docs/adr/0011). The cached data of the
  * previous person is dropped, and the new app state is fetched and stored before
  * returning: a plain refetch could still be settling when the next screen reads
- * it, and that screen would send you back to the list of people.
+ * it, and that screen would send you back to the list of people. If the server
+ * does not answer, nothing changes: this device stays with who it was.
  */
 export async function switchPerson(client: QueryClient, id: number | null): Promise<void> {
+  const state = await api.state(id);
   setActivePerson(id);
   client.removeQueries({
-    predicate: (query) => query.queryKey[0] !== 'state' && query.queryKey[0] !== 'health',
+    predicate: (query) => !['state', 'health', 'devices'].includes(String(query.queryKey[0])),
   });
-  client.setQueryData(queryKeys.state, await api.state());
+  client.setQueryData(queryKeys.state, state);
 }
 
 /** Saves settings optimistically so toggles (theme, sound) feel instant. */

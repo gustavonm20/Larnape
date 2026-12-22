@@ -11,6 +11,8 @@ import { SelectField, TextAreaField, TextField } from '../../components/ui/Field
 import { Icon } from '../../components/ui/Icon.tsx';
 import { DayBreak } from '../../components/ui/Strip.tsx';
 import { useI18n, msg } from '../../i18n/index.tsx';
+import { Conflicts, LeaveGuard } from './DraftGuards.tsx';
+import { useDraft } from './useDraft.ts';
 import { errorMessage } from '../../lib/api.ts';
 import { APP_TIME_ZONE } from '../../../../shared/domain/calendar.ts';
 import { WAITING_STATUSES, ticketPriority } from '../../../../shared/domain/work.ts';
@@ -84,29 +86,34 @@ function draftOf(ticket: TicketView): Draft {
   };
 }
 
-/** Only what changed, so the history lists the right fields. */
-function patchOf(draft: Draft, ticket: TicketView): TicketPatch {
-  const patch: Record<string, unknown> = {};
-  const text = [
-    'title',
-    'description',
-    'requester',
-    'category',
-    'steps',
-    'tried',
-    'solution',
-    'cause',
-  ] as const;
-  for (const key of text)
-    if (draft[key].trim() !== ticket[key].trim()) patch[key] = draft[key].trim();
-  if (draft.type !== ticket.type) patch.type = draft.type;
-  if (draft.impact !== ticket.impact) patch.impact = draft.impact;
-  if (draft.urgency !== ticket.urgency) patch.urgency = draft.urgency;
-  const minutes =
-    draft.minutes.trim() === '' ? null : Math.max(0, Math.round(Number(draft.minutes)));
-  if (minutes !== ticket.minutes && !Number.isNaN(minutes)) patch.minutes = minutes;
-  return patch as TicketPatch;
+/** What a field of the form is worth to the server. */
+function valueOf(key: keyof Draft, value: string | number): string | number | null {
+  if (key !== 'minutes') return typeof value === 'string' ? value.trim() : value;
+  const minutes = String(value).trim();
+  return minutes === '' ? null : Math.max(0, Math.round(Number(minutes) || 0));
 }
+
+const sameValue = (key: keyof Draft, a: string | number, b: string | number) =>
+  valueOf(key, a) === valueOf(key, b);
+
+/** Only what changed, so the history lists the right fields. */
+const valuesOf = (draft: Draft, keys: Array<keyof Draft>) =>
+  Object.fromEntries(keys.map((key) => [key, valueOf(key, draft[key])])) as TicketPatch;
+
+const FIELD_NAMES: Record<keyof Draft, string> = {
+  title: msg('Título'),
+  description: msg('Descrição'),
+  type: msg('Tipo'),
+  requester: msg('Solicitante'),
+  category: msg('Categoria'),
+  impact: msg('Impacto'),
+  urgency: msg('Urgência'),
+  steps: msg('Passos para reproduzir'),
+  tried: msg('O que já foi tentado'),
+  solution: msg('Solução'),
+  cause: msg('Causa'),
+  minutes: msg('Tempo gasto (minutos)'),
+};
 
 export function TicketPage() {
   useWorkTitle('Chamados');
@@ -118,7 +125,7 @@ export function TicketPage() {
     return <Callout tone="danger">{t('Chamado não encontrado.')}</Callout>;
   }
   if (ticket.isPending) return <Spinner />;
-  if (ticket.isError) {
+  if (ticket.isLoadingError) {
     return (
       <div className="space-y-4">
         <BackLink />
@@ -147,13 +154,14 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
   const status = usePatchTicket(ticket.id);
   const categories = useCategorySuggestions();
   const listId = useId();
-  const [draft, setDraft] = useState(() => draftOf(ticket));
+  const form = useDraft(draftOf(ticket), sameValue);
+  const { draft } = form;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const priority = ticketPriority(draft.impact, draft.urgency);
   const waiting = WAITING_STATUSES.includes(ticket.status);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-    setDraft({ ...draft, [key]: value });
+    form.set({ [key]: value });
     setNotice(null);
   };
 
@@ -164,17 +172,25 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
       return;
     }
     setError(null);
-    const changes = patchOf(draft, ticket);
-    if (Object.keys(changes).length === 0) {
+    if (form.changed.length === 0) {
       setNotice(t('Nada mudou desde a última vez que você salvou.'));
       return;
     }
-    patch.mutate(changes, {
-      onSuccess: (view) => {
-        setDraft(draftOf(view));
-        setNotice(t('Chamado salvo.'));
-      },
-    });
+    form.markSent();
+    const { status: _status, base: _base, ...base } = valuesOf(form.base, form.changed);
+    patch.mutate(
+      { ...valuesOf(draft, form.changed), base },
+      { onSuccess: () => setNotice(t('Chamado salvo.')) },
+    );
+  }
+
+  /** The other device's value, in the words of the form. */
+  function otherText(key: keyof Draft): string {
+    const value = form.conflicts[key];
+    if (key === 'type') return t(TYPE_LABELS[value as TicketType]);
+    if (key === 'impact') return t(IMPACT_LABELS[value as ImpactLevel]);
+    if (key === 'urgency') return t(URGENCY_LABELS[value as ImpactLevel]);
+    return String(value ?? '');
   }
 
   return (
@@ -213,6 +229,15 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
         <DayBreak as="h2" id="campos">
           {t('Campos')}
         </DayBreak>
+        <LeaveGuard dirty={form.changed.length > 0} />
+        <Conflicts
+          items={(Object.keys(form.conflicts) as Array<keyof Draft>).map((key) => ({
+            key,
+            label: t(FIELD_NAMES[key]),
+            other: otherText(key),
+          }))}
+          onTake={(key) => form.takeOther(key as keyof Draft)}
+        />
         <TextField
           label={t('Título')}
           value={draft.title}
@@ -321,7 +346,7 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
             {t('Salvar o chamado')}
           </Button>
           <p role="status" className="text-sm font-bold">
-            {notice}
+            {notice ?? (form.changed.length > 0 ? t('Alterações não salvas.') : '')}
           </p>
         </div>
         {patch.isError && (

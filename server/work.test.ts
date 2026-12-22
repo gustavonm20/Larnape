@@ -490,6 +490,44 @@ describe('work and the rest of the app', () => {
     expect((await app.call('GET', '/api/backup')).json.tables.work_note).toHaveLength(1);
   });
 
+  it('keeps work notes and tickets when the backup is older than the Modo Trabalho', async () => {
+    const old = openDatabase(':memory:');
+    runMigrations(old.sqlite, MIGRATIONS_DIR, 6);
+    const source = await testApp(old);
+    await source.call('POST', '/api/people', SAMPLE_ONBOARDING);
+    const backup = exportBackup(old.sqlite, FIXED_NOW);
+
+    const app = await testApp();
+    await app.call('POST', '/api/people', SAMPLE_ONBOARDING);
+    await app.call('POST', '/api/work/notes', { id: uuid(1), title: 'Só existe aqui' });
+    await app.call('POST', '/api/work/tickets', { title: 'Também' });
+    expect((await app.call('POST', '/api/backup', backup)).status).toBe(200);
+    expect((await app.call('GET', '/api/work/notes')).json).toHaveLength(1);
+    expect((await app.call('GET', '/api/work/tickets')).json).toHaveLength(1);
+  });
+
+  it('does not write over what another device changed in the meantime', async () => {
+    const { me } = await workApp();
+    const note = `/api/work/notes/${uuid(1)}`;
+    await me.post('/api/work/notes', { id: uuid(1), title: 'Título', body: 'v1' });
+    await me.patch(note, { body: 'v2', base: { body: 'v1' } });
+
+    const late = await me.patch(note, { body: 'mine', base: { body: 'v1' } });
+    expect(late).toMatchObject({ status: 409, json: { error: 'conflict' } });
+    // The same change sent twice, and a change in another field, are not conflicts.
+    expect((await me.patch(note, { body: 'v2', base: { body: 'v1' } })).status).toBe(200);
+    expect((await me.patch(note, { title: 'Novo', base: { title: 'Título' } })).status).toBe(200);
+    expect((await me.patch(note, { base: { body: 'v2' } })).status).toBe(400);
+
+    const { id } = (await me.post('/api/work/tickets', { title: 'Chamado' })).json as {
+      id: number;
+    };
+    const ticket = `/api/work/tickets/${id}`;
+    await me.patch(ticket, { solution: 'a', base: { solution: '' } });
+    expect((await me.patch(ticket, { solution: 'b', base: { solution: '' } })).status).toBe(409);
+    expect((await me.patch(ticket, { minutes: 5, base: { minutes: null } })).status).toBe(200);
+  });
+
   it('imports a backup from before the Modo Trabalho', async () => {
     const old = openDatabase(':memory:');
     runMigrations(old.sqlite, MIGRATIONS_DIR, 6);

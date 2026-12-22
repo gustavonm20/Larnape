@@ -78,7 +78,7 @@ export function DevicesPanel() {
 
       {devices.isPending ? (
         <Spinner />
-      ) : devices.isError ? (
+      ) : devices.isLoadingError ? (
         <Callout tone="danger" role="alert">
           {errorMessage(devices.error, t)}
         </Callout>

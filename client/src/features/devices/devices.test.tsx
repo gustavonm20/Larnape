@@ -134,6 +134,63 @@ describe('quick notes without the PC', () => {
     expect(state.workNotes?.[0]?.title).toBe('Trocar o cabo');
   });
 
+  it('keeps a note being written when the PC comes back', async () => {
+    vi.mocked(isAwayFromPc).mockReturnValue(true);
+    const { state } = installFakeApi({ people: people(), down: true });
+    const user = userEvent.setup();
+    const { client } = renderApp('/trabalho');
+    await user.click(await screen.findByRole('button', { name: 'Nota rápida' }));
+    await user.type(await screen.findByLabelText('Anotação'), 'Pela metade');
+    state.down = false;
+    await client.refetchQueries({ queryKey: ['health'] });
+    await screen.findByText('Chamados abertos');
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Anotação').value).toBe('Pela metade');
+  });
+
+  it('does not lose a note sent while another is opened or the screen changes', async () => {
+    const { state } = installFakeApi({ people: people() });
+    const user = userEvent.setup();
+    const { router } = renderApp('/trabalho');
+    await screen.findByText('Chamados abertos');
+    state.delay = 150;
+    state.down = true;
+    await writeNote(user, 'Primeira');
+    await user.click(screen.getAllByRole('button', { name: 'Nota rápida' })[0]!);
+    await user.keyboard('{Escape}');
+    await router.navigate('/pessoas');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(queuedNotes().map((q) => q.note.title)).toEqual(['Primeira']);
+  });
+
+  it('keeps the pairing form while a waiting note tries to go', async () => {
+    const note = { id: 'x', parentId: null, title: 'Espera', body: '', tags: [], inbox: true };
+    localStorage.setItem('larnape:note-queue', JSON.stringify([{ personId: 1, note }]));
+    const { state } = installFakeApi({ people: people(), phone: { paired: false } });
+    const user = userEvent.setup();
+    renderApp('/trabalho');
+    await user.type(await screen.findByLabelText('Nome deste aparelho'), 'Meu celular');
+    state.delay = 50;
+    await flushQueue();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.getByLabelText<HTMLInputElement>('Nome deste aparelho').value).toBe(
+      'Meu celular',
+    );
+    expect(queuedNotes()).toHaveLength(1);
+  });
+
+  it('stays with the same person when switching fails', async () => {
+    const other = { ...fakePerson(2, SAMPLE_PROFILE), name: 'Outra' };
+    const { state } = installFakeApi({ people: [...people(), other] });
+    const user = userEvent.setup();
+    renderApp('/pessoas');
+    await screen.findByText('Outra');
+    state.down = true;
+    await user.click(screen.getByRole('button', { name: /Outra/ }));
+    await screen.findByRole('alert');
+    expect(localStorage.getItem('larnape:person')).toBe('1');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Outra/ }).disabled).toBe(false);
+  });
+
   it('keeps a refused note with the reason until it is discarded', async () => {
     const note = { id: 'x', parentId: null, title: 'Recusada', body: '', tags: [], inbox: true };
     localStorage.setItem(

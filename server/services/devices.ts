@@ -33,6 +33,37 @@ export function isRemoteRequest(headers: {
   return host.split(':')[0]?.endsWith('.ts.net') ?? false;
 }
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** The host name of "host:port" or of a whole address, or null when it is neither. */
+function hostName(value: string): string | null {
+  try {
+    return new URL(value.includes('://') ? value : `http://${value}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a request may come from Larnape's own page. The server has no password
+ * on this PC, so a website open in the same browser must not be able to use it:
+ * - a local request must be addressed to this machine by name, or a site whose
+ *   domain points to 127.0.0.1 (DNS rebinding) would pass for the app;
+ * - a change must not come from another site's page (CSRF).
+ */
+export function isFromLarnape(request: Request): boolean {
+  const { headers } = request;
+  const remote = isRemoteRequest(headers);
+  const host = hostName(headers.get('host') ?? request.url);
+  if (!remote && (host === null || !LOOPBACK.has(host))) return false;
+  if (request.method === 'GET' || request.method === 'HEAD') return true;
+  if (headers.get('sec-fetch-site') === 'cross-site') return false;
+  const origin = headers.get('origin');
+  if (origin === null) return true;
+  const from = hostName(origin);
+  return from !== null && (LOOPBACK.has(from) || (remote && from.endsWith('.ts.net')));
+}
+
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export interface PairingCode {
