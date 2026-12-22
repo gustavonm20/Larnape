@@ -94,6 +94,25 @@ describe('paired devices', () => {
     };
     expect(Object.keys(backup.tables)).not.toContain('device');
   });
+
+  it('a backup neither lets a phone in nor undoes the pairings', async () => {
+    const { request, phone } = await deviceApp();
+    const { code } = (await request('POST', '/api/devices/pairing-code')).json as { code: string };
+    const paired = await phone('POST', '/api/devices/pair', { code, name: 'Celular' });
+    const token = (paired.headers.get('Set-Cookie') ?? '').split(';')[0]!;
+    const backup = (await request('GET', '/api/backup')).json as { tables: object };
+
+    const forged = {
+      ...backup,
+      tables: {
+        ...backup.tables,
+        device: [{ id: 9, name: 'Intruso', token_hash: 'x', created_at: '2026-12-21' }],
+      },
+    };
+    expect((await request('POST', '/api/backup', { body: forged })).status).toBe(422);
+    expect((await request('POST', '/api/backup', { body: backup })).status).toBe(200);
+    expect((await phone('GET', '/api/state', undefined, token)).status).toBe(200);
+  });
 });
 
 describe('pairing code', () => {

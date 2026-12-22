@@ -468,6 +468,28 @@ describe('work and the rest of the app', () => {
     expect(studyTables).toEqual(study.json.tables);
   });
 
+  it('importing a study-only backup keeps the work notes and tickets already here', async () => {
+    const app = await workApp();
+    const study = await app.call('GET', '/api/backup?work=0');
+    await app.me.post('/api/work/notes', { id: uuid(1), title: 'Escrita depois do backup' });
+    await app.me.post('/api/work/tickets', { title: 'Chamado de depois' });
+    expect((await app.call('POST', '/api/backup', study.json)).status).toBe(200);
+    const after = (await app.call('GET', '/api/backup')).json.tables;
+    expect(after.work_note).toHaveLength(1);
+    expect(after.ticket).toHaveLength(1);
+    expect(after.ticket_event).toHaveLength(1);
+  });
+
+  it('refuses a study-only backup that would leave someone’s work notes without an owner', async () => {
+    const app = await workApp();
+    await app.me.post('/api/work/notes', { id: uuid(1), title: 'Minha' });
+    const other = await testApp(freshDatabase(), new Date('2026-12-20T15:00:00Z'));
+    await other.call('POST', '/api/people', SAMPLE_ONBOARDING);
+    const study = await other.call('GET', '/api/backup?work=0');
+    expect((await app.call('POST', '/api/backup', study.json)).status).toBe(422);
+    expect((await app.call('GET', '/api/backup')).json.tables.work_note).toHaveLength(1);
+  });
+
   it('imports a backup from before the Modo Trabalho', async () => {
     const old = openDatabase(':memory:');
     runMigrations(old.sqlite, MIGRATIONS_DIR, 6);

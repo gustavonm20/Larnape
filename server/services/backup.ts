@@ -22,6 +22,12 @@ export class BackupError extends Error {
 
 type Cell = string | number | null;
 
+/**
+ * Access, not data: paired devices never leave in a backup and never come in
+ * with one, so a file cannot let a phone in, and importing keeps the pairings.
+ */
+const PRIVATE_TABLES: readonly string[] = ['device'];
+
 function userTables(sqlite: DatabaseSync): string[] {
   return sqlite
     .prepare(
@@ -30,7 +36,8 @@ function userTables(sqlite: DatabaseSync): string[] {
        ORDER BY name`,
     )
     .all()
-    .map((row) => String(row.name));
+    .map((row) => String(row.name))
+    .filter((name) => !PRIVATE_TABLES.includes(name));
 }
 
 function columnsOf(sqlite: DatabaseSync, table: string): string[] {
@@ -69,6 +76,7 @@ export function exportBackup(
     app: 'larnape',
     schemaVersion: schemaVersion(sqlite),
     exportedAt: now.toISOString(),
+    ...(omit.length > 0 ? { omitted: [...omit] } : {}),
     tables,
   };
 }
@@ -76,6 +84,36 @@ export function exportBackup(
 export interface ImportSummary {
   tables: number;
   rows: number;
+}
+
+type Row = Record<string, SQLInputValue>;
+
+/**
+ * The rows this Larnape has in the tables the backup left out on purpose, to put
+ * back after the import. They stay with the same person (same id and onboarding);
+ * if that person is not in the backup, the import is refused instead of losing them.
+ */
+function rowsToKeep(sqlite: DatabaseSync, backup: BackupFile, known: string[]): Map<string, Row[]> {
+  const kept = new Map<string, Row[]>();
+  const tables = (backup.omitted ?? []).filter((t) => known.includes(t) && !backup.tables[t]);
+  if (tables.length === 0) return kept;
+  const incoming = new Set((backup.tables.person ?? []).map((p) => `${p.id}|${p.onboarded_at}`));
+  const here = new Map(
+    sqlite
+      .prepare('SELECT id, onboarded_at FROM person')
+      .all()
+      .map((p) => [Number(p.id), `${p.id}|${p.onboarded_at}`]),
+  );
+  for (const table of tables) {
+    const rows = sqlite.prepare(`SELECT * FROM ${quote(table)}`).all() as Row[];
+    if (rows.some((row) => !incoming.has(here.get(Number(row.person_id)) ?? ''))) {
+      throw new BackupError(
+        'Este backup foi feito sem o modo Trabalho, e há anotações ou chamados aqui de alguém que não está nele. Nada foi importado, para não perdê-los.',
+      );
+    }
+    kept.set(table, rows);
+  }
+  return kept;
 }
 
 /** Replaces every table of `sqlite` with the rows of the backup, in one transaction. */
@@ -96,6 +134,14 @@ function replaceAll(sqlite: DatabaseSync, backup: BackupFile): ImportSummary {
     }
   }
 
+  const kept = rowsToKeep(sqlite, backup, known);
+  const insert = (table: string, row: Row) => {
+    const names = Object.keys(row);
+    const sql = `INSERT INTO ${quote(table)} (${names.map(quote).join(', ')})
+                 VALUES (${names.map(() => '?').join(', ')})`;
+    sqlite.prepare(sql).run(...Object.values(row));
+  };
+
   let total = 0;
   sqlite.exec('BEGIN');
   // Tables are restored in any order (milestones may come before people), so
@@ -105,13 +151,11 @@ function replaceAll(sqlite: DatabaseSync, backup: BackupFile): ImportSummary {
     for (const table of known) sqlite.exec(`DELETE FROM ${quote(table)}`);
     for (const [table, rows] of Object.entries(backup.tables)) {
       for (const row of rows) {
-        const names = Object.keys(row);
-        const sql = `INSERT INTO ${quote(table)} (${names.map(quote).join(', ')})
-                     VALUES (${names.map(() => '?').join(', ')})`;
-        sqlite.prepare(sql).run(...(Object.values(row) as SQLInputValue[]));
+        insert(table, row);
         total++;
       }
     }
+    for (const [table, rows] of kept) for (const row of rows) insert(table, row);
     sqlite.exec('COMMIT');
   } catch (error) {
     sqlite.exec('ROLLBACK');
@@ -135,7 +179,8 @@ export function upgradeBackup(backup: BackupFile, now: Date): BackupFile {
     runMigrations(temp, MIGRATIONS_DIR, backup.schemaVersion);
     replaceAll(temp, backup);
     runMigrations(temp, MIGRATIONS_DIR);
-    return exportBackup(temp, now);
+    // What the file left out is still left out, so the import keeps it.
+    return exportBackup(temp, now, backup.omitted ?? []);
   } finally {
     temp.close();
   }

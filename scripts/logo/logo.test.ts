@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { BRAND, PALETTES, boundsOfItems, lockupItems } from './compose.ts';
-import { appFiles, favicon, logoFiles } from './files.ts';
+import { appFiles, appIcons, favicon, logoFiles } from './files.ts';
 import { deg } from './geometry.ts';
 import type { Point } from './geometry.ts';
 import { brandSheet } from './sheet.ts';
@@ -44,6 +45,20 @@ describe('logo files', () => {
     );
     expect(favicon('auto')).toContain(`class="c0" fill="${BRAND.ink}"`);
     expect(favicon('dark')).not.toContain(BRAND.ink);
+  });
+});
+
+describe('phone icons', () => {
+  it('are PNGs of the size in their name, up to date with the drawing', () => {
+    for (const [path, made] of Object.entries(appIcons())) {
+      const saved = readFileSync(new URL(path, root));
+      const size = Number(/(\d+)\.png$/.exec(path)![1]);
+      expect(saved.subarray(1, 4).toString('ascii'), path).toBe('PNG');
+      expect([saved.readUInt32BE(16), saved.readUInt32BE(20)], path).toEqual([size, size]);
+      // Compared by pixels: the compression may differ between Node versions.
+      const pixels = (png: Buffer) => inflateSync(png.subarray(41, png.length - 16));
+      expect(pixels(saved).equals(pixels(made)), path).toBe(true);
+    }
   });
 });
 

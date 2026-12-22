@@ -12,6 +12,7 @@ import {
   symbolItems,
 } from './compose.ts';
 import type { Canvas, Item, Palette } from './compose.ts';
+import { iconPng } from './png.ts';
 import { LOCKUP, SYMBOL, SYMBOL_SMALL } from './spec.ts';
 
 const NAME = 'Larnape';
@@ -111,5 +112,19 @@ export function appFiles(): Record<string, string> {
   return {
     'client/src/components/brand/logo-art.ts': art,
     'client/public/favicon.svg': favicon('auto'),
+  };
+}
+
+/**
+ * The PNG icons Android asks for to install the app (docs/adr/0022): the symbol on
+ * paper, and a "maskable" one with more room around it, because the phone cuts the
+ * corners in its own shape.
+ */
+export function appIcons(): Record<string, Buffer> {
+  const symbol = symbolItems(SYMBOL);
+  return {
+    'client/public/icon-192.png': iconPng(symbol, PALETTES.color, 192, 0.78),
+    'client/public/icon-512.png': iconPng(symbol, PALETTES.color, 512, 0.78),
+    'client/public/icon-maskable-512.png': iconPng(symbol, PALETTES.color, 512, 0.58),
   };
 }

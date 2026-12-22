@@ -807,8 +807,7 @@ export function createApi({ database, content, clock }: ApiDeps) {
     const studyOnly = c.req.query('work') === '0';
     const name = studyOnly ? 'larnape-backup-estudo' : 'larnape-backup';
     c.header('Content-Disposition', `attachment; filename="${name}-${localDay(now)}.json"`);
-    // Paired devices never travel in a backup: access is per installation.
-    return c.json(exportBackup(sqlite, now, studyOnly ? [...WORK_TABLES, 'device'] : ['device']));
+    return c.json(exportBackup(sqlite, now, studyOnly ? WORK_TABLES : []));
   });
 
   api.post('/backup', localOnly, jsonBody(backupFileSchema), (c) => {

@@ -101,6 +101,8 @@ export const backupFileSchema = z.object({
   app: z.literal('larnape'),
   schemaVersion: z.number().int().positive(),
   exportedAt: z.string(),
+  /** Tables left out on purpose: importing keeps what the target already has in them. */
+  omitted: z.array(z.string().regex(/^[a-z_]+$/)).optional(),
   tables: z.record(
     z.string().regex(/^[a-z_]+$/),
     z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))),
