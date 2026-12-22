@@ -9,11 +9,13 @@ import '@fontsource/jetbrains-mono/500.css';
 import './styles/index.css';
 import { App } from './app/App.tsx';
 import { applyStoredAppearance } from './lib/preferences.ts';
+import { registerServiceWorker } from './lib/pwa.ts';
 import { setupPortugueseErrors } from '../../shared/schemas/locale.ts';
 
 setupPortugueseErrors();
 // Applies the last theme before the first paint, so there is no flash of the wrong colors.
 applyStoredAppearance();
+registerServiceWorker();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Elemento #root não encontrado em index.html');

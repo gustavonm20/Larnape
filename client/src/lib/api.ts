@@ -23,8 +23,11 @@ import {
   type AppState,
   type BackupFile,
   type CreatedPerson,
+  type DeviceSelf,
+  type DeviceView,
   type Milestone,
   type MilestonePatch,
+  type PairingCodeView,
   type PlanPreview,
   type PlanResponse,
   type ProfileUpdate,
@@ -66,31 +69,62 @@ export class ServerUnreachableError extends Error {
   }
 }
 
+/**
+ * Whether the PC is out of reach: no answer at all, or only the proxy answered
+ * (Tailscale says 502 when Larnape is closed on the PC).
+ */
+export function isPcAway(error: unknown): boolean {
+  return (
+    error instanceof ServerUnreachableError ||
+    (error instanceof ApiRequestError && [502, 503, 504].includes(error.status))
+  );
+}
+
+export function isNotPaired(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.body?.error === 'not-paired';
+}
+
+/** Sent when any request finds out that this device is no longer paired. */
+export const NOT_PAIRED_EVENT = 'larnape:not-paired';
+
+/** A PC that is off does not refuse the connection, it only never answers. */
+const PATIENCE_MS = 8_000;
+
+interface RequestOptions {
+  as?: 'json' | 'text';
+  /** Lets the request finish even if the page is closing. */
+  keepalive?: boolean;
+  /** Gives up after this long, for what has something useful to do without the PC. */
+  timeout?: number;
+  /** Someone other than the active person (a note that waited for the PC). */
+  personId?: number;
+}
+
 async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  as: 'json' | 'text' = 'json',
-  /** Lets the request finish even if the page is closing. */
-  keepalive = false,
+  { as = 'json', keepalive = false, timeout, personId }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const person = getActivePerson();
+  const person = personId ?? getActivePerson();
   if (person !== null) headers[PERSON_HEADER] = String(person);
 
   let response: Response;
+  let text: string;
   try {
     response = await fetch(path, {
       method,
       headers,
       keepalive,
+      ...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    text = await response.text();
   } catch {
     throw new ServerUnreachableError();
   }
-  const text = await response.text();
   if (as === 'text' && response.ok) return text as T;
   let data: unknown = null;
   try {
@@ -98,13 +132,20 @@ async function request<T>(
   } catch {
     // A non-JSON answer (for example, an HTML error page) still becomes a readable error.
   }
-  if (!response.ok) throw new ApiRequestError(response.status, data as ApiError | null);
+  if (!response.ok) {
+    const error = new ApiRequestError(response.status, data as ApiError | null);
+    // /api/state is what the pairing screen itself asks: no need to tell it.
+    if (isNotPaired(error) && path !== '/api/state') {
+      window.dispatchEvent(new Event(NOT_PAIRED_EVENT));
+    }
+    throw error;
+  }
   return data as T;
 }
 
 export const api = {
-  health: () => request<{ ok: true }>('GET', '/api/health'),
-  state: () => request<AppState>('GET', '/api/state'),
+  health: () => request<{ ok: true }>('GET', '/api/health', undefined, { timeout: PATIENCE_MS }),
+  state: () => request<AppState>('GET', '/api/state', undefined, { timeout: PATIENCE_MS }),
   createPerson: (input: OnboardingInput) => request<CreatedPerson>('POST', '/api/people', input),
   deletePerson: (id: number) => request<{ ok: true }>('DELETE', `/api/people/${id}`),
   previewPlan: (profile: Profile) => request<PlanPreview>('POST', '/api/plan/preview', { profile }),
@@ -114,7 +155,8 @@ export const api = {
   patchMilestone: (id: string, patch: MilestonePatch) =>
     request<Milestone>('PATCH', `/api/milestones/${encodeURIComponent(id)}`, patch),
   recalculateMilestones: () => request<Milestone[]>('POST', '/api/milestones/recalculate'),
-  exportBackup: () => request<BackupFile>('GET', '/api/backup'),
+  exportBackup: (withWork = true) =>
+    request<BackupFile>('GET', withWork ? '/api/backup' : '/api/backup?work=0'),
   importBackup: (backup: unknown) =>
     request<{ tables: number; rows: number }>('POST', '/api/backup', backup),
   progress: () => request<ProgressSummary>('GET', '/api/progress'),
@@ -128,14 +170,14 @@ export const api = {
   patchCard: (id: number, patch: CardPatch) =>
     request<{ ok: true }>('PATCH', `/api/cards/${id}`, patch),
   deleteCard: (id: number) => request<{ ok: true }>('DELETE', `/api/cards/${id}`),
-  ankiFile: () => request<string>('GET', '/api/cards/anki', undefined, 'text'),
+  ankiFile: () => request<string>('GET', '/api/cards/anki', undefined, { as: 'text' }),
   activities: () => request<ActivityState[]>('GET', '/api/activities'),
   skipActivity: (id: string) =>
     request<ActivityState[]>('POST', `/api/activities/${encodeURIComponent(id)}/skip`),
   startSession: (input: SessionStart) => request<{ id: number }>('POST', '/api/sessions', input),
   recordAttempt: (input: AttemptInput) => request<{ id: number }>('POST', '/api/attempts', input),
   finishSession: (id: number, finish: SessionFinish, keepalive = false) =>
-    request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish, 'json', keepalive),
+    request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish, { keepalive }),
   episodes: () => request<EpisodeSummary[]>('GET', '/api/episodes'),
   episode: (id: string) =>
     request<PlayableEpisode>('GET', `/api/episodes/${encodeURIComponent(id)}`),
@@ -148,7 +190,11 @@ export const api = {
   unplugged: () => request<UnpluggedSet>('GET', '/api/unplugged'),
   // Modo Trabalho (Phase 2B): everything stays in this app's own API.
   workNotes: () => request<WorkNote[]>('GET', '/api/work/notes'),
-  createNote: (input: NoteCreate) => request<WorkNote>('POST', '/api/work/notes', input),
+  createNote: (input: NoteCreate, personId?: number) =>
+    request<WorkNote>('POST', '/api/work/notes', input, {
+      timeout: PATIENCE_MS,
+      ...(personId === undefined ? {} : { personId }),
+    }),
   patchNote: (id: string, patch: NotePatch) =>
     request<WorkNote>('PATCH', `/api/work/notes/${encodeURIComponent(id)}`, patch),
   deleteNote: (id: string) =>
@@ -162,6 +208,13 @@ export const api = {
     request<TicketView>('PATCH', `/api/work/tickets/${id}`, patch),
   commentTicket: (id: number, text: string) =>
     request<TicketView>('POST', `/api/work/tickets/${id}/comments`, { text }),
+  // Phones paired with this PC (docs/adr/0022).
+  deviceSelf: () => request<DeviceSelf>('GET', '/api/devices/me'),
+  pair: (input: { code: string; name: string }) =>
+    request<{ id: number; name: string }>('POST', '/api/devices/pair', input),
+  newPairingCode: () => request<PairingCodeView>('POST', '/api/devices/pairing-code'),
+  devices: () => request<DeviceView[]>('GET', '/api/devices'),
+  revokeDevice: (id: number) => request<{ ok: true }>('DELETE', `/api/devices/${id}`),
 };
 
 export const queryKeys = {
@@ -181,7 +234,14 @@ export const queryKeys = {
   workNotes: ['work', 'notes'] as const,
   tickets: ['work', 'tickets'] as const,
   ticket: (id: number) => ['work', 'tickets', id] as const,
+  deviceSelf: ['devices', 'me'] as const,
+  devices: ['devices', 'list'] as const,
 };
+
+/** Whether this screen is on the PC or on a phone. Asked once per visit. */
+export function useDeviceSelf() {
+  return useQuery({ queryKey: queryKeys.deviceSelf, queryFn: api.deviceSelf });
+}
 
 export function useAppState() {
   return useQuery({ queryKey: queryKeys.state, queryFn: api.state });
@@ -290,9 +350,9 @@ export function useImportBackup() {
 }
 
 /** Downloads the backup as a .json file through a temporary link. */
-export async function downloadBackup(): Promise<string> {
-  const backup = await api.exportBackup();
-  const name = `larnape-backup-${backup.exportedAt.slice(0, 10)}.json`;
+export async function downloadBackup(withWork = true): Promise<string> {
+  const backup = await api.exportBackup(withWork);
+  const name = `larnape-backup-${withWork ? '' : 'estudo-'}${backup.exportedAt.slice(0, 10)}.json`;
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }),
   );

@@ -18,12 +18,14 @@ import {
   downloadBackup,
   errorMessage,
   useActivePerson,
+  useDeviceSelf,
   useImportBackup,
   useSaveProfile,
   useSaveSettings,
   switchPerson,
 } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
+import { DevicesPanel } from '../devices/DevicesPanel.tsx';
 import { ErrorSummary } from '../profile/ErrorSummary.tsx';
 import {
   DirectionFields,
@@ -447,8 +449,42 @@ function readExportedAt(data: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+/** On the PC, the paired phones; on a phone, which one this is. */
+function PhoneSection() {
+  const { t } = useI18n();
+  const self = useDeviceSelf();
+  if (!self.data) return null;
+  if (self.data.remote) {
+    return (
+      <Section
+        id="celular"
+        title={t('Celular')}
+        description={t(
+          'Este aparelho está pareado como “{name}”. Para desparear, abra as Configurações no computador.',
+          { name: self.data.name ?? '' },
+        )}
+      >
+        {null}
+      </Section>
+    );
+  }
+  return (
+    <Section
+      id="celular"
+      title={t('Celular')}
+      description={t(
+        'Abra este Larnape no seu celular por uma rede privada entre os seus aparelhos. Os dados continuam neste computador, que precisa estar ligado. O passo a passo está em {file}.',
+        { file: 'docs/celular.md' },
+      )}
+    >
+      <DevicesPanel />
+    </Section>
+  );
+}
+
 function BackupSection() {
   const { t, date } = useI18n();
+  const onPhone = useDeviceSelf().data?.remote ?? false;
   const importBackup = useImportBackup();
   const fileInput = useRef<HTMLInputElement>(null);
   const [exported, setExported] = useState<string | null>(null);
@@ -470,6 +506,25 @@ function BackupSection() {
     }
   }
 
+  function exportTo(withWork: boolean) {
+    setExportError(null);
+    downloadBackup(withWork)
+      .then(setExported)
+      .catch((error: unknown) => setExportError(errorMessage(error, t)));
+  }
+
+  if (onPhone) {
+    return (
+      <Section
+        id="backup"
+        title={t('Backup')}
+        description={t('O backup é feito e importado no computador, onde os dados ficam.')}
+      >
+        {null}
+      </Section>
+    );
+  }
+
   return (
     <Section
       id="backup"
@@ -479,16 +534,11 @@ function BackupSection() {
       )}
     >
       <div className="flex flex-wrap gap-3">
-        <Button
-          icon="download"
-          onClick={() => {
-            setExportError(null);
-            downloadBackup()
-              .then(setExported)
-              .catch((error: unknown) => setExportError(errorMessage(error, t)));
-          }}
-        >
+        <Button icon="download" onClick={() => exportTo(true)}>
           {t('Exportar backup')}
+        </Button>
+        <Button icon="download" onClick={() => exportTo(false)}>
+          {t('Exportar sem o modo Trabalho')}
         </Button>
         <Button icon="upload" onClick={() => fileInput.current?.click()}>
           {t('Importar backup…')}
@@ -641,6 +691,7 @@ export function SettingsPage() {
       <AppearanceSection settings={settings} />
       <StudySection current={settings} profile={profile} />
       <ProfileSection saved={profile} />
+      <PhoneSection />
       <BackupSection />
       <RemovePersonSection person={person} />
     </div>

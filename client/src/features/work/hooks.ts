@@ -60,7 +60,10 @@ export function noteInput(parts: Partial<NoteCreate>): NoteCreate {
 
 export function useCreateNote() {
   const refresh = useRefreshNotes();
-  return useMutation({ mutationFn: api.createNote, onSuccess: refresh });
+  return useMutation({
+    mutationFn: (input: NoteCreate) => api.createNote(input),
+    onSuccess: refresh,
+  });
 }
 
 export function usePatchNote() {

@@ -69,7 +69,6 @@ import {
   isRemoteRequest,
   listDevices,
   revokeDevice,
-  type DeviceView,
 } from './services/devices.ts';
 
 const devicePairSchema = z.object({
@@ -126,6 +125,9 @@ import {
   type ApiError,
   type AppState,
   type CreatedPerson,
+  type DeviceSelf,
+  type DeviceView,
+  type PairingCodeView,
   type PlanPreview,
   type PlanResponse,
 } from '../shared/schemas/api.ts';
@@ -208,12 +210,16 @@ export function createApi({ database, content, clock }: ApiDeps) {
   api.get('/devices/me', async (c) => {
     const remote = isRemoteRequest(c.req.raw.headers);
     const paired = remote ? await deviceForToken(db, getCookie(c, DEVICE_COOKIE), clock()) : null;
-    return c.json({ remote, paired: !remote || paired !== null, name: paired?.name ?? null });
+    return c.json<DeviceSelf>({
+      remote,
+      paired: !remote || paired !== null,
+      name: paired?.name ?? null,
+    });
   });
 
   api.post('/devices/pairing-code', localOnly, (c) => {
     const { code, expiresAt } = pairing.start(clock());
-    return c.json({ code, expiresAt: expiresAt.toISOString() }, 201);
+    return c.json<PairingCodeView>({ code, expiresAt: expiresAt.toISOString() }, 201);
   });
 
   api.post('/devices/pair', jsonBody(devicePairSchema), async (c) => {

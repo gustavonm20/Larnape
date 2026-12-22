@@ -18,6 +18,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/database.ts';
 import { device } from '../db/schema.ts';
+import type { DeviceView } from '../../shared/schemas/api.ts';
 
 export const DEVICE_COOKIE = 'larnape_device';
 export const PAIRING_MINUTES = 10;
@@ -100,13 +101,6 @@ export async function deviceForToken(db: Db, token: string | undefined, now: Dat
     await db.update(device).set({ lastSeenAt: now.toISOString() }).where(eq(device.id, found.id));
   }
   return found ?? null;
-}
-
-export interface DeviceView {
-  id: number;
-  name: string;
-  createdAt: string;
-  lastSeenAt: string | null;
 }
 
 export async function listDevices(db: Db): Promise<DeviceView[]> {

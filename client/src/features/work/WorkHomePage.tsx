@@ -23,6 +23,7 @@ import {
 import { templateBody } from './labels.ts';
 import { useWorkTitle } from './parts.tsx';
 import { useOpenQuickNote } from './QuickNote.tsx';
+import { WaitingNotes } from './WaitingNotes.tsx';
 import { TicketStrip } from './TicketsPage.tsx';
 
 export function WorkHomePage() {
@@ -83,6 +84,7 @@ export function WorkHomePage() {
             </Link>
           )}
         </p>
+        <WaitingNotes />
       </header>
 
       <section aria-labelledby="chamados-abertos" className="space-y-4">

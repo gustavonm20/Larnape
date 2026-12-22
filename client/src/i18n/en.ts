@@ -1568,4 +1568,56 @@ export const EN: Record<string, string> = {
     '“{title}” and the {n} notes inside it go to the trash. You can restore them for {days} days.',
   '“{title}” vai para a lixeira. Dá para restaurar por {days} dias.':
     '“{title}” goes to the trash. You can restore it for {days} days.',
+
+  // Phone: pairing, waiting notes and the study-only backup (Phase 2B)
+  '1 nota aguardando envio': '1 note waiting to be sent',
+  'Abra este Larnape no seu celular por uma rede privada entre os seus aparelhos. Os dados continuam neste computador, que precisa estar ligado. O passo a passo está em {file}.':
+    'Open this Larnape on your phone through a private network between your own devices. The data stays on this computer, which has to be on. The steps are in {file} (in Portuguese).',
+  Celular: 'Phone',
+  'Celulares pareados': 'Paired phones',
+  'Confira se ele está ligado com o Larnape aberto e se o Tailscale está conectado aqui. Enquanto isso, dá para anotar.':
+    'Check that it is on with Larnape open, and that Tailscale is connected here. Meanwhile, you can still take notes.',
+  'Código de 6 números': '6-digit code',
+  'Descartar esta nota': 'Discard this note',
+  Desparear: 'Unpair',
+  'Desparear {name}?': 'Unpair {name}?',
+  'Digite no celular até as {time}. O código vale uma vez só.':
+    'Type it on the phone by {time}. The code works only once.',
+  'Dê um nome a este aparelho.': 'Give this device a name.',
+  'Ele perde o acesso na hora. Notas rápidas que ainda estejam só nele continuam lá e vão quando for pareado de novo.':
+    'It loses access right away. Quick notes that are still only on it stay there and are sent when it is paired again.',
+  'Enviando…': 'Sending…',
+  'Enviar agora': 'Send now',
+  'Este aparelho está pareado como “{name}”. Para desparear, abra as Configurações no computador.':
+    'This device is paired as “{name}”. To unpair it, open Settings on the computer.',
+  'Este backup foi feito sem o modo Trabalho, e há anotações ou chamados aqui de alguém que não está nele. Nada foi importado, para não perdê-los.':
+    'This backup was made without Work mode, and there are notes or tickets here from someone who is not in it. Nothing was imported, so they are not lost.',
+  'Exportar sem o modo Trabalho': 'Export without Work mode',
+  'Gerar código de pareamento': 'Make a pairing code',
+  'Nenhum celular pareado.': 'No paired phones.',
+  'No computador, abra o Larnape em Configurações, seção “Celular”, e gere um código. Ele vale por 10 minutos.':
+    'On the computer, open Larnape in Settings, section “Phone”, and make a code. It is valid for 10 minutes.',
+  'Nome deste aparelho': 'Name of this device',
+  'Nota guardada neste aparelho. Ela vai para o computador quando ele responder.':
+    'Note kept on this device. It goes to the computer when it answers.',
+  'Notas aguardando envio': 'Notes waiting to be sent',
+  'O backup é feito e importado no computador, onde os dados ficam.':
+    'Backups are made and imported on the computer, where the data is.',
+  'O computador não aceitou esta nota: {reason}': 'The computer did not accept this note: {reason}',
+  'O computador não respondeu': 'The computer did not answer',
+  'O computador parou de responder.': 'The computer stopped answering.',
+  'O código tem 6 números.': 'The code has 6 digits.',
+  'O que você já preencheu continua aqui, e a nota rápida fica guardada até ele voltar. Confira se o computador está ligado e se o Tailscale está conectado.':
+    'What you already filled in is still here, and quick notes are kept until it is back. Check that the computer is on and that Tailscale is connected.',
+  'Para reconhecê-lo na lista do computador. Por exemplo: Meu celular.':
+    'So you can recognize it in the list on the computer. For example: My phone.',
+  'Pareado em {date}.': 'Paired on {date}.',
+  'Pareando…': 'Pairing…',
+  Parear: 'Pair',
+  'Parear este aparelho': 'Pair this device',
+  'Só neste aparelho, até o computador responder.':
+    'Only on this device, until the computer answers.',
+  '{name} foi pareado.': '{name} was paired.',
+  '{n} notas aguardando envio': '{n} notes waiting to be sent',
+  'Último acesso em {date}.': 'Last seen on {date}.',
 };

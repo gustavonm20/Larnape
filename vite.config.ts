@@ -21,10 +21,12 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: '../dist/client',
       emptyOutDir: true,
-      // The app is served from this PC, so ~600 kB (≈185 kB gzip) loads instantly.
+      // Small fonts must stay files: the Content-Security-Policy refuses data: fonts.
+      assetsInlineLimit: 0,
+      // The app is served from this PC, so ~870 kB loads instantly.
       // Splitting by route is planned for Phase 7 (performance); until then the
       // default 500 kB warning would show on every launch of iniciar-larnape.cmd.
-      chunkSizeWarningLimit: 800,
+      chunkSizeWarningLimit: 1000,
     },
   };
 });

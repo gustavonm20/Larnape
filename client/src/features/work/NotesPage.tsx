@@ -35,6 +35,7 @@ import {
 } from './hooks.ts';
 import { ConfirmTrash, MoveDialog, useWorkTitle } from './parts.tsx';
 import { useOpenQuickNote } from './QuickNote.tsx';
+import { WaitingNotes } from './WaitingNotes.tsx';
 
 const DAY_MS = 86_400_000;
 
@@ -229,6 +230,8 @@ export function NotesPage() {
           </Button>
         </div>
       </PageHeader>
+
+      <WaitingNotes />
 
       <div className="space-y-4">
         <TextField

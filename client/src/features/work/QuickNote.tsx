@@ -17,10 +17,12 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Dialog } from '../../components/ui/Dialog.tsx';
 import { TextAreaField } from '../../components/ui/Field.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { errorMessage } from '../../lib/api.ts';
+import { errorMessage, isNotPaired, isPcAway } from '../../lib/api.ts';
+import { getActivePerson } from '../../lib/person.ts';
 import { isTypingTarget } from '../../app/shortcuts.tsx';
 import { firstLine, newNoteId, noteInput, useCreateNote } from './hooks.ts';
 import { SensitiveHints } from './parts.tsx';
+import { enqueueNote } from './queue.ts';
 
 const QuickNoteContext = createContext<() => void>(() => {});
 
@@ -42,13 +44,13 @@ export function QuickNoteProvider({
   const [open, setOpen] = useState(false);
   const [id, setId] = useState('');
   const [text, setText] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'no' | 'pc' | 'device'>('no');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   function openNote() {
     setId(newNoteId());
     setText('');
-    setSaved(false);
+    setSaved('no');
     create.reset();
     setOpen(true);
   }
@@ -90,12 +92,20 @@ export function QuickNoteProvider({
       .trim();
     // A long first line keeps its whole text in the body.
     const body = firstLine(text).length > 120 ? text.trim() : rest;
-    create.mutate(noteInput({ id, title, body, inbox: true }), {
-      onSuccess: () => {
-        setOpen(false);
-        setSaved(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setSaved(false), 8000);
+    const note = noteInput({ id, title, body, inbox: true });
+    const done = (where: 'pc' | 'device') => {
+      setOpen(false);
+      setSaved(where);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setSaved('no'), 8000);
+    };
+    create.mutate(note, {
+      onSuccess: () => done('pc'),
+      onError: (error) => {
+        // Without the PC, the note waits here; any other error keeps the text on screen.
+        const person = getActivePerson();
+        if (!isPcAway(error) && !isNotPaired(error)) return;
+        if (person !== null && enqueueNote(person, note)) done('device');
       },
     });
   }
@@ -104,12 +114,17 @@ export function QuickNoteProvider({
     <QuickNoteContext.Provider value={openNote}>
       {children}
       <div role="status" className="fixed inset-x-3 bottom-24 z-40 flex justify-center lg:bottom-6">
-        {saved && (
+        {saved === 'device' && (
+          <p className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm font-bold">
+            {t('Nota guardada neste aparelho. Ela vai para o computador quando ele responder.')}
+          </p>
+        )}
+        {saved === 'pc' && (
           <p className="flex flex-wrap items-center gap-x-3 rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold">
             {t('Nota guardada na caixa de entrada.')}
             <Link
               to="/trabalho/anotacoes"
-              onClick={() => setSaved(false)}
+              onClick={() => setSaved('no')}
               className="inline-flex min-h-11 items-center"
             >
               {t('Ver')}

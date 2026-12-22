@@ -1,7 +1,8 @@
 /** WCAG 2.2 contrast ratio between two colors (https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio). */
 
 export function parseColor(value: string): [number, number, number] {
-  const v = value.trim();
+  // The build shortens #ffffff to #fff.
+  const v = value.trim().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3');
   const hex = /^#([0-9a-f]{6})$/i.exec(v);
   if (hex) {
     const n = parseInt(hex[1]!, 16);

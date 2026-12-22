@@ -4,6 +4,8 @@ import { Tooltip } from 'radix-ui';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { routes } from './router.tsx';
+import { isPcAway } from '../lib/api.ts';
+import { isAwayFromPc } from '../lib/pwa.ts';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,9 +13,14 @@ const queryClient = new QueryClient({
       // The API runs on this machine and only this app writes to it, so data
       // stays fresh until a mutation invalidates it.
       staleTime: Infinity,
-      retry: 1,
+      // On a phone away from the PC, a second try only delays the quick note.
+      retry: (failures, error) => failures < 1 && !(isAwayFromPc() && isPcAway(error)),
+      // The server is not "the internet": a request is always worth trying, and it
+      // fails at once (instead of waiting in silence) when the phone has no network.
+      networkMode: 'always',
       refetchOnWindowFocus: false,
     },
+    mutations: { networkMode: 'always' },
   },
 });
 

@@ -110,6 +110,26 @@ export const backupFileSchema = z.object({
 });
 export type BackupFile = z.infer<typeof backupFileSchema>;
 
+/** Paired phones (Phase 2B, docs/adr/0022). */
+export interface DeviceView {
+  id: number;
+  name: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+/** What the device asking is: on this PC, or a phone (paired or not). */
+export interface DeviceSelf {
+  remote: boolean;
+  paired: boolean;
+  name: string | null;
+}
+
+export interface PairingCodeView {
+  code: string;
+  expiresAt: string;
+}
+
 export interface ApiError {
   error: string;
   /** A Portuguese key, translated on screen (docs/adr/0014). */

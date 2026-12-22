@@ -1,20 +1,34 @@
 /**
  * Top of every screen: loads the app state, keeps the appearance in sync with
  * the active person's settings, and decides where to go:
+ * - a phone that was not paired → the pairing screen (docs/adr/0022);
+ * - a phone that cannot reach the PC → a screen that still takes quick notes;
  * - nobody yet → the onboarding;
  * - several people and none chosen on this device → "Pessoas";
  * - otherwise → the page you asked for.
  * It also warns when the local server stops answering, before any work is lost.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { ShortcutsProvider } from './shortcuts.tsx';
 import { Clapper, Wordmark } from '../components/brand/Brand.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Callout, Spinner } from '../components/ui/Card.tsx';
-import { errorMessage, useAppState, useServerHealth } from '../lib/api.ts';
+import {
+  NOT_PAIRED_EVENT,
+  errorMessage,
+  isNotPaired,
+  isPcAway,
+  queryKeys,
+  useAppState,
+  useServerHealth,
+} from '../lib/api.ts';
 import { getActivePerson, setActivePerson } from '../lib/person.ts';
+import { isAwayFromPc } from '../lib/pwa.ts';
+import { PairingPage } from '../features/devices/PairingPage.tsx';
+import { PcAwayPage } from '../features/devices/PcAwayPage.tsx';
+import { useQueueSync } from '../features/work/queue.ts';
 import { applyAppearance } from '../lib/preferences.ts';
 import { I18nProvider, useDeviceLanguage, useI18n } from '../i18n/index.tsx';
 import type { Settings } from '../../../shared/schemas/profile.ts';
@@ -44,6 +58,16 @@ function useRememberPerson(id: number | undefined) {
   }, [id]);
 }
 
+/** The PC unpaired this phone while it was open: ask again, and the pairing screen shows. */
+function useNotPairedWatch() {
+  const client = useQueryClient();
+  useEffect(() => {
+    const ask = () => void client.invalidateQueries({ queryKey: queryKeys.state });
+    window.addEventListener(NOT_PAIRED_EVENT, ask);
+    return () => window.removeEventListener(NOT_PAIRED_EVENT, ask);
+  }, [client]);
+}
+
 /** A warning that stays on top while the server is down, with a way to try again. */
 function ServerStatusBanner() {
   const health = useServerHealth();
@@ -51,6 +75,7 @@ function ServerStatusBanner() {
   const { t } = useI18n();
   const wasDown = useRef(false);
   const down = health.isError;
+  const away = isAwayFromPc();
 
   // When the server comes back, reload whatever failed while it was away.
   useEffect(() => {
@@ -69,12 +94,20 @@ function ServerStatusBanner() {
     <div className="sticky top-0 z-50 border-b border-danger bg-raised px-4 py-3">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
         <div role="alert" className="min-w-0 flex-1 text-sm">
-          <p className="font-bold text-text">{t('O servidor local parou de responder.')}</p>
+          <p className="font-bold text-text">
+            {away
+              ? t('O computador parou de responder.')
+              : t('O servidor local parou de responder.')}
+          </p>
           <p className="text-muted">
-            {t(
-              'O que você já preencheu continua aqui. Abra o {file} (ou confira se a janela dele continua aberta) e tente de novo.',
-              { file: 'iniciar-larnape.cmd' },
-            )}
+            {away
+              ? t(
+                  'O que você já preencheu continua aqui, e a nota rápida fica guardada até ele voltar. Confira se o computador está ligado e se o Tailscale está conectado.',
+                )
+              : t(
+                  'O que você já preencheu continua aqui. Abra o {file} (ou confira se a janela dele continua aberta) e tente de novo.',
+                  { file: 'iniciar-larnape.cmd' },
+                )}
           </p>
         </div>
         <Button
@@ -97,6 +130,19 @@ function RootContent() {
   const state = useAppState();
   const { pathname } = useLocation();
   const { t } = useI18n();
+  useNotPairedWatch();
+  useQueueSync(state.isSuccess);
+
+  // Trying again puts the state back to "pending". The screen stays as it is until
+  // there is an answer, so a quick note being written on it is not lost.
+  const [pcAway, setPcAway] = useState(false);
+  const awayNow = state.isPending
+    ? pcAway
+    : state.isError && isAwayFromPc() && isPcAway(state.error);
+  if (awayNow !== pcAway) setPcAway(awayNow);
+  if (awayNow) {
+    return <PcAwayPage trying={state.isFetching} onRetry={() => void state.refetch()} />;
+  }
 
   if (state.isPending) {
     return (
@@ -105,6 +151,8 @@ function RootContent() {
       </div>
     );
   }
+
+  if (state.isError && isNotPaired(state.error)) return <PairingPage />;
 
   if (state.isError) {
     return (

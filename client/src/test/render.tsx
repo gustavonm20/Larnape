@@ -20,7 +20,12 @@ import type {
   PlayableEpisode,
 } from '../../../shared/schemas/episode.ts';
 import type { EditRoomView, PlacementTopic } from '../../../shared/schemas/practice.ts';
-import { PERSON_HEADER, type AppState, type Milestone } from '../../../shared/schemas/api.ts';
+import {
+  PERSON_HEADER,
+  type AppState,
+  type DeviceView,
+  type Milestone,
+} from '../../../shared/schemas/api.ts';
 import type {
   NoteCreate,
   NotePatch,
@@ -93,6 +98,9 @@ interface FakeState {
   /** Phase 2B: the Modo Trabalho, kept in memory. */
   workNotes?: WorkNote[];
   tickets?: TicketView[];
+  /** Set when the fake device is a phone: whether it is paired. */
+  phone?: { paired: boolean };
+  devices?: DeviceView[];
 }
 
 /** A note as the fake server stores it, created on TODAY. */
@@ -325,6 +333,34 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           : null;
 
       if (method === 'GET' && path === '/api/health') return json(200, { ok: true });
+      if (method === 'GET' && path === '/api/devices/me') {
+        const paired = state.phone?.paired ?? true;
+        return json(200, { remote: !!state.phone, paired, name: state.phone ? 'Celular' : null });
+      }
+      if (method === 'POST' && path === '/api/devices/pair') {
+        if ((body as { code: string }).code !== '123456') {
+          return json(401, {
+            error: 'pairing-failed',
+            message: 'Código inválido ou vencido. Gere um código novo no computador.',
+          });
+        }
+        state.phone = { paired: true };
+        return json(201, { id: 1, name: (body as { name: string }).name });
+      }
+      if (state.phone && !state.phone.paired) {
+        return json(401, {
+          error: 'not-paired',
+          message: 'Este aparelho ainda não foi pareado com o Larnape.',
+        });
+      }
+      if (method === 'POST' && path === '/api/devices/pairing-code') {
+        return json(201, { code: '123456', expiresAt: `${TODAY}T15:10:00.000Z` });
+      }
+      if (method === 'GET' && path === '/api/devices') return json(200, state.devices ?? []);
+      if (method === 'DELETE' && path.startsWith('/api/devices/')) {
+        state.devices = state.devices?.filter((d) => d.id !== Number(path.split('/').at(-1)));
+        return json(200, { ok: true });
+      }
       if (method === 'GET' && path === '/api/state') {
         const appState: AppState = {
           today: TODAY,
@@ -452,7 +488,10 @@ function polyfillDom() {
 export function renderApp(path: string) {
   polyfillDom();
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    defaultOptions: {
+      queries: { retry: false, staleTime: Infinity, networkMode: 'always' },
+      mutations: { networkMode: 'always' },
+    },
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const view = render(
