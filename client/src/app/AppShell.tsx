@@ -347,7 +347,7 @@ function Shell() {
               {/* On a phone only the symbol shows, to leave room for the mode switch. */}
               <Link
                 to={homePath}
-                className="shrink-0 text-text no-underline lg:hidden"
+                className="flex min-h-11 min-w-11 shrink-0 items-center text-text no-underline lg:hidden"
                 aria-label={t('Larnape, ir para o Início')}
               >
                 <Wordmark className="text-lg sm:hidden" symbolOnly mono={mode === 'work'} />

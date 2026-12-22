@@ -511,7 +511,7 @@ export function StartingPointFields({ profile, onChange, errors }: ProfilePartPr
           </div>
           {others.length > 0 && (
             <details className="rounded-[var(--radius-row)] border border-line p-4">
-              <summary className="cursor-pointer font-bold">
+              <summary className="min-h-11 cursor-pointer py-2.5 font-bold">
                 {t('Outros fundamentos ({n})', { n: others.length })}
               </summary>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">

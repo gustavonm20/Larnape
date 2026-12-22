@@ -12,7 +12,9 @@ export function NotFoundPage() {
       <Clapper size={80} />
       <PageHeader title={t('Esta página não existe')} lead={t('O endereço pode ter mudado.')} />
       <p>
-        <Link to="/">{t('Voltar para o Início')}</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center">
+          {t('Voltar para o Início')}
+        </Link>
       </p>
     </div>
   );

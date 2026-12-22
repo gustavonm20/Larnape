@@ -311,7 +311,7 @@ export function ReviewPage() {
               'Adicione um baralho ou crie os seus próprios cards. Depois é só voltar aqui um pouco por dia.',
             )}
           </p>
-          <Link to="/ensaios/baralhos" className="mt-2 inline-block font-bold">
+          <Link to="/ensaios/baralhos" className="mt-2 inline-flex min-h-11 items-center font-bold">
             {t('Escolher baralhos')}
           </Link>
         </Callout>

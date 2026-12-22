@@ -272,7 +272,7 @@ export function RoteiroPage() {
 
         {done.length > 0 && (
           <details className="rounded-[var(--radius-row)] border border-line p-4">
-            <summary className="cursor-pointer font-bold">
+            <summary className="min-h-11 cursor-pointer py-2.5 font-bold">
               {t('Concluídos ({n})', { n: done.length })}
             </summary>
             <div className="mt-3">{milestoneList(done)}</div>
@@ -281,7 +281,7 @@ export function RoteiroPage() {
 
         {past.length > 0 && (
           <details className="rounded-[var(--radius-row)] border border-line p-4">
-            <summary className="cursor-pointer font-bold">
+            <summary className="min-h-11 cursor-pointer py-2.5 font-bold">
               {t('Já passaram ({n})', { n: past.length })}
             </summary>
             <div className="mt-3">{milestoneList(past)}</div>
