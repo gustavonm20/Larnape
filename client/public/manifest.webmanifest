@@ -1,7 +1,7 @@
 {
   "name": "Larnape",
   "short_name": "Larnape",
-  "description": "Sua carreira é uma série. Aprenda para subir, um episódio por vez.",
+  "description": "Sua carreira é uma série. Aprenda para subir, uma lição por vez.",
   "lang": "pt-BR",
   "id": "/",
   "start_url": "/",
@@ -21,6 +21,6 @@
   ],
   "shortcuts": [
     { "name": "Trabalho: nota rápida", "url": "/trabalho" },
-    { "name": "Ensaios", "url": "/ensaios" }
+    { "name": "Revisão", "url": "/ensaios" }
   ]
 }

@@ -12,6 +12,8 @@ import type {
   NotePatch,
   TicketCreate,
   TicketPatch,
+  TicketStatus,
+  TicketSummary,
   WorkNote,
 } from '../../../../shared/schemas/work.ts';
 
@@ -40,8 +42,8 @@ function useRefreshNotes() {
   return () => client.invalidateQueries({ queryKey: queryKeys.workNotes });
 }
 
-/** A UUID made on this device, so a retried note never becomes two. */
-export function newNoteId(): string {
+/** A UUID made on this device, so a retried note or ticket never becomes two. */
+export function newDeviceId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;
@@ -50,16 +52,58 @@ export function newNoteId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/**
+ * The id of a ticket being sent, kept in this tab until it arrives: the same text
+ * sent again, even after a reload, is the same ticket. A changed text is another one.
+ */
+export function sendingId(from: 'quick' | 'note', ticket: object): string {
+  const key = `larnape:sending:${from}`;
+  const text = JSON.stringify(ticket);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
+      text?: unknown;
+      id?: unknown;
+    } | null;
+    if (saved?.text === text && typeof saved.id === 'string') return saved.id;
+    const id = newDeviceId();
+    sessionStorage.setItem(key, JSON.stringify({ text, id }));
+    return id;
+  } catch {
+    return newDeviceId();
+  }
+}
+
+export function sendingDone(from: 'quick' | 'note'): void {
+  try {
+    sessionStorage.removeItem(`larnape:sending:${from}`);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 /** A complete NoteCreate from the parts that matter. */
 export function noteInput(parts: Partial<NoteCreate>): NoteCreate {
   return {
-    id: parts.id ?? newNoteId(),
+    id: parts.id ?? newDeviceId(),
     parentId: parts.parentId ?? null,
     title: parts.title ?? '',
     body: parts.body ?? '',
     tags: parts.tags ?? [],
     inbox: parts.inbox ?? false,
   };
+}
+
+/** A quick note from what was typed: the first line is the title, and it lands in the inbox. */
+export function quickNoteInput(text: string): NoteCreate {
+  const first = firstLine(text);
+  const lines = text.split('\n');
+  const rest = lines
+    .slice(lines.findIndex((l) => l.trim() !== '') + 1)
+    .join('\n')
+    .trim();
+  // A long first line keeps its whole text in the body.
+  const body = first.length > 120 ? text.trim() : rest;
+  return noteInput({ title: first.slice(0, 120), body, inbox: true });
 }
 
 export function useCreateNote() {
@@ -95,10 +139,31 @@ function useRefreshTickets() {
 }
 
 export function useCreateTicket() {
+  const client = useQueryClient();
   const refresh = useRefreshTickets();
   return useMutation({
     mutationFn: (input: TicketCreate) => api.createTicket(input),
-    onSuccess: refresh,
+    onSuccess: (view) => {
+      client.setQueryData(queryKeys.ticket(view.id), view);
+      void refresh();
+    },
+  });
+}
+
+/** Changes only the status, from a list of tickets: the row follows at once. */
+export function useTicketStatus() {
+  const client = useQueryClient();
+  const refresh = useRefreshTickets();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: TicketStatus }) =>
+      api.patchTicket(id, { status }),
+    onSuccess: (view) => {
+      client.setQueryData(queryKeys.ticket(view.id), view);
+      client.setQueryData<TicketSummary[]>(queryKeys.tickets, (list) =>
+        list?.map((ticket) => (ticket.id === view.id ? view : ticket)),
+      );
+    },
+    onSettled: () => void refresh(),
   });
 }
 

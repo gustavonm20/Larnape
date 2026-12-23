@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakePerson, installFakeApi, renderApp } from '../../test/render.tsx';
 import { SAMPLE_PROFILE } from '../../test/sample.ts';
@@ -25,8 +25,19 @@ const people = () => [fakePerson(1, SAMPLE_PROFILE)];
 const posts = (calls: Array<{ method: string; path: string }>) =>
   calls.filter((c) => c.method === 'POST' && c.path === '/api/work/notes');
 
+/** Opens the quick note: its button on the screen without the PC, the `n` key elsewhere. */
+async function openNote(user: ReturnType<typeof userEvent.setup>) {
+  const button = screen.queryByRole('button', { name: 'Nota rápida' });
+  if (button) {
+    await user.click(button);
+    return;
+  }
+  // Outside the fields, which may have the focus.
+  fireEvent.keyDown(document.body, { key: 'n' });
+}
+
 async function writeNote(user: ReturnType<typeof userEvent.setup>, text: string) {
-  await user.click((await screen.findAllByRole('button', { name: 'Nota rápida' }))[0]!);
+  await openNote(user);
   await user.type(await screen.findByLabelText('Anotação'), text);
   await user.click(screen.getByRole('button', { name: 'Guardar na caixa de entrada' }));
 }
@@ -49,14 +60,14 @@ describe('pairing', () => {
 
     await user.type(screen.getByLabelText('Código de 6 números'), '123456');
     await user.click(screen.getByRole('button', { name: 'Parear' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trabalho' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Criar chamado' })).toBeTruthy();
   });
 
   it('goes back to the pairing screen when the PC unpairs an open phone', async () => {
     const { state } = installFakeApi({ people: people(), phone: { paired: true } });
     const user = userEvent.setup();
     renderApp('/trabalho');
-    await screen.findByRole('heading', { level: 1, name: 'Trabalho' });
+    await screen.findByRole('heading', { level: 1, name: 'Criar chamado' });
     state.phone = { paired: false };
     await writeNote(user, 'Antes de saber');
     expect(await screen.findByRole('heading', { name: 'Parear este aparelho' })).toBeTruthy();
@@ -98,7 +109,7 @@ describe('quick notes without the PC', () => {
     const { state, calls } = installFakeApi({ people: people() });
     const user = userEvent.setup();
     renderApp('/trabalho');
-    await screen.findByRole('heading', { level: 1, name: 'Trabalho' });
+    await screen.findByRole('heading', { level: 1, name: 'Criar chamado' });
     state.down = true;
     await writeNote(user, 'Sala 3 sem rede');
     expect(await screen.findByText('1 nota aguardando envio')).toBeTruthy();
@@ -155,7 +166,7 @@ describe('quick notes without the PC', () => {
     state.delay = 150;
     state.down = true;
     await writeNote(user, 'Primeira');
-    await user.click(screen.getAllByRole('button', { name: 'Nota rápida' })[0]!);
+    await openNote(user);
     await user.keyboard('{Escape}');
     await router.navigate('/pessoas');
     await new Promise((resolve) => setTimeout(resolve, 300));

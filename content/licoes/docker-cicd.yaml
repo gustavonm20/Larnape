@@ -1,0 +1,2130 @@
+# Lições de Docker e CI/CD (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: docker-imagem-container
+  topic: docker-cicd
+  level: 1
+  group: { pt: Contêineres, en: Containers }
+  title:
+    pt: 'Imagem e contêiner: o pacote e o que está rodando'
+    en: 'Image and container: the package and what is running'
+  summary:
+    pt: Rode um serviço em um comando, veja o que está de pé e remova sem deixar rastro.
+    en: Run a service with one command, see what is up and remove it without leaving traces.
+  objectives:
+    - pt: Explicar a diferença entre imagem e contêiner
+      en: Explain the difference between an image and a container
+    - pt: Executar um contêiner com nome e porta publicados
+      en: Run a container with a name and a published port
+    - pt: Investigar um contêiner que parou
+      en: Investigate a container that stopped
+  intro:
+    pt: 'A ferramenta de monitoramento funciona no seu notebook. No servidor, falta uma biblioteca. No outro servidor, a versão é antiga demais. Você pode corrigir máquina por máquina, ou levar o programa já com tudo de que ele precisa, em um pacote que roda igual nas três.'
+    en: 'The monitoring tool works on your laptop. On the server, a library is missing. On the other server, the version is too old. You can fix machine by machine, or bring the program with everything it needs, in a package that runs the same on all three.'
+  content:
+    - heading: { pt: O pacote e a execução, en: The package and the running copy }
+    - text:
+        pt: 'Uma **imagem** é o pacote pronto: o programa, as bibliotecas e a configuração. Ela não muda. Um **contêiner** é uma execução dessa imagem, isolada do resto da máquina. De uma imagem saem quantos contêineres você quiser, como vários bolos da mesma receita.'
+        en: 'An **image** is the finished package: the program, the libraries and the settings. It does not change. A **container** is a run of that image, isolated from the rest of the machine. From one image you can start as many containers as you want, like several cakes from the same recipe.'
+    - code: docker run -d --name site -p 8080:80 nginx
+      lang: bash
+      caption:
+        pt: Sobe um servidor web. Depois é só abrir http://localhost:8080 no navegador.
+        en: Starts a web server. Then just open http://localhost:8080 in the browser.
+    - table:
+        head: [{ pt: Pedaço, en: Piece }, { pt: O que faz, en: What it does }]
+        rows:
+          - [
+              '`docker run`',
+              { pt: Cria um contêiner e o inicia, en: Creates a container and starts it },
+            ]
+          - [
+              '`-d`',
+              { pt: Deixa rodando em segundo plano, en: Leaves it running in the background },
+            ]
+          - [
+              '`--name site`',
+              {
+                pt: 'Dá um nome, para você não depender de um código',
+                en: 'Gives it a name, so you do not depend on a code',
+              },
+            ]
+          - [
+              '`-p 8080:80`',
+              {
+                pt: 'Liga a porta 8080 da sua máquina à porta 80 do contêiner',
+                en: 'Connects port 8080 of your machine to port 80 of the container',
+              },
+            ]
+          - [
+              '`nginx`',
+              {
+                pt: 'A imagem. Se não estiver na máquina, é baixada',
+                en: 'The image. If it is not on the machine, it is downloaded',
+              },
+            ]
+    - check:
+        id: docker-imagem-porta
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Você rodou `docker run -d -p 3000:80 nginx`. Qual endereço abre o site na sua máquina?'
+          en: 'You ran `docker run -d -p 3000:80 nginx`. Which address opens the site on your machine?'
+        options:
+          - id: p3000
+            correct: true
+            code: http://localhost:3000
+          - id: p80
+            code: http://localhost:80
+            feedback:
+              pt: 80 é a porta de dentro do contêiner. Quem está fora usa o número da esquerda.
+              en: 80 is the port inside the container. From outside, you use the number on the left.
+          - id: juntas
+            code: http://localhost:3000:80
+            feedback:
+              pt: Um endereço tem uma porta só. O par com dois-pontos é a forma do -p.
+              en: An address has only one port. The pair with a colon is the form used by -p.
+        explanation:
+          pt: 'Leia `-p` como "fora:dentro". O navegador está fora, então usa o primeiro número.'
+          en: 'Read `-p` as "outside:inside". The browser is outside, so it uses the first number.'
+    - heading: { pt: 'Ver, parar e remover', en: 'See, stop and remove' }
+    - table:
+        head: [{ pt: Comando, en: Command }, { pt: Para quê, en: What for }]
+        rows:
+          - [
+              '`docker ps`',
+              { pt: Ver os contêineres rodando agora, en: See the containers running now },
+            ]
+          - [
+              '`docker ps -a`',
+              {
+                pt: 'Ver todos, inclusive os parados',
+                en: 'See all of them, including the stopped ones',
+              },
+            ]
+          - [
+              '`docker logs site`',
+              { pt: Ler o que o programa escreveu, en: Read what the program wrote },
+            ]
+          - [
+              '`docker stop site`',
+              {
+                pt: 'Parar. O contêiner continua existindo',
+                en: 'Stop it. The container still exists',
+              },
+            ]
+          - [
+              '`docker start site`',
+              { pt: Ligar de novo o mesmo contêiner, en: Start the same container again },
+            ]
+          - [
+              '`docker rm site`',
+              { pt: Remover um contêiner parado, en: Remove a stopped container },
+            ]
+          - [
+              '`docker images`',
+              { pt: Ver as imagens guardadas na máquina, en: See the images stored on the machine },
+            ]
+    - text:
+        pt: 'Um contêiner vive enquanto o programa principal dele vive. Se o programa termina ou quebra, o contêiner para e aparece como `Exited` no `docker ps -a`. O motivo costuma estar no `docker logs`.'
+        en: 'A container lives as long as its main program lives. If the program ends or crashes, the container stops and shows as `Exited` in `docker ps -a`. The reason is usually in `docker logs`.'
+    - check:
+        id: docker-imagem-programa-termina
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: se o programa principal terminar, o contêiner continua ligado, vazio, à espera do próximo.'
+          en: 'True or false: if the main program ends, the container stays on, empty, waiting for the next one.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. O contêiner para junto com o programa principal.
+          en: It is false. The container stops along with its main program.
+        justifications:
+          - id: vida
+            correct: true
+            text:
+              {
+                pt: O contêiner é a execução daquele programa,
+                en: The container is the run of that program,
+              }
+          - id: maquina
+            text:
+              {
+                pt: 'O contêiner é um computador pequeno, que fica ligado sozinho',
+                en: 'The container is a small computer, which stays on by itself',
+              }
+            feedback:
+              pt: Essa ideia vem das máquinas virtuais. O contêiner é um processo isolado, não um computador.
+              en: That idea comes from virtual machines. A container is an isolated process, not a computer.
+          - id: reinicia
+            text:
+              {
+                pt: 'O Docker sempre inicia o programa de novo sozinho',
+                en: 'Docker always starts the program again by itself',
+              }
+            feedback:
+              pt: Isso só acontece se você pedir, com a opção --restart.
+              en: That only happens if you ask for it, with the --restart option.
+        explanation:
+          pt: Por isso um contêiner que "some" logo depois do `docker run` não é defeito do Docker. O programa dentro dele acabou, e o log diz por quê.
+          en: So a container that "disappears" right after `docker run` is not a Docker failure. The program inside it ended, and the log says why.
+    - heading: { pt: Não é uma máquina virtual, en: It is not a virtual machine }
+    - text:
+        pt: 'Uma máquina virtual carrega um sistema operacional inteiro. O contêiner usa o **kernel** (o núcleo do sistema) da máquina onde roda e isola só o programa. Por isso ele começa rápido e pesa menos. No Windows e no Mac, o Docker Desktop mantém uma pequena máquina virtual Linux para rodar os contêineres Linux.'
+        en: 'A virtual machine carries a whole operating system. A container uses the **kernel** (the core of the system) of the machine it runs on and isolates only the program. That is why it starts fast and weighs less. On Windows and Mac, Docker Desktop keeps a small Linux virtual machine to run Linux containers.'
+    - warning:
+        pt: 'O que você muda **dentro** de um contêiner não volta para a imagem. Instalou uma ferramenta lá dentro, removeu o contêiner e criou outro? A ferramenta sumiu. Mudança que precisa durar vai para a imagem.'
+        en: 'What you change **inside** a container does not go back to the image. You installed a tool in it, removed the container and created another one? The tool is gone. A change that must last goes into the image.'
+    - tip:
+        pt: 'Escreva a versão da imagem, como `nginx:1.27`. Sem ela, vale `latest`, que é só um nome padrão: ele pode apontar para uma versão hoje e para outra no mês que vem.'
+        en: 'Write the version of the image, such as `nginx:1.27`. Without it, you get `latest`, which is just a default name: it can point to one version today and another one next month.'
+  practice:
+    - id: docker-imagem-comandos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada necessidade ao comando.
+        en: Match each need with the command.
+      pairs:
+        - id: rodando
+          left: { text: { pt: O que está rodando agora?, en: What is running now? } }
+          right: { code: docker ps }
+          feedback:
+            { pt: O ps sozinho mostra só o que está de pé., en: Plain ps shows only what is up. }
+        - id: motivo
+          left: { text: { pt: Por que o programa quebrou?, en: Why did the program crash? } }
+          right: { code: docker logs site }
+          feedback:
+            {
+              pt: As mensagens do programa ficam no log do contêiner.,
+              en: The messages of the program are in the container log.,
+            }
+        - id: parar
+          left:
+            {
+              text:
+                { pt: 'Parar, para ligar de novo depois', en: 'Stop it, to start it again later' },
+            }
+          right: { code: docker stop site }
+          feedback:
+            {
+              pt: O stop para sem apagar. O start traz de volta.,
+              en: The stop command stops without deleting. Start brings it back.,
+            }
+        - id: remover
+          left:
+            {
+              text:
+                {
+                  pt: Apagar um contêiner já parado,
+                  en: Delete a container that is already stopped,
+                },
+            }
+          right: { code: docker rm site }
+          feedback:
+            {
+              pt: 'O rm remove o contêiner. A imagem fica.',
+              en: 'The rm command removes the container. The image stays.',
+            }
+      explanation:
+        pt: 'Quando algo parece errado, a ordem que costuma ajudar é ver a lista, ler o log e só então mexer.'
+        en: 'When something looks wrong, the order that usually helps is to see the list, read the log and only then touch anything.'
+    - id: docker-imagem-ciclo
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: 'Ponha na ordem: do download da imagem até não sobrar nada dela na máquina.'
+        en: 'Put in order: from downloading the image until nothing of it is left on the machine.'
+      lines:
+        - docker pull nginx:1.27
+        - docker run -d --name site nginx:1.27
+        - docker stop site
+        - docker rm site
+        - docker rmi nginx:1.27
+      wrongFeedback:
+        pt: Só dá para remover um contêiner parado, e a imagem sai por último, quando nenhum contêiner a usa.
+        en: You can only remove a stopped container, and the image goes last, when no container uses it.
+      explanation:
+        pt: 'O `rm` apaga contêiner e o `rmi` apaga imagem (o "i" é de image). O Docker recusa apagar uma imagem que ainda tem um contêiner.'
+        en: 'The `rm` command deletes a container and `rmi` deletes an image (the "i" is for image). Docker refuses to delete an image that still has a container.'
+    - id: docker-imagem-listar-todos
+      type: type-command
+      difficulty: 1
+      prompt:
+        pt: Escreva o comando que lista todos os contêineres, inclusive os parados.
+        en: Write the command that lists all containers, including the stopped ones.
+      shell: bash
+      accept:
+        - docker ps -a
+        - docker ps --all
+        - docker container ls -a
+        - docker container ls --all
+        - docker container ps -a
+        - docker container list -a
+        - docker container list --all
+      near:
+        - answer: docker ps
+          feedback:
+            pt: Este mostra só os que estão rodando. Falta a opção que inclui os parados.
+            en: This one shows only the running ones. The option that includes the stopped ones is missing.
+        - answer: docker images
+          feedback:
+            pt: Este lista as imagens, os pacotes. A pergunta é sobre contêineres.
+            en: This one lists images, the packages. The question is about containers.
+        - answer: docker images -a
+          feedback:
+            pt: Este lista as imagens, os pacotes. A pergunta é sobre contêineres.
+            en: This one lists images, the packages. The question is about containers.
+      wrongFeedback:
+        pt: Use o comando que lista os contêineres rodando, com a opção que quer dizer "todos".
+        en: Use the command that lists the running containers, with the option that means "all".
+      explanation:
+        pt: 'O `-a` é de all. Quando um contêiner some do `docker ps`, é aqui que ele aparece, com o status `Exited`.'
+        en: 'The `-a` is for all. When a container is missing from `docker ps`, this is where it shows up, with the status `Exited`.'
+    - id: docker-imagem-publicar
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'O programa escuta na porta 80 dentro do contêiner. Complete para abrir em `http://localhost:9000`.'
+        en: 'The program listens on port 80 inside the container. Fill in so it opens at `http://localhost:9000`.'
+      code: docker run -d --name painel [[1]] [[2]]:80 nginx
+      blanks:
+        - id: '1'
+          accept: ['-p', '--publish']
+          near:
+            - answer: '-P'
+              feedback:
+                pt: Com P maiúsculo, o Docker escolhe portas ao acaso. Para escolher você, use a letra minúscula.
+                en: With a capital P, Docker picks random ports. To choose one yourself, use the lowercase letter.
+            - answer: '--port'
+              feedback:
+                pt: Quase. A opção por extenso é --publish, e a curta tem uma letra só.
+                en: Almost. The long option is --publish, and the short one has a single letter.
+        - id: '2'
+          accept: ['9000', '127.0.0.1:9000']
+          near:
+            - answer: '80'
+              feedback:
+                pt: Esse é o lado de dentro, que já está escrito. À esquerda vai a porta da sua máquina.
+                en: That is the inside, which is already written. The port of your machine goes on the left.
+      wrongFeedback:
+        pt: Falta a opção que publica uma porta ou o número que você vai digitar no navegador.
+        en: The option that publishes a port or the number you will type in the browser is missing.
+      explanation:
+        pt: 'A forma é `-p fora:dentro`. Com `-p 127.0.0.1:9000:80`, só a sua própria máquina consegue abrir, o que é mais seguro para testes.'
+        en: 'The form is `-p outside:inside`. With `-p 127.0.0.1:9000:80`, only your own machine can open it, which is safer for tests.'
+    - id: docker-imagem-rm-imagem
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: `docker rm site` apaga também a imagem que o contêiner usava.'
+        en: 'True or false: `docker rm site` also deletes the image the container was using.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A imagem continua na máquina, pronta para outro contêiner.
+        en: It is false. The image stays on the machine, ready for another container.
+      justifications:
+        - id: separados
+          correct: true
+          text:
+            {
+              pt: 'São duas coisas: some a execução, fica o pacote',
+              en: 'They are two things: the run is gone, the package stays',
+            }
+        - id: stop
+          text:
+            {
+              pt: 'O `rm` só para o contêiner, sem apagar nada',
+              en: 'The `rm` command only stops the container, without deleting anything',
+            }
+          feedback:
+            pt: Quem só para é o stop. O rm apaga o contêiner.
+            en: Stop is the one that only stops. The rm command deletes the container.
+        - id: ultimo
+          text:
+            {
+              pt: 'A imagem só fica se outro contêiner estiver rodando com ela',
+              en: 'The image only stays if another container is running with it',
+            }
+          feedback:
+            pt: Ela fica mesmo sem nenhum contêiner, até alguém usar docker rmi ou uma limpeza.
+            en: It stays even with no container, until someone uses docker rmi or a cleanup.
+      explanation:
+        pt: Isso é útil, porque criar de novo é rápido e não exige outro download.
+        en: This is useful, because creating it again is fast and needs no new download.
+    - id: docker-imagem-porta-ocupada
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O comando `docker run -d -p 80:80 nginx` falha com "port is already allocated". Como subir o site sem mexer no que já está rodando?'
+        en: 'The command `docker run -d -p 80:80 nginx` fails with "port is already allocated". How do you start the site without touching what is already running?'
+      options:
+        - id: fora
+          correct: true
+          code: docker run -d -p 8080:80 nginx
+        - id: dentro
+          code: docker run -d -p 80:8080 nginx
+          feedback:
+            pt: A porta 80 da máquina continua ocupada, e o nginx nem escuta na 8080 dentro do contêiner.
+            en: Port 80 of the machine is still taken, and nginx does not even listen on 8080 inside the container.
+        - id: nome
+          code: docker run -d --name site2 -p 80:80 nginx
+          feedback:
+            pt: O conflito é de porta, não de nome.
+            en: The conflict is about the port, not the name.
+        - id: sem-p
+          code: docker run -d nginx
+          feedback:
+            pt: Ele sobe, mas sem porta publicada o navegador não chega até ele.
+            en: It starts, but with no published port the browser cannot reach it.
+      explanation:
+        pt: Cada porta da máquina só atende um programa por vez. Mude o lado de fora, que é seu, e deixe o de dentro como a imagem espera.
+        en: Each port of the machine serves only one program at a time. Change the outside, which is yours, and leave the inside as the image expects.
+    - id: docker-imagem-prever-parado
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Não há outros contêineres na máquina. A opção `--format` mostra só o nome. O que o último comando mostra?'
+        en: 'There are no other containers on the machine. The `--format` option shows only the name. What does the last command show?'
+      code: |-
+        docker run -d --name site nginx
+        docker stop site
+        docker ps --format "{{.Names}}"
+      options:
+        - id: nada
+          correct: true
+          text: { pt: Nada, en: Nothing }
+        - id: site
+          code: site
+          feedback:
+            pt: Ele apareceria com docker ps -a. Sem o -a, só entram os que estão rodando.
+            en: It would show with docker ps -a. Without -a, only the running ones are listed.
+        - id: nginx
+          code: nginx
+          feedback:
+            pt: nginx é o nome da imagem. O contêiner se chama site.
+            en: nginx is the name of the image. The container is called site.
+        - id: erro
+          text:
+            {
+              pt: 'Um erro, porque o contêiner foi apagado',
+              en: 'An error, because the container was deleted',
+            }
+          feedback:
+            pt: O stop não apaga. E o ps não dá erro quando a lista está vazia.
+            en: The stop command does not delete. And ps gives no error when the list is empty.
+      explanation:
+        pt: O contêiner existe, mas está parado. Uma lista vazia no `docker ps` não quer dizer que não há contêineres.
+        en: The container exists, but it is stopped. An empty list in `docker ps` does not mean there are no containers.
+    - id: docker-imagem-bug-invertida
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'O site devia abrir em `http://localhost:8080`. O contêiner está rodando, mas a página não abre. Qual linha tem o erro?'
+        en: 'The site should open at `http://localhost:8080`. The container is running, but the page does not open. Which line has the mistake?'
+      code: |-
+        docker pull nginx:1.27
+        docker run -d --name intranet -p 80:8080 nginx:1.27
+        docker ps
+        docker logs intranet
+      bugLine: 2
+      fix: docker run -d --name intranet -p 8080:80 nginx:1.27
+      lineFeedback:
+        '1':
+          pt: Baixar a imagem está certo, e a versão está escrita.
+          en: Downloading the image is right, and the version is written.
+        '4':
+          pt: Ler o log é uma boa ideia. Ele só não muda nada.
+          en: Reading the log is a good idea. It just does not change anything.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare as portas com o endereço que devia abrir.
+        en: This line is right. Compare the ports with the address that should open.
+      explanation:
+        pt: As portas estão invertidas. O nginx escuta na 80, dentro do contêiner, e a 8080 é a da sua máquina, que vem primeiro.
+        en: The ports are swapped. Nginx listens on 80, inside the container, and 8080 is the one on your machine, which comes first.
+    - id: docker-imagem-duas-versoes
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A equipe quer comparar a versão 1.0 e a 2.0 do sistema interno lado a lado, no mesmo servidor, por uma tarde. As duas escutam na porta 80. Qual plano funciona?'
+        en: 'The team wants to compare version 1.0 and 2.0 of the internal system side by side, on the same server, for one afternoon. Both listen on port 80. Which plan works?'
+      options:
+        - id: dois
+          correct: true
+          text:
+            {
+              pt: 'Um contêiner de cada versão, com `-p 8081:80` e `-p 8082:80`',
+              en: 'One container of each version, with `-p 8081:80` and `-p 8082:80`',
+            }
+        - id: atualizar
+          text:
+            {
+              pt: 'Um contêiner da 1.0, com a 2.0 instalada dentro dele depois',
+              en: 'One container of 1.0, with 2.0 installed inside it later',
+            }
+          feedback:
+            pt: Isso mistura as duas no mesmo lugar, e a mudança some quando o contêiner for removido.
+            en: That mixes both in the same place, and the change is gone when the container is removed.
+        - id: mesma-porta
+          text:
+            {
+              pt: 'Um contêiner de cada versão, os dois com `-p 80:80`',
+              en: 'One container of each version, both with `-p 80:80`',
+            }
+          feedback:
+            pt: O segundo não sobe, porque a porta 80 da máquina já está ocupada pelo primeiro.
+            en: The second one does not start, because port 80 of the machine is already taken by the first.
+        - id: vm
+          text:
+            {
+              pt: 'Duas máquinas virtuais, já que dois contêineres não rodam juntos',
+              en: 'Two virtual machines, since two containers cannot run together',
+            }
+          feedback:
+            pt: Vários contêineres rodam juntos sem problema. Só as portas de fora precisam ser diferentes.
+            en: Several containers run together with no problem. Only the outside ports must be different.
+      explanation:
+        pt: Dentro de cada contêiner a porta 80 é própria, então não há conflito. No fim da tarde, basta parar e remover os dois.
+        en: Inside each container port 80 is its own, so there is no conflict. At the end of the afternoon, just stop and remove both.
+    - id: docker-imagem-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega diz: "entrei no contêiner, instalei o `curl`, funcionou. Hoje recriei o contêiner e o `curl` sumiu. O Docker está com defeito?". O que você responde?'
+        en: 'A colleague says: "I went into the container, installed `curl`, and it worked. Today I recreated the container and `curl` is gone. Is Docker broken?". What do you answer?'
+      modelAnswer:
+        pt: 'Não é defeito. Você instalou o `curl` só naquele contêiner. Ao recriar, o Docker partiu de novo da imagem, que nunca teve o `curl`. Se todo mundo precisa dele, coloque a instalação na imagem. Assim, qualquer contêiner novo já nasce com o `curl`.'
+        en: 'It is not broken. You installed `curl` only in that container. When you recreated it, Docker started again from the image, which never had `curl`. If everyone needs it, put the installation in the image. Then any new container is born with `curl`.'
+      rubric:
+        - {
+            pt: Diz que a mudança valia só para aquele contêiner,
+            en: Says that the change was only in that container,
+          }
+        - {
+            pt: Explica que o contêiner novo sai da imagem original,
+            en: Explains that the new container comes from the original image,
+          }
+        - {
+            pt: Aponta que a mudança duradoura vai na imagem,
+            en: Points out that a lasting change goes into the image,
+          }
+      explanation:
+        pt: Esse comportamento é uma vantagem. Um contêiner estragado se resolve criando outro igual ao original.
+        en: This behavior is an advantage. A broken container is solved by creating another one equal to the original.
+  takeaways:
+    - pt: A imagem é o pacote. O contêiner é uma execução dele.
+      en: The image is the package. The container is a run of it.
+    - pt: 'Em -p, a porta da sua máquina vem primeiro: fora:dentro.'
+      en: 'In -p, the port of your machine comes first: outside:inside.'
+    - pt: 'O contêiner sumiu? docker ps -a mostra se parou, e docker logs mostra por quê.'
+      en: 'Is the container missing? docker ps -a shows if it stopped, and docker logs shows why.'
+    - pt: Mudança feita dentro do contêiner se perde quando ele é recriado.
+      en: A change made inside the container is lost when it is recreated.
+
+- id: docker-dockerfile
+  topic: docker-cicd
+  level: 2
+  group: { pt: Contêineres, en: Containers }
+  title:
+    pt: 'Dockerfile: escreva a receita da imagem'
+    en: 'Dockerfile: write the recipe of the image'
+  summary:
+    pt: Transforme um script em imagem, na ordem que deixa a construção rápida e sem senhas dentro.
+    en: Turn a script into an image, in the order that keeps the build fast and with no passwords inside.
+  objectives:
+    - pt: Escrever um Dockerfile para um programa pequeno
+      en: Write a Dockerfile for a small program
+    - pt: Diferenciar o que roda na construção do que roda na partida
+      en: Tell what runs at build time from what runs at start
+    - pt: Ordenar as instruções para aproveitar o cache
+      en: Order the instructions to make use of the cache
+  intro:
+    pt: 'A página do plantão é um programa em Python que roda no seu computador. Para subir no servidor, existe um passo a passo na wiki, e dois dos passos já estão desatualizados. Um Dockerfile é esse mesmo passo a passo, com uma diferença: quem segue é o computador, do mesmo jeito todas as vezes.'
+    en: 'The on-call page is a Python program that runs on your computer. To put it on the server, there is a step-by-step guide in the wiki, and two of the steps are already out of date. A Dockerfile is that same guide, with one difference: the computer follows it, the same way every time.'
+  content:
+    - heading: { pt: Uma receita de sete linhas, en: A seven-line recipe }
+    - code: |-
+        FROM python:3.13-slim
+        WORKDIR /app
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY . .
+        EXPOSE 8000
+        CMD ["python", "app.py"]
+      lang: Dockerfile
+      caption:
+        pt: O arquivo se chama Dockerfile, sem extensão, e fica na pasta do projeto.
+        en: The file is called Dockerfile, with no extension, and lives in the project folder.
+    - table:
+        head: [{ pt: Instrução, en: Instruction }, { pt: O que faz, en: What it does }]
+        rows:
+          - [
+              '`FROM`',
+              {
+                pt: 'Escolhe a imagem de partida, aqui uma com Python',
+                en: 'Chooses the starting image, here one with Python',
+              },
+            ]
+          - [
+              '`WORKDIR`',
+              {
+                pt: 'Define a pasta de trabalho dentro da imagem',
+                en: 'Sets the working folder inside the image',
+              },
+            ]
+          - [
+              '`COPY`',
+              {
+                pt: 'Copia arquivos do seu projeto para a imagem',
+                en: 'Copies files from your project into the image',
+              },
+            ]
+          - [
+              '`RUN`',
+              {
+                pt: 'Executa um comando **durante a construção**',
+                en: 'Runs a command **during the build**',
+              },
+            ]
+          - [
+              '`EXPOSE`',
+              {
+                pt: 'Anota em qual porta o programa escuta',
+                en: 'Notes which port the program listens on',
+              },
+            ]
+          - [
+              '`CMD`',
+              {
+                pt: 'Diz o que executar **quando o contêiner começa**',
+                en: 'Says what to run **when the container starts**',
+              },
+            ]
+    - code: |-
+        docker build -t plantao:1.0 .
+        docker run -d -p 8000:8000 plantao:1.0
+      lang: bash
+      caption:
+        pt: 'O primeiro comando constrói a imagem plantao, versão 1.0. O segundo roda.'
+        en: 'The first command builds the image plantao, version 1.0. The second one runs it (plantao means on-call).'
+    - text:
+        pt: 'O ponto no fim do `docker build` é fácil de esquecer. Ele diz **qual pasta** enviar para a construção, e `.` é a pasta atual. O `COPY` só enxerga o que está nela.'
+        en: 'The dot at the end of `docker build` is easy to forget. It says **which folder** to send to the build, and `.` is the current folder. `COPY` only sees what is in it.'
+    - check:
+        id: docker-dockerfile-onde-instalar
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O programa precisa da biblioteca `requests`. Onde ela deve ser instalada?'
+          en: 'The program needs the `requests` library. Where should it be installed?'
+        options:
+          - id: run
+            correct: true
+            text: { pt: 'Num RUN, durante a construção', en: 'In a RUN, during the build' }
+          - id: cmd
+            text:
+              {
+                pt: 'No CMD, antes de iniciar o programa',
+                en: 'In the CMD, before starting the program',
+              }
+            feedback:
+              pt: Assim cada partida baixaria a biblioteca de novo, e falharia se a rede estivesse fora.
+              en: Then every start would download the library again, and fail if the network were down.
+          - id: dentro
+            text:
+              {
+                pt: 'Dentro do contêiner, depois que ele estiver rodando',
+                en: 'Inside the container, once it is running',
+              }
+            feedback:
+              pt: Essa instalação some quando o contêiner for recriado.
+              en: That installation is gone when the container is recreated.
+        explanation:
+          pt: O que o programa precisa para existir vai na imagem. Cada contêiner novo já nasce pronto.
+          en: What the program needs to exist goes into the image. Every new container is born ready.
+    - heading: { pt: A ordem decide a velocidade, en: The order decides the speed }
+    - text:
+        pt: 'Cada instrução gera uma **camada**, e o Docker guarda as camadas prontas em cache. Se nada mudou, ele reaproveita. Quando uma camada muda, **ela e todas as seguintes** são refeitas. Por isso, o que muda pouco (bibliotecas) vem antes do que muda todo dia (o seu código).'
+        en: 'Each instruction creates a **layer**, and Docker keeps finished layers in a cache. If nothing changed, it reuses them. When a layer changes, **that one and all the following ones** are redone. So what rarely changes (libraries) comes before what changes every day (your code).'
+    - check:
+        id: docker-dockerfile-cache
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: 'Alguém trocou a ordem: `COPY . .` agora vem antes do `RUN pip install`. O que acontece a cada linha alterada no `app.py`?'
+          en: 'Someone changed the order: `COPY . .` now comes before `RUN pip install`. What happens every time a line of `app.py` changes?'
+        options:
+          - id: reinstala
+            correct: true
+            text:
+              {
+                pt: 'Todas as bibliotecas são instaladas de novo',
+                en: 'All the libraries are installed again',
+              }
+          - id: nada
+            text:
+              {
+                pt: 'Nada muda, porque o cache guarda as bibliotecas',
+                en: 'Nothing changes, because the cache keeps the libraries',
+              }
+            feedback:
+              pt: O cache só vale até a primeira camada que mudou. O COPY mudou, e a instalação vem depois dele.
+              en: The cache only holds up to the first layer that changed. The COPY changed, and the installation comes after it.
+          - id: erro
+            text:
+              {
+                pt: 'A construção dá erro, porque a ordem é inválida',
+                en: 'The build fails, because the order is invalid',
+              }
+            feedback:
+              pt: A ordem é válida e a imagem funciona. Ela só demora mais para ficar pronta.
+              en: The order is valid and the image works. It just takes longer to be ready.
+        explanation:
+          pt: Copiar tudo muda a camada a cada edição, e o que está abaixo é refeito. Copiar só o requirements.txt antes evita isso.
+          en: Copying everything changes the layer at each edit, and what is below it is redone. Copying only requirements.txt first avoids that.
+    - heading: { pt: O que não pode entrar, en: What must stay out }
+    - warning:
+        pt: '`COPY . .` copia tudo, inclusive o `.env` com senhas e a pasta `.git`. Quem tiver a imagem consegue ler. Apagar o arquivo numa linha seguinte **não resolve**, porque ele continua guardado na camada de cima.'
+        en: '`COPY . .` copies everything, including the `.env` with passwords and the `.git` folder. Whoever has the image can read it. Deleting the file in a later line **does not help**, because it stays stored in the earlier layer.'
+    - code: |-
+        .env
+        .git
+        **/__pycache__
+      lang: .dockerignore
+      caption:
+        pt: O arquivo .dockerignore, ao lado do Dockerfile, lista o que o COPY não pode ver.
+        en: The .dockerignore file, next to the Dockerfile, lists what COPY must not see.
+    - tip:
+        pt: 'O `EXPOSE` é só uma anotação. Quem abre a porta é o `-p` do `docker run`. E o programa precisa escutar em `0.0.0.0`, não em `127.0.0.1`: dentro do contêiner, `127.0.0.1` é o próprio contêiner, e ninguém de fora chega nele.'
+        en: '`EXPOSE` is just a note. What opens the port is the `-p` of `docker run`. And the program must listen on `0.0.0.0`, not on `127.0.0.1`: inside the container, `127.0.0.1` is the container itself, and no one from outside can reach it.'
+  practice:
+    - id: docker-dockerfile-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada linha ao que ela faz.
+        en: Match each line with what it does.
+      pairs:
+        - id: from
+          left: { code: 'FROM python:3.13-slim' }
+          right: { text: { pt: Escolhe a imagem de partida, en: Chooses the starting image } }
+          feedback: { pt: 'FROM quer dizer "a partir de".', en: 'FROM tells where you start from.' }
+        - id: copy
+          left: { code: 'COPY requirements.txt .' }
+          right:
+            {
+              text:
+                {
+                  pt: Leva um arquivo do projeto para a imagem,
+                  en: Brings a file from the project into the image,
+                },
+            }
+          feedback:
+            {
+              pt: 'COPY traz arquivos de fora para dentro da imagem.',
+              en: 'COPY brings files from outside into the image.',
+            }
+        - id: run
+          left: { code: 'RUN pip install -r requirements.txt' }
+          right:
+            { text: { pt: Executa um comando na construção, en: Runs a command at build time } }
+          feedback:
+            {
+              pt: 'O RUN acontece uma vez, quando a imagem é feita.',
+              en: 'RUN happens once, when the image is made.',
+            }
+        - id: cmd
+          left: { code: 'CMD ["python", "app.py"]' }
+          right:
+            {
+              text:
+                {
+                  pt: Diz o que rodar quando o contêiner começa,
+                  en: Says what to run when the container starts,
+                },
+            }
+          feedback:
+            {
+              pt: 'O CMD só vale na partida do contêiner.',
+              en: 'CMD only applies when the container starts.',
+            }
+      explanation:
+        pt: 'FROM, COPY e RUN preparam o pacote. O CMD não prepara nada: ele deixa anotado o que fazer na hora de rodar.'
+        en: 'FROM, COPY and RUN prepare the package. CMD prepares nothing: it leaves a note of what to do at run time.'
+    - id: docker-dockerfile-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: Complete a primeira e a última linha.
+        en: Fill in the first and the last line.
+      code: |-
+        [[1]] python:3.13-slim
+        WORKDIR /app
+        COPY app.py .
+        [[2]] ["python", "app.py"]
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [FROM]
+          near:
+            - answer: IMAGE
+              feedback:
+                pt: No Dockerfile, a palavra é outra. image aparece no arquivo do Compose.
+                en: In a Dockerfile, the word is another one. The word image shows up in the Compose file.
+            - answer: RUN
+              feedback:
+                pt: RUN executa um comando. Aqui falta dizer de qual imagem você parte.
+                en: RUN executes a command. Here you still need to say which image you start from.
+        - id: '2'
+          accept: [CMD, ENTRYPOINT]
+          near:
+            - answer: RUN
+              feedback:
+                pt: Com RUN, o programa rodaria durante a construção, e não quando o contêiner começa.
+                en: With RUN, the program would run during the build, not when the container starts.
+      wrongFeedback:
+        pt: Falta a palavra que escolhe a imagem de partida ou a que diz o que rodar no início.
+        en: The word that chooses the starting image or the one that says what to run at start is missing.
+      explanation:
+        pt: Todo Dockerfile parte de uma imagem com FROM. O CMD diz qual programa o contêiner executa.
+        en: Every Dockerfile starts from an image with FROM. CMD says which program the container runs.
+    - id: docker-dockerfile-construir
+      type: type-command
+      difficulty: 2
+      prompt:
+        pt: 'O Dockerfile está na pasta atual. Escreva o comando que constrói a imagem `plantao` na versão `1.0`.'
+        en: 'The Dockerfile is in the current folder. Write the command that builds the image `plantao` in version `1.0`.'
+      shell: bash
+      accept:
+        - docker build -t plantao:1.0 .
+        - docker build --tag plantao:1.0 .
+        - docker build . -t plantao:1.0
+        - docker build . --tag plantao:1.0
+        - docker build --tag=plantao:1.0 .
+        - docker build -t plantao:1.0 ./
+        - docker image build -t plantao:1.0 .
+        - docker buildx build -t plantao:1.0 .
+      near:
+        - answer: docker build -t plantao:1.0
+          feedback:
+            pt: Falta dizer qual pasta enviar. A pasta atual é um ponto, no fim.
+            en: You still need to say which folder to send. The current folder is a dot, at the end.
+        - answer: docker build plantao:1.0 .
+          feedback:
+            pt: O nome precisa vir depois da opção -t. Sem ela, o Docker acha que plantao:1.0 é a pasta.
+            en: The name must come after the -t option. Without it, Docker thinks plantao:1.0 is the folder.
+        - answer: docker build -t plantao .
+          feedback:
+            pt: Sem a versão, a imagem fica com o nome latest. Escreva o nome, dois-pontos e a versão.
+            en: Without the version, the image gets the name latest. Write the name, a colon and the version.
+        - answer: docker run -t plantao:1.0 .
+          feedback:
+            pt: O run executa uma imagem pronta. Antes é preciso construir.
+            en: The run command executes a finished image. First you need to build it.
+      wrongFeedback:
+        pt: 'A forma é docker build, a opção de nome com nome:versão e a pasta no fim.'
+        en: 'The form is docker build, the name option with name:version and the folder at the end.'
+      explanation:
+        pt: 'O `-t` é de tag, a etiqueta com nome e versão. Com versões escritas, você consegue voltar para a anterior se a nova falhar.'
+        en: 'The `-t` is for tag, the label with name and version. With written versions, you can go back to the previous one if the new one fails.'
+    - id: docker-dockerfile-ordem
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte o Dockerfile de modo que mudar o código **não** reinstale as bibliotecas. O comando de partida fica no fim.
+        en: Build the Dockerfile so that changing the code does **not** reinstall the libraries. The start command goes at the end.
+      lines:
+        - FROM python:3.13-slim
+        - WORKDIR /app
+        - COPY requirements.txt .
+        - RUN pip install -r requirements.txt
+        - COPY . .
+        - CMD ["python", "app.py"]
+      wrongFeedback:
+        pt: Defina a pasta antes de copiar. Depois, só a lista de bibliotecas, a instalação e, por último, o resto do código.
+        en: Set the folder before copying. Then only the list of libraries, the installation and, last, the rest of the code.
+      explanation:
+        pt: 'O `RUN pip install` depende só do `requirements.txt`. Enquanto esse arquivo não mudar, a camada da instalação sai do cache.'
+        en: '`RUN pip install` depends only on `requirements.txt`. While that file does not change, the installation layer comes from the cache.'
+    - id: docker-dockerfile-expose
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: com `EXPOSE 8000` no Dockerfile, `docker run -d plantao:1.0` já abre em `http://localhost:8000`.'
+        en: 'True or false: with `EXPOSE 8000` in the Dockerfile, `docker run -d plantao:1.0` already opens at `http://localhost:8000`.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Sem -p, a porta continua fechada para a sua máquina.
+        en: It is false. Without -p, the port stays closed to your machine.
+      justifications:
+        - id: anota
+          correct: true
+          text:
+            {
+              pt: 'EXPOSE só documenta. Quem publica é o -p',
+              en: 'EXPOSE only documents. What publishes is -p',
+            }
+        - id: outra-porta
+          text:
+            {
+              pt: 'A porta publicada seria a 80, que é a padrão',
+              en: 'The published port would be 80, which is the default',
+            }
+          feedback:
+            pt: Não existe porta padrão. Sem -p, nenhuma é publicada.
+            en: There is no default port. Without -p, none is published.
+        - id: build
+          text:
+            {
+              pt: 'O EXPOSE só abre a porta durante a construção',
+              en: 'EXPOSE only opens the port during the build',
+            }
+          feedback:
+            pt: Ele não abre porta em momento nenhum. É uma anotação para quem vai usar a imagem.
+            en: It never opens a port. It is a note for whoever will use the image.
+      explanation:
+        pt: 'Para abrir, rode `docker run -d -p 8000:8000 plantao:1.0`. A anotação do `EXPOSE` ajuda a saber qual número usar do lado de dentro.'
+        en: 'To open it, run `docker run -d -p 8000:8000 plantao:1.0`. The note in `EXPOSE` helps you know which number to use on the inside.'
+    - id: docker-dockerfile-prever
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'A imagem `teste` já foi construída com este Dockerfile. O que aparece ao rodar `docker run --rm teste`?'
+        en: 'The image `teste` was already built with this Dockerfile. What shows up when you run `docker run --rm teste`?'
+      code: |-
+        FROM alpine:3.20
+        RUN echo construindo
+        CMD ["echo", "rodando"]
+      options:
+        - id: rodando
+          correct: true
+          code: rodando
+        - id: ambos
+          code: |-
+            construindo
+            rodando
+          feedback:
+            pt: O echo do RUN aconteceu na construção e não se repete.
+            en: The echo in RUN happened during the build and does not repeat.
+        - id: construindo
+          code: construindo
+          feedback:
+            pt: Isso apareceu no docker build. No docker run, quem vale é o CMD.
+            en: That showed up in docker build. In docker run, what counts is CMD.
+        - id: nada
+          text:
+            {
+              pt: 'Nada, porque o contêiner termina logo',
+              en: 'Nothing, because the container ends right away',
+            }
+          feedback:
+            pt: Ele termina logo, mas antes disso executa o echo e mostra o texto.
+            en: It ends right away, but before that it runs the echo and shows the text.
+      explanation:
+        pt: O RUN pertence à construção e o CMD pertence à partida. Depois do echo, o programa acaba e o contêiner para.
+        en: RUN belongs to the build and CMD belongs to the start. After the echo, the program ends and the container stops.
+    - id: docker-dockerfile-bug-run
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O `app.py` é um servidor web, que fica rodando sem parar. O `docker build` chega ao último passo e nunca termina. Qual linha corrigir?'
+        en: 'The `app.py` is a web server, which keeps running. The `docker build` reaches the last step and never ends. Which line do you fix?'
+      code: |-
+        FROM python:3.13-slim
+        WORKDIR /app
+        COPY requirements.txt .
+        RUN pip install -r requirements.txt
+        COPY . .
+        RUN python app.py
+      bugLine: 6
+      fix: CMD ["python", "app.py"]
+      lineFeedback:
+        '4':
+          pt: A instalação é mesmo da construção, e ela termina sozinha.
+          en: The installation does belong to the build, and it ends by itself.
+        '5':
+          pt: Copiar o código aqui está certo, depois das bibliotecas.
+          en: Copying the code here is right, after the libraries.
+      wrongFeedback:
+        pt: Esta linha está certa. Pense no que deve acontecer só quando o contêiner começar.
+        en: This line is right. Think about what should happen only when the container starts.
+      explanation:
+        pt: O RUN espera o comando terminar para fechar a camada, e um servidor não termina. Iniciar o programa é papel do CMD.
+        en: RUN waits for the command to finish to close the layer, and a server does not finish. Starting the program is the job of CMD.
+    - id: docker-dockerfile-segredo
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um Dockerfile tem `COPY . .` e, na linha seguinte, `RUN rm .env`. A imagem já foi enviada para um registro que a empresa inteira usa. O que é verdade sobre as senhas do `.env`?'
+        en: 'A Dockerfile has `COPY . .` and, on the next line, `RUN rm .env`. The image was already pushed to a registry the whole company uses. What is true about the passwords in the `.env`?'
+      options:
+        - id: camada
+          correct: true
+          text:
+            {
+              pt: 'Ainda dá para ler na camada do COPY, então troque as senhas',
+              en: 'They can still be read in the COPY layer, so change the passwords',
+            }
+        - id: apagado
+          text:
+            {
+              pt: 'Estão seguras, porque o arquivo foi apagado antes do envio',
+              en: 'They are safe, because the file was deleted before the push',
+            }
+          feedback:
+            pt: O rm cria uma camada nova que esconde o arquivo. A camada anterior foi junto no envio.
+            en: The rm command creates a new layer that hides the file. The earlier layer went along in the push.
+        - id: rodando
+          text:
+            {
+              pt: 'Só vazam se alguém entrar num contêiner que está rodando',
+              en: 'They only leak if someone gets into a running container',
+            }
+          feedback:
+            pt: Não é preciso rodar nada. Quem baixa a imagem recebe todas as camadas.
+            en: There is no need to run anything. Whoever downloads the image gets all the layers.
+      explanation:
+        pt: 'Coloque o `.env` no `.dockerignore`, construa de novo e troque as senhas que já saíram. Na hora de rodar, entregue os segredos por variável de ambiente ou cofre.'
+        en: 'Put `.env` in `.dockerignore`, build again and change the passwords that already got out. At run time, hand over the secrets through environment variables or a vault.'
+    - id: docker-dockerfile-localhost
+      type: multiple-choice
+      difficulty: 5
+      prompt:
+        pt: 'O contêiner está rodando com `-p 8000:8000`. O log diz `Running on http://127.0.0.1:8000`. No navegador da sua máquina, a página não abre. O que mudar?'
+        en: 'The container is running with `-p 8000:8000`. The log says `Running on http://127.0.0.1:8000`. In the browser of your machine, the page does not open. What do you change?'
+      options:
+        - id: escutar
+          correct: true
+          text:
+            { pt: 'O programa, para escutar em 0.0.0.0', en: 'The program, to listen on 0.0.0.0' }
+        - id: expose
+          text:
+            {
+              pt: 'O Dockerfile, para ter um EXPOSE 8000',
+              en: 'The Dockerfile, to have an EXPOSE 8000',
+            }
+          feedback:
+            pt: O EXPOSE não muda o caminho dos dados. A porta já está publicada com -p.
+            en: EXPOSE does not change the path of the data. The port is already published with -p.
+        - id: porta
+          text: { pt: 'O comando, para usar -p 80:8000', en: 'The command, to use -p 80:8000' }
+          feedback:
+            pt: Trocar a porta de fora não ajuda. O pedido chega ao contêiner, e lá ninguém o atende.
+            en: Changing the outside port does not help. The request reaches the container, and no one answers it there.
+        - id: navegador
+          text:
+            {
+              pt: 'O endereço no navegador, para http://127.0.0.1:8000',
+              en: 'The address in the browser, to http://127.0.0.1:8000',
+            }
+          feedback:
+            pt: Na sua máquina, localhost e 127.0.0.1 levam ao mesmo lugar. O endereço do problema é o de dentro.
+            en: On your machine, localhost and 127.0.0.1 lead to the same place. The address with the problem is the one inside.
+      explanation:
+        pt: O contêiner tem a própria rede. O programa que escuta em 127.0.0.1 só atende quem está dentro do mesmo contêiner. Em 0.0.0.0, ele atende também o que chega de fora.
+        en: The container has its own network. A program that listens on 127.0.0.1 only answers whoever is inside the same container. On 0.0.0.0, it also answers what comes from outside.
+    - id: docker-dockerfile-revisar
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Um colega pede a sua revisão. O Dockerfile dele tem quatro linhas: `FROM python:latest`, `COPY . .`, `RUN pip install -r requirements.txt` e `CMD ["python", "app.py"]`. Ele funciona. Aponte duas melhorias e diga o que cada uma evita.'
+        en: 'A colleague asks for your review. Their Dockerfile has four lines: `FROM python:latest`, `COPY . .`, `RUN pip install -r requirements.txt` and `CMD ["python", "app.py"]`. It works. Point out two improvements and say what each one prevents.'
+      modelAnswer:
+        pt: '1) Trocar `python:latest` por uma versão, como `python:3.13-slim`. Assim a imagem não muda de Python sozinha numa construção futura. 2) Copiar só o `requirements.txt` antes do `pip install`, e o resto depois. Assim mudar o código não reinstala as bibliotecas. Vale também um `.dockerignore` com `.env` e `.git`, para não levar senhas, e um `WORKDIR`, para não espalhar arquivos na raiz.'
+        en: '1) Replace `python:latest` with a version, such as `python:3.13-slim`. Then the image does not change its Python by itself in a future build. 2) Copy only `requirements.txt` before `pip install`, and the rest after it. Then changing the code does not reinstall the libraries. A `.dockerignore` with `.env` and `.git` is also worth it, so no passwords go in, and a `WORKDIR`, so files are not scattered in the root.'
+      rubric:
+        - {
+            pt: 'Aponta duas melhorias reais, como versão fixa, ordem das cópias ou .dockerignore',
+            en: 'Points out two real improvements, such as a fixed version, the order of the copies or .dockerignore',
+          }
+        - { pt: Diz o que cada uma evita, en: Says what each one prevents }
+        - { pt: Sugere a linha corrigida, en: Suggests the corrected line }
+      explanation:
+        pt: Funcionar hoje é só metade. A outra metade é construir igual daqui a seis meses e não carregar segredo dentro.
+        en: Working today is only half of it. The other half is building the same way six months from now and carrying no secret inside.
+  takeaways:
+    - pt: RUN roda na construção. CMD roda quando o contêiner começa.
+      en: RUN runs at build time. CMD runs when the container starts.
+    - pt: 'Primeiro o que muda pouco, depois o código. Assim o cache trabalha para você.'
+      en: 'First what rarely changes, then the code. That way the cache works for you.'
+    - pt: Segredo não entra na imagem, nem para ser apagado depois. Use .dockerignore.
+      en: A secret does not go into the image, not even to be deleted later. Use .dockerignore.
+    - pt: 'Dentro do contêiner, o programa precisa escutar em 0.0.0.0.'
+      en: 'Inside the container, the program must listen on 0.0.0.0.'
+
+- id: docker-volumes-compose
+  topic: docker-cicd
+  level: 3
+  group: { pt: Contêineres, en: Containers }
+  title:
+    pt: 'Volumes e Compose: dados que ficam e serviços juntos'
+    en: 'Volumes and Compose: data that stays and services together'
+  summary:
+    pt: Guarde os dados fora do contêiner e suba um sistema inteiro com um arquivo.
+    en: Keep the data outside the container and start a whole system with one file.
+  objectives:
+    - pt: Escolher onde os dados devem ficar para sobreviver ao contêiner
+      en: Choose where the data must live to outlast the container
+    - pt: Ler um arquivo compose.yaml com dois serviços
+      en: Read a compose.yaml file with two services
+    - pt: Distinguir os comandos que param dos que apagam dados
+      en: Tell the commands that stop from the ones that delete data
+  intro:
+    pt: 'Dia de atualizar a wiki interna. Você remove o contêiner antigo, cria outro com a versão nova, abre o navegador e a wiki está vazia. Os artigos moravam dentro do contêiner que acabou de ser removido. Com uma opção a mais no comando, eles estariam lá.'
+    en: 'It is update day for the internal wiki. You remove the old container, create another one with the new version, open the browser and the wiki is empty. The articles lived inside the container you just removed. With one more option in the command, they would still be there.'
+  content:
+    - heading: { pt: O que some e o que fica, en: What goes and what stays }
+    - text:
+        pt: 'Tudo o que o programa grava dentro do contêiner fica numa área só dele. `docker stop` e `docker start` preservam essa área. `docker rm` apaga. Como atualizar é justamente remover e criar de novo, dado importante precisa morar **fora**.'
+        en: 'Everything the program writes inside the container stays in an area of its own. `docker stop` and `docker start` keep that area. `docker rm` deletes it. Since updating means removing and creating again, important data must live **outside**.'
+    - code: docker run -d --name wiki -v dados-wiki:/dados wiki-interna:1.0
+      lang: bash
+      caption:
+        pt: 'A pasta /dados, dentro do contêiner, passa a ser o volume dados-wiki.'
+        en: 'The folder /dados, inside the container, is now the volume dados-wiki (dados means data).'
+    - table:
+        head: [{ pt: Tipo, en: Type }, { pt: Exemplo, en: Example }, { pt: Bom para, en: Good for }]
+        rows:
+          - [
+              'Volume',
+              '`-v dados-wiki:/dados`',
+              {
+                pt: 'Dados do programa. O Docker cuida do lugar',
+                en: 'Program data. Docker takes care of the place',
+              },
+            ]
+          - [
+              { pt: Pasta sua (bind mount), en: Your folder (bind mount) },
+              '`-v /srv/site:/usr/share/nginx/html`',
+              {
+                pt: 'Arquivos que você edita, como páginas e configuração',
+                en: 'Files that you edit, such as pages and settings',
+              },
+            ]
+    - check:
+        id: docker-volumes-qual-apaga
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Um contêiner **sem volume** gravou um relatório dentro dele. Qual comando faz o relatório se perder?
+          en: A container with **no volume** wrote a report inside itself. Which command makes the report get lost?
+        options:
+          - id: rm
+            correct: true
+            code: docker rm relatorios
+          - id: stop
+            code: docker stop relatorios
+            feedback:
+              pt: O stop só para o programa. O arquivo está lá quando você der start.
+              en: Stop only stops the program. The file is there when you start it.
+          - id: restart
+            code: docker restart relatorios
+            feedback:
+              pt: Reiniciar é parar e ligar o mesmo contêiner. Os arquivos dele continuam.
+              en: Restarting is stopping and starting the same container. Its files stay.
+        explanation:
+          pt: A área de gravação pertence ao contêiner e some com ele. Desligar não é o mesmo que remover.
+          en: The writing area belongs to the container and goes with it. Turning off is not the same as removing.
+    - heading: { pt: 'Vários serviços, um arquivo', en: 'Several services, one file' }
+    - code: |-
+        services:
+          wiki:
+            image: wiki-interna:1.0
+            ports:
+              - "8080:3000"
+            environment:
+              DB_HOST: banco
+            depends_on:
+              - banco
+          banco:
+            image: postgres:17
+            environment:
+              POSTGRES_PASSWORD: ${DB_PASSWORD}
+            volumes:
+              - dados-banco:/var/lib/postgresql/data
+
+        volumes:
+          dados-banco:
+      lang: compose.yaml
+      caption:
+        pt: A wiki e o banco de dados dela, descritos em um arquivo que vai para o Git.
+        en: The wiki and its database (banco), described in a file that goes to Git.
+    - text:
+        pt: 'Cada item em `services` vira um contêiner. O Compose cria uma rede para eles, e nela **o nome do serviço é o endereço**: a wiki acha o banco em `banco`, na porta 5432, que é a do PostgreSQL. Só a wiki tem `ports`, então o banco não fica exposto fora dessa rede.'
+        en: 'Each item under `services` becomes a container. Compose creates a network for them, and in it **the service name is the address**: the wiki finds the database at `banco`, on port 5432, which is the PostgreSQL one. Only the wiki has `ports`, so the database is not exposed outside that network.'
+    - text:
+        pt: 'O valor de `${DB_PASSWORD}` vem de um arquivo `.env` ao lado do `compose.yaml`. O `.env` fica fora do Git, porque tem a senha.'
+        en: 'The value of `${DB_PASSWORD}` comes from a `.env` file next to `compose.yaml`. The `.env` stays out of Git, because it has the password.'
+    - check:
+        id: docker-volumes-endereco-banco
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: Dentro do contêiner da wiki, qual endereço leva ao banco de dados?
+          en: Inside the wiki container, which address leads to the database?
+        options:
+          - id: nome
+            correct: true
+            code: banco:5432
+          - id: localhost
+            code: localhost:5432
+            feedback:
+              pt: Dentro da wiki, localhost é a própria wiki. O banco está em outro contêiner.
+              en: Inside the wiki, localhost is the wiki itself. The database is in another container.
+          - id: imagem
+            code: postgres:5432
+            feedback:
+              pt: postgres é o nome da imagem. O endereço é o nome do serviço no arquivo.
+              en: postgres is the name of the image. The address is the service name in the file.
+          - id: publicada
+            code: banco:8080
+            feedback:
+              pt: 8080 é a porta da wiki na sua máquina. O PostgreSQL escuta na 5432.
+              en: 8080 is the wiki port on your machine. PostgreSQL listens on 5432.
+        explanation:
+          pt: O Compose registra o nome de cada serviço na rede dele. Assim, o endereço continua valendo mesmo se o contêiner for recriado com outro IP.
+          en: Compose registers the name of each service in its network. So the address still works even if the container is recreated with another IP.
+    - heading: { pt: Os comandos do dia a dia, en: The everyday commands }
+    - table:
+        head: [{ pt: Comando, en: Command }, { pt: O que faz, en: What it does }]
+        rows:
+          - [
+              '`docker compose up -d`',
+              {
+                pt: 'Cria e inicia tudo, em segundo plano',
+                en: 'Creates and starts everything, in the background',
+              },
+            ]
+          - [
+              '`docker compose ps`',
+              { pt: Mostra os serviços deste arquivo, en: Shows the services of this file },
+            ]
+          - [
+              '`docker compose logs -f wiki`',
+              { pt: Acompanha o log de um serviço, en: Follows the log of one service },
+            ]
+          - [
+              '`docker compose down`',
+              {
+                pt: 'Remove os contêineres e a rede. Os volumes ficam',
+                en: 'Removes the containers and the network. The volumes stay',
+              },
+            ]
+    - warning:
+        pt: 'Uma letra separa a rotina do desastre: `docker compose down -v` apaga também os **volumes**, com todos os dados, e não pergunta antes.'
+        en: 'One letter stands between routine and disaster: `docker compose down -v` also deletes the **volumes**, with all the data, and does not ask first.'
+    - tip:
+        pt: 'Volume não é backup. Ele sobrevive ao contêiner, mas não a um disco com defeito nem a um `-v` sem querer. Faça cópias para outro lugar e teste se dá para restaurar.'
+        en: 'A volume is not a backup. It outlasts the container, but not a failed disk or an accidental `-v`. Make copies to another place and test that you can restore them.'
+  practice:
+    - id: docker-volumes-comandos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada necessidade ao comando.
+        en: Match each need with the command.
+      pairs:
+        - id: subir
+          left:
+            {
+              text: { pt: Subir todos os serviços do arquivo, en: Start every service in the file },
+            }
+          right: { code: docker compose up -d }
+          feedback:
+            {
+              pt: O up cria e inicia o que o arquivo descreve.,
+              en: Up creates and starts what the file describes.,
+            }
+        - id: ver
+          left: { text: { pt: Ver quais serviços estão de pé, en: See which services are up } }
+          right: { code: docker compose ps }
+          feedback:
+            {
+              pt: 'O ps lista, como no docker ps, mas só os deste arquivo.',
+              en: 'The ps command lists, as in docker ps, but only the ones in this file.',
+            }
+        - id: log
+          left: { text: { pt: Entender por que a wiki falhou, en: Find out why the wiki failed } }
+          right: { code: docker compose logs wiki }
+          feedback:
+            {
+              pt: O motivo da falha está nas mensagens do serviço.,
+              en: The reason for the failure is in the messages of the service.,
+            }
+        - id: tirar
+          left:
+            {
+              text:
+                {
+                  pt: 'Remover os contêineres, guardando os dados',
+                  en: 'Remove the containers, keeping the data',
+                },
+            }
+          right: { code: docker compose down }
+          feedback:
+            {
+              pt: 'O down sem -v preserva os volumes.',
+              en: 'The down command without -v keeps the volumes.',
+            }
+      explanation:
+        pt: Todos esses comandos leem o arquivo da pasta atual. Rode-os na pasta onde está o `compose.yaml`.
+        en: All these commands read the file in the current folder. Run them in the folder where `compose.yaml` is.
+    - id: docker-volumes-subir
+      type: type-command
+      difficulty: 1
+      prompt:
+        pt: 'Você está na pasta do `compose.yaml`. Escreva o comando que sobe tudo em segundo plano.'
+        en: 'You are in the folder of `compose.yaml`. Write the command that starts everything in the background.'
+      shell: bash
+      accept:
+        - docker compose up -d
+        - docker compose up --detach
+        - docker compose -f compose.yaml up -d
+        - docker compose up -d --remove-orphans
+      near:
+        - answer: docker compose up
+          feedback:
+            pt: Funciona, mas prende o terminal. Falta a opção de segundo plano.
+            en: It works, but it holds the terminal. The background option is missing.
+        - answer: docker-compose up -d
+          feedback:
+            pt: Essa é a forma antiga, com hífen, de um programa separado. Hoje compose é um comando do docker, com espaço.
+            en: That is the old form, with a hyphen, from a separate program. Today compose is a docker command, with a space.
+        - answer: docker up -d
+          feedback:
+            pt: Falta a palavra compose, que diz ao Docker para ler o arquivo.
+            en: The word compose is missing, which tells Docker to read the file.
+        - answer: docker compose start
+          feedback:
+            pt: O start liga contêineres que já existem. O up também cria os que faltam.
+            en: Start turns on containers that already exist. Up also creates the missing ones.
+      wrongFeedback:
+        pt: 'São quatro partes: docker, compose, o verbo que sobe e a opção de segundo plano.'
+        en: 'There are four parts: docker, compose, the verb that starts things up and the background option.'
+      explanation:
+        pt: 'Rodar de novo o mesmo comando é seguro. O Compose compara o arquivo com o que existe e só mexe no que mudou.'
+        en: 'Running the same command again is safe. Compose compares the file with what exists and only touches what changed.'
+    - id: docker-volumes-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete o arquivo que sobe um site e o abre na porta 8080 da máquina.'
+        en: 'Fill in the file that starts a site and opens it on port 8080 of the machine.'
+      code: |-
+        [[1]]:
+          site:
+            image: nginx:1.27
+            [[2]]:
+              - "8080:80"
+      blanks:
+        - id: '1'
+          accept: [services]
+          near:
+            - answer: containers
+              feedback:
+                pt: A ideia é essa, mas o Compose usa outra palavra para a lista de serviços.
+                en: That is the idea, but Compose uses another word for the list of services.
+            - answer: service
+              feedback:
+                pt: Falta o plural.
+                en: The plural is missing.
+        - id: '2'
+          accept: [ports]
+          near:
+            - answer: port
+              feedback:
+                pt: Falta o plural, porque é uma lista.
+                en: The plural is missing, because it is a list.
+            - answer: expose
+              feedback:
+                pt: expose só vale entre os contêineres. Para abrir na sua máquina, é outra palavra.
+                en: expose only applies between containers. To open it on your machine, it is another word.
+      wrongFeedback:
+        pt: Falta a palavra que abre a lista de serviços ou a que publica portas.
+        en: The word that opens the list of services or the one that publishes ports is missing.
+      explanation:
+        pt: 'O par em `ports` segue a mesma regra do `-p`: fora, dois-pontos, dentro.'
+        en: 'The pair in `ports` follows the same rule as `-p`: outside, colon, inside.'
+    - id: docker-volumes-prever
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O primeiro comando grava um arquivo dentro do contêiner. O que o último mostra?
+        en: The first command writes a file inside the container. What does the last one show?
+      code: |-
+        docker run --name nota alpine sh -c "echo oi > /nota.txt"
+        docker rm nota
+        docker run --name nota alpine cat /nota.txt
+      options:
+        - id: erro
+          correct: true
+          text: { pt: 'Um erro: o arquivo não existe', en: 'An error: the file does not exist' }
+        - id: oi
+          code: oi
+          feedback:
+            pt: O arquivo foi embora com o primeiro contêiner. O segundo tem o mesmo nome, mas é outro.
+            en: The file went away with the first container. The second one has the same name, but it is another one.
+        - id: nome
+          text:
+            {
+              pt: 'Um erro: o nome nota já está em uso',
+              en: 'An error: the name nota is already in use',
+            }
+          feedback:
+            pt: Seria assim sem o docker rm. Depois dele, o nome fica livre.
+            en: That would happen without docker rm. After it, the name is free.
+        - id: vazio
+          text: { pt: 'Um arquivo vazio', en: 'An empty file' }
+          feedback:
+            pt: A imagem alpine nunca teve esse arquivo, nem vazio.
+            en: The alpine image never had that file, not even an empty one.
+      explanation:
+        pt: 'Um contêiner novo parte da imagem limpa. Com `-v notas:/dados` nos dois comandos e o arquivo em `/dados`, o texto estaria lá.'
+        en: 'A new container starts from the clean image. With `-v notas:/dados` in both commands and the file in `/dados`, the text would be there.'
+    - id: docker-volumes-sem-ports
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: como o serviço `banco` não tem `ports`, a wiki não consegue se conectar a ele.'
+        en: 'True or false: since the `banco` service has no `ports`, the wiki cannot connect to it.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Os dois estão na mesma rede do Compose.
+        en: It is false. Both are in the same Compose network.
+      justifications:
+        - id: rede
+          correct: true
+          text:
+            {
+              pt: 'ports só abre para fora. Entre os serviços, a rede já conecta',
+              en: 'ports only opens to the outside. Between services, the network already connects',
+            }
+        - id: depends
+          text:
+            {
+              pt: 'Quem abre a porta do banco para a wiki é o depends_on',
+              en: 'What opens the database port to the wiki is depends_on',
+            }
+          feedback:
+            pt: O depends_on só diz a ordem de início. Ele não mexe na rede.
+            en: depends_on only sets the start order. It does not touch the network.
+        - id: arquivo
+          text:
+            {
+              pt: 'A wiki lê os arquivos do banco direto no volume',
+              en: 'The wiki reads the database files straight from the volume',
+            }
+          feedback:
+            pt: O volume está ligado só ao banco. A wiki conversa com ele pela rede.
+            en: The volume is connected only to the database. The wiki talks to it over the network.
+      explanation:
+        pt: Deixar o banco sem `ports` é proposital. Só quem precisa falar com ele consegue, e a senha não fica exposta a tentativas de fora.
+        en: Leaving the database without `ports` is on purpose. Only the ones that need to talk to it can, and the password is not exposed to attempts from outside.
+    - id: docker-volumes-bug-caminho
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'Depois de `docker compose down` e `docker compose up -d`, o banco volta vazio, mesmo com um volume no arquivo. Qual linha tem o erro?'
+        en: 'After `docker compose down` and `docker compose up -d`, the database comes back empty, even with a volume in the file. Which line has the mistake?'
+      code: |-
+        services:
+          banco:
+            image: postgres:17
+            environment:
+              POSTGRES_PASSWORD: ${DB_PASSWORD}
+            volumes:
+              - dados-banco:/backup
+
+        volumes:
+          dados-banco:
+      bugLine: 7
+      fix: '      - dados-banco:/var/lib/postgresql/data'
+      lineFeedback:
+        '5':
+          pt: A senha vem do .env, e isso está certo.
+          en: The password comes from the .env, and that is right.
+        '10':
+          pt: Declarar o volume aqui está certo, mesmo sem nada depois dos dois-pontos.
+          en: Declaring the volume here is right, even with nothing after the colon.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare a pasta ligada ao volume com a pasta onde o PostgreSQL grava.
+        en: This line is right. Compare the folder connected to the volume with the folder where PostgreSQL writes.
+      explanation:
+        pt: 'O volume existe, mas está ligado a uma pasta que o PostgreSQL não usa. Nesta imagem, os dados ficam em `/var/lib/postgresql/data`. A documentação de cada imagem diz qual pasta guardar.'
+        en: 'The volume exists, but it is connected to a folder that PostgreSQL does not use. In this image, the data is in `/var/lib/postgresql/data`. The documentation of each image says which folder to keep.'
+    - id: docker-volumes-atualizar
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Atualize a wiki com segurança: primeiro o que protege os dados, por último o que confirma que deu certo.'
+        en: 'Update the wiki safely: first what protects the data, last what confirms that it worked.'
+      lines:
+        - docker compose exec -T banco pg_dump -U postgres wiki > copia.sql
+        - docker compose pull
+        - docker compose up -d
+        - docker compose logs --tail 50 wiki
+      wrongFeedback:
+        pt: A cópia vem antes de qualquer mudança. Depois você baixa, recria e lê o log.
+        en: The copy comes before any change. Then you download, recreate and read the log.
+      explanation:
+        pt: 'O `pg_dump` grava uma cópia do banco num arquivo fora do contêiner. O `pull` baixa as imagens novas e o `up -d` recria só os serviços que mudaram.'
+        en: '`pg_dump` writes a copy of the database to a file outside the container. `pull` downloads the new images and `up -d` recreates only the services that changed.'
+    - id: docker-volumes-nao-pronto
+      type: multiple-choice
+      difficulty: 5
+      prompt:
+        pt: 'No primeiro `docker compose up -d`, a wiki quebra com "connection refused" ao falar com o banco. Alguns segundos depois, `docker compose restart wiki` resolve. O arquivo já tem `depends_on`. O que explica?'
+        en: 'On the first `docker compose up -d`, the wiki crashes with "connection refused" when talking to the database. A few seconds later, `docker compose restart wiki` fixes it. The file already has `depends_on`. What explains it?'
+      options:
+        - id: pronto
+          correct: true
+          text:
+            {
+              pt: 'O banco tinha iniciado, mas ainda não aceitava conexões',
+              en: 'The database had started, but was not accepting connections yet',
+            }
+        - id: senha
+          text:
+            {
+              pt: 'A senha do banco estava errada na primeira vez',
+              en: 'The database password was wrong the first time',
+            }
+          feedback:
+            pt: Senha errada continuaria errada depois de reiniciar, e a mensagem falaria de autenticação.
+            en: A wrong password would still be wrong after a restart, and the message would be about authentication.
+        - id: nome
+          text:
+            {
+              pt: 'O nome banco não existia na rede até a wiki reiniciar',
+              en: 'The name banco did not exist in the network until the wiki restarted',
+            }
+          feedback:
+            pt: Nesse caso o erro seria de nome não encontrado. Conexão recusada quer dizer que o endereço existe e ninguém atendeu.
+            en: In that case the error would be about a name not found. Connection refused means the address exists and no one answered.
+      explanation:
+        pt: 'O `depends_on` simples espera o contêiner **iniciar**, não ficar pronto. A saída é dar ao banco um `healthcheck` e usar `condition: service_healthy`, ou fazer a wiki tentar de novo.'
+        en: 'Plain `depends_on` waits for the container to **start**, not to be ready. The way out is to give the database a `healthcheck` and use `condition: service_healthy`, or to make the wiki try again.'
+    - id: docker-volumes-pasta-ou-volume
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O site da intranet são páginas HTML que a comunicação edita todo dia em `/srv/intranet`, no servidor. Elas devem aparecer na hora, sem construir imagem nova. Como rodar o nginx?'
+        en: 'The intranet site is a set of HTML pages that the communications team edits every day in `/srv/intranet`, on the server. They should show up right away, with no new image. How do you run nginx?'
+      options:
+        - id: bind
+          correct: true
+          text:
+            {
+              pt: 'Ligando a pasta `/srv/intranet` à pasta de páginas do contêiner',
+              en: 'By connecting the folder `/srv/intranet` to the pages folder of the container',
+            }
+        - id: copy
+          text:
+            {
+              pt: 'Com um Dockerfile que copia `/srv/intranet` para dentro da imagem',
+              en: 'With a Dockerfile that copies `/srv/intranet` into the image',
+            }
+          feedback:
+            pt: Cada edição pediria uma imagem nova, justamente o que eles querem evitar.
+            en: Each edit would need a new image, which is exactly what they want to avoid.
+        - id: dentro
+          text:
+            {
+              pt: 'Editando as páginas dentro do contêiner que está rodando',
+              en: 'By editing the pages inside the running container',
+            }
+          feedback:
+            pt: As edições se perderiam na próxima vez que o contêiner fosse recriado.
+            en: The edits would be lost the next time the container was recreated.
+      explanation:
+        pt: 'Com `-v /srv/intranet:/usr/share/nginx/html:ro`, o nginx lê os arquivos direto da pasta do servidor. O `:ro` deixa o contêiner só ler, sem poder alterar.'
+        en: 'With `-v /srv/intranet:/usr/share/nginx/html:ro`, nginx reads the files straight from the folder on the server. The `:ro` lets the container only read, with no way to change them.'
+    - id: docker-volumes-down-v
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'A wiki de produção está lenta. No grupo, alguém escreve: "vou rodar `docker compose down -v` e subir de novo, para começar limpo". Você tem um minuto. O que responde?'
+        en: 'The production wiki is slow. In the chat, someone writes: "I will run `docker compose down -v` and start it again, to start clean". You have one minute. What do you answer?'
+      modelAnswer:
+        pt: '"Espera, não roda com o `-v`. Ele apaga os volumes, e os artigos da wiki estão num deles. Para reiniciar, basta `docker compose restart wiki`. Se for preciso recriar, use `docker compose down` sem o `-v` e depois `docker compose up -d`. Antes disso, vamos olhar o `docker compose logs wiki` para achar o motivo da lentidão, e confirmar que há um backup recente."'
+        en: '"Wait, do not run it with `-v`. It deletes the volumes, and the wiki articles are in one of them. To restart, `docker compose restart wiki` is enough. If it must be recreated, use `docker compose down` without `-v` and then `docker compose up -d`. Before that, let us look at `docker compose logs wiki` to find why it is slow, and confirm that there is a recent backup."'
+      rubric:
+        - {
+            pt: Avisa que o -v apaga os volumes com os dados,
+            en: Warns that -v deletes the volumes with the data,
+          }
+        - {
+            pt: Oferece um comando que reinicia sem apagar,
+            en: Offers a command that restarts without deleting,
+          }
+        - {
+            pt: Sugere investigar a causa ou conferir o backup antes,
+            en: Suggests looking into the cause or checking the backup first,
+          }
+      explanation:
+        pt: Uma resposta boa impede o comando, explica o risco em uma frase e já entrega a alternativa segura.
+        en: A good answer stops the command, explains the risk in one sentence and already hands over the safe alternative.
+  takeaways:
+    - pt: 'docker rm leva junto o que foi gravado no contêiner. Dado importante vai para um volume.'
+      en: 'docker rm takes along what was written in the container. Important data goes to a volume.'
+    - pt: 'No Compose, o nome do serviço é o endereço dele na rede. localhost é o próprio contêiner.'
+      en: 'In Compose, the name of the service is its address in the network. localhost is the container itself.'
+    - pt: docker compose down guarda os volumes. Com -v, apaga tudo.
+      en: docker compose down keeps the volumes. With -v, it deletes everything.
+    - pt: 'Volume não é backup. Faça cópia em outro lugar.'
+      en: 'A volume is not a backup. Keep a copy somewhere else.'
+
+- id: cicd-pipeline
+  topic: docker-cicd
+  level: 4
+  group: { pt: Integração e entrega, en: Integration and delivery }
+  title:
+    pt: 'Pipeline: a conferência que roda sozinha'
+    en: 'Pipeline: the checklist that runs by itself'
+  summary:
+    pt: Leia e monte um workflow do GitHub Actions que testa cada mudança antes de publicar.
+    en: Read and build a GitHub Actions workflow that tests every change before publishing.
+  objectives:
+    - pt: Explicar o que CI e CD resolvem
+      en: Explain what CI and CD solve
+    - pt: Ler um workflow do GitHub Actions e prever o que ele faz
+      en: Read a GitHub Actions workflow and predict what it does
+    - pt: Investigar uma execução que ficou vermelha
+      en: Investigate a run that turned red
+  intro:
+    pt: 'Sexta, fim do dia. Alguém copia o script novo para o servidor, na mão, e esquece de rodar os testes. Na segunda, metade dos relatórios não saiu. Ninguém foi descuidado de propósito: a conferência dependia da memória de uma pessoa cansada. Um pipeline é essa conferência escrita num arquivo, que roda a cada mudança.'
+    en: 'Friday, end of the day. Someone copies the new script to the server by hand and forgets to run the tests. On Monday, half of the reports did not go out. No one was careless on purpose: the check depended on the memory of a tired person. A pipeline is that check written in a file, and it runs on every change.'
+  content:
+    - heading: { pt: 'Duas siglas, duas etapas', en: 'Two acronyms, two stages' }
+    - text:
+        pt: '**CI** (integração contínua): a cada envio de código, uma máquina limpa baixa o projeto, instala e testa. **CD** é o passo seguinte. Na **entrega** contínua, o que passou fica pronto e uma pessoa aprova a publicação. Na **implantação** contínua, a publicação também é automática.'
+        en: '**CI** (continuous integration): every time code is pushed, a clean machine downloads the project, installs it and tests it. **CD** is the next step. In continuous **delivery**, what passed is ready and a person approves the release. In continuous **deployment**, the release is automatic too.'
+    - code: |-
+        name: CI
+
+        on:
+          push:
+            branches: [main]
+          pull_request:
+
+        jobs:
+          testes:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - uses: actions/setup-python@v6
+                with:
+                  python-version: "3.13"
+              - run: pip install -r requirements.txt
+              - run: pytest
+      lang: YAML
+      caption:
+        pt: O arquivo fica em .github/workflows/ci.yml. O GitHub lê essa pasta e executa o que está nela.
+        en: The file lives in .github/workflows/ci.yml. GitHub reads that folder and runs what is in it.
+    - table:
+        head: [{ pt: Palavra, en: Word }, { pt: O que diz, en: What it says }]
+        rows:
+          - [
+              '`on`',
+              {
+                pt: 'Quando rodar: num push para a main e em todo pull request',
+                en: 'When to run: on a push to main and on every pull request',
+              },
+            ]
+          - [
+              '`jobs`',
+              {
+                pt: 'Os trabalhos. Aqui só há um, chamado testes',
+                en: 'The jobs. There is only one here, called testes (tests)',
+              },
+            ]
+          - ['`runs-on`', { pt: 'Em que tipo de máquina', en: 'On what kind of machine' }]
+          - ['`steps`', { pt: 'Os passos, na ordem', en: 'The steps, in order' }]
+          - [
+              '`uses`',
+              {
+                pt: 'Uma ação pronta, feita por alguém. O checkout baixa o seu código',
+                en: 'A ready-made action, built by someone. Checkout downloads your code',
+              },
+            ]
+          - [
+              '`run`',
+              {
+                pt: 'Um comando, como você digitaria no terminal',
+                en: 'A command, as you would type it in the terminal',
+              },
+            ]
+    - check:
+        id: cicd-pipeline-quando
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Com o arquivo acima, você faz push de um commit na branch `ajuste`, sem abrir pull request. O que acontece?'
+          en: 'With the file above, you push a commit to the branch `ajuste`, without opening a pull request. What happens?'
+        options:
+          - id: nada
+            correct: true
+            text: { pt: 'O workflow não roda', en: 'The workflow does not run' }
+          - id: roda
+            text:
+              {
+                pt: 'Os testes rodam, porque houve um push',
+                en: 'The tests run, because there was a push',
+              }
+            feedback:
+              pt: O push só conta para a main, por causa do filtro branches.
+              en: The push only counts for main, because of the branches filter.
+          - id: publica
+            text:
+              { pt: 'O código é publicado no servidor', en: 'The code is published to the server' }
+            feedback:
+              pt: Este arquivo só testa. Nenhum passo publica nada.
+              en: This file only tests. No step publishes anything.
+        explanation:
+          pt: Assim que você abrir o pull request, o evento `pull_request` dispara os testes, e o resultado aparece na página dele.
+          en: As soon as you open the pull request, the `pull_request` event starts the tests, and the result shows on its page.
+    - heading: { pt: 'Passos em fila, jobs em paralelo', en: 'Steps in a line, jobs in parallel' }
+    - text:
+        pt: 'Os passos de um job rodam em ordem, na mesma máquina. Se um falha, os seguintes são pulados e o job fica vermelho. Já os jobs rodam **ao mesmo tempo**, cada um numa máquina nova. Para um esperar o outro, use `needs`.'
+        en: 'The steps of a job run in order, on the same machine. If one fails, the next ones are skipped and the job turns red. Jobs run **at the same time**, each on a new machine. To make one wait for another, use `needs`.'
+    - code: |-
+        jobs:
+          testes:
+            # ... os passos de antes ...
+
+          publicar:
+            needs: testes
+            if: github.ref == 'refs/heads/main'
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./publicar.sh
+                env:
+                  DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      lang: YAML
+      caption:
+        pt: Publicar só acontece se os testes passarem e se for a branch main.
+        en: The publicar (publish) job only runs if the tests pass and the branch is main.
+    - check:
+        id: cicd-pipeline-testes-falham
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Num push para a main, o `pytest` encontra uma falha. O que acontece com o job `publicar`?'
+          en: 'On a push to main, `pytest` finds a failure. What happens to the `publicar` job?'
+        options:
+          - id: pulado
+            correct: true
+            text:
+              { pt: 'É pulado, e nada é publicado', en: 'It is skipped, and nothing is published' }
+          - id: paralelo
+            text:
+              {
+                pt: 'Publica assim mesmo, porque jobs rodam em paralelo',
+                en: 'It publishes anyway, because jobs run in parallel',
+              }
+            feedback:
+              pt: Seria assim sem o needs. Com ele, publicar espera testes terminar bem.
+              en: That would happen without needs. With it, publicar waits for testes to succeed.
+          - id: aviso
+            text:
+              {
+                pt: 'Publica e deixa um aviso no log',
+                en: 'It publishes and leaves a warning in the log',
+              }
+            feedback:
+              pt: O needs não é um aviso, é uma condição. Sem sucesso no primeiro, o segundo não começa.
+              en: The needs line is not a warning, it is a condition. With no success in the first, the second does not start.
+        explanation:
+          pt: Essa ligação é o coração do pipeline. O código com defeito para antes de chegar ao servidor.
+          en: This link is the heart of the pipeline. Faulty code stops before it reaches the server.
+    - warning:
+        pt: 'Senha e token nunca vão escritos no arquivo do workflow, porque ele está no Git. Cadastre em **Settings, Secrets and variables, Actions** e leia com `${{ secrets.NOME }}`. O GitHub esconde o valor no log, mas não conte com isso: não imprima segredos.'
+        en: 'Passwords and tokens are never written in the workflow file, because it is in Git. Add them in **Settings, Secrets and variables, Actions** and read them with `${{ secrets.NAME }}`. GitHub hides the value in the log, but do not rely on it: do not print secrets.'
+    - heading: { pt: Quando fica vermelho, en: When it turns red }
+    - list:
+        - {
+            pt: Abra a execução e entre no job com falha.,
+            en: Open the run and go into the job that failed.,
+          }
+        - {
+            pt: 'Leia o **primeiro** erro do passo vermelho. Os outros costumam ser consequência.',
+            en: 'Read the **first** error of the red step. The others are usually a consequence.',
+          }
+        - {
+            pt: 'Rode o mesmo comando na sua máquina, como `pytest`.',
+            en: 'Run the same command on your machine, such as `pytest`.',
+          }
+        - {
+            pt: 'Corrija, faça um commit e veja a nova execução.',
+            en: 'Fix it, make a commit and watch the new run.',
+          }
+      ordered: true
+    - tip:
+        pt: 'Antes do push, rode na sua máquina os mesmos comandos que estão em `run`. É mais rápido descobrir o erro aí do que esperar a máquina do GitHub.'
+        en: 'Before pushing, run on your machine the same commands that are in `run`. It is faster to find the error there than to wait for the GitHub machine.'
+  practice:
+    - id: cicd-pipeline-palavras
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada palavra do workflow ao que ela define.
+        en: Match each word of the workflow with what it defines.
+      pairs:
+        - id: on
+          left: { code: 'on' }
+          right: { text: { pt: O que faz o workflow começar, en: What makes the workflow start } }
+          feedback: { pt: O on lista os eventos., en: The word on lists the events. }
+        - id: runs-on
+          left: { code: 'runs-on' }
+          right:
+            {
+              text:
+                {
+                  pt: Em qual tipo de máquina o job roda,
+                  en: What kind of machine the job runs on,
+                },
+            }
+          feedback:
+            {
+              pt: 'O runs-on escolhe a máquina, como ubuntu-latest.',
+              en: 'The runs-on line chooses the machine, such as ubuntu-latest.',
+            }
+        - id: uses
+          left: { code: 'uses' }
+          right: { text: { pt: Chama uma ação pronta, en: Calls a ready-made action } }
+          feedback:
+            {
+              pt: 'O uses aponta para uma ação, como actions/checkout.',
+              en: 'The uses line points to an action, such as actions/checkout.',
+            }
+        - id: run
+          left: { code: 'run' }
+          right: { text: { pt: Executa um comando de terminal, en: Runs a terminal command } }
+          feedback:
+            {
+              pt: 'O run traz o comando em si, como pytest.',
+              en: 'The run line has the command itself, such as pytest.',
+            }
+        - id: needs
+          left: { code: 'needs' }
+          right:
+            {
+              text:
+                {
+                  pt: Faz um job esperar outro dar certo,
+                  en: Makes a job wait for another one to succeed,
+                },
+            }
+          feedback:
+            {
+              pt: 'O needs liga um job ao anterior.',
+              en: 'The needs line ties a job to a previous one.',
+            }
+      explanation:
+        pt: 'Leia um workflow nesta ordem: quando começa (`on`), onde roda (`runs-on`), o que faz (`uses` e `run`) e o que espera (`needs`).'
+        en: 'Read a workflow in this order: when it starts (`on`), where it runs (`runs-on`), what it does (`uses` and `run`) and what it waits for (`needs`).'
+    - id: cicd-pipeline-ci-ou-cd
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: 'A equipe quer que todo pull request seja testado sozinho, mas a publicação continua sendo feita por uma pessoa. O que ela precisa montar primeiro?'
+        en: 'The team wants every pull request to be tested by itself, but a person will still do the release. What does it need to set up first?'
+      options:
+        - id: ci
+          correct: true
+          text: { pt: Integração contínua (CI), en: Continuous integration (CI) }
+        - id: cd
+          text: { pt: Implantação contínua (CD), en: Continuous deployment (CD) }
+          feedback:
+            pt: Na implantação contínua, a publicação também é automática. Aqui ela segue manual.
+            en: In continuous deployment, the release is automatic too. Here it stays manual.
+        - id: backup
+          text:
+            { pt: Um backup automático do repositório, en: An automatic backup of the repository }
+          feedback:
+            pt: Backup protege contra perda. Ele não diz se o código funciona.
+            en: A backup protects against loss. It does not tell you whether the code works.
+      explanation:
+        pt: Testar a cada mudança é a parte CI, e ela já traz valor sozinha. A publicação automática pode vir depois, quando houver confiança nos testes.
+        en: Testing every change is the CI part, and it is already useful alone. Automatic release can come later, once there is trust in the tests.
+    - id: cicd-pipeline-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Monte o workflow na ordem usual: quando começa, o job, a máquina e os passos. O teste precisa do código baixado.'
+        en: 'Build the workflow in the usual order: when it starts, the job, the machine and the steps. The test needs the downloaded code.'
+      lines:
+        - 'on: push'
+        - 'jobs:'
+        - '  testes:'
+        - '    runs-on: ubuntu-latest'
+        - '    steps:'
+        - '      - uses: actions/checkout@v6'
+        - '      - run: python3 -m unittest'
+      wrongFeedback:
+        pt: 'Use o recuo como pista: cada nível fica dentro do anterior. Nos passos, baixar o código vem antes de testar.'
+        en: 'Use the indentation as a hint: each level is inside the previous one. In the steps, downloading the code comes before testing.'
+      explanation:
+        pt: Em YAML, o recuo diz o que está dentro do quê. Os passos rodam de cima para baixo, então o checkout é o primeiro.
+        en: In YAML, indentation says what is inside what. Steps run from top to bottom, so checkout is the first one.
+    - id: cicd-pipeline-lacunas
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: Complete para que `publicar` só comece depois que `testes` passar, com o código do repositório na máquina.
+        en: Fill in so that `publicar` only starts after `testes` passes, with the repository code on the machine.
+      code: |-
+        publicar:
+          [[1]]: testes
+          runs-on: ubuntu-latest
+          steps:
+            - [[2]]: actions/checkout@v6
+            - run: ./publicar.sh
+      blanks:
+        - id: '1'
+          accept: [needs]
+          near:
+            - answer: depends_on
+              feedback:
+                pt: Essa é a palavra do Docker Compose. No GitHub Actions é outra.
+                en: That is the Docker Compose word. In GitHub Actions it is another one.
+            - answer: need
+              feedback:
+                pt: Quase. Falta o s no fim.
+                en: Almost. The s at the end is missing.
+        - id: '2'
+          accept: [uses]
+          near:
+            - answer: run
+              feedback:
+                pt: O run executa um comando de terminal. actions/checkout é uma ação pronta.
+                en: The run line executes a terminal command. actions/checkout is a ready-made action.
+            - answer: use
+              feedback:
+                pt: Quase. Falta o s no fim.
+                en: Almost. The s at the end is missing.
+      wrongFeedback:
+        pt: Falta a palavra que cria a espera ou a que chama uma ação pronta.
+        en: The word that creates the wait or the one that calls a ready-made action is missing.
+      explanation:
+        pt: O job `publicar` começa numa máquina nova, sem o código. Por isso ele repete o checkout, mesmo que `testes` já tenha feito o dele.
+        en: The `publicar` job starts on a new machine, without the code. So it repeats the checkout, even though `testes` already did its own.
+    - id: cicd-pipeline-prever-falha
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Estes são os passos de um job. `exit 1` termina com erro. O que o job faz?'
+        en: 'These are the steps of a job. `exit 1` ends with an error. What does the job do?'
+      code: |-
+        steps:
+          - run: echo "instalando"
+          - run: exit 1
+          - run: echo "publicando"
+      options:
+        - id: para
+          correct: true
+          text:
+            {
+              pt: 'Mostra "instalando" e falha no segundo passo',
+              en: 'Shows "instalando" and fails at the second step',
+            }
+        - id: tudo
+          text:
+            {
+              pt: 'Mostra "instalando" e "publicando" e termina verde',
+              en: 'Shows "instalando" and "publicando" and ends green',
+            }
+          feedback:
+            pt: Um passo com erro interrompe o job. O terceiro nem começa.
+            en: A step with an error stops the job. The third one does not even start.
+        - id: tudo-vermelho
+          text:
+            {
+              pt: 'Mostra as duas mensagens e só no fim fica vermelho',
+              en: 'Shows both messages and only turns red at the end',
+            }
+          feedback:
+            pt: O GitHub Actions não espera o fim. Os passos seguintes são pulados.
+            en: GitHub Actions does not wait until the end. The following steps are skipped.
+        - id: nada
+          text:
+            {
+              pt: 'Não mostra nada, porque o arquivo tem um erro',
+              en: 'Shows nothing, because the file has an error',
+            }
+          feedback:
+            pt: O arquivo é válido. O primeiro passo roda normalmente antes da falha.
+            en: The file is valid. The first step runs as usual before the failure.
+      explanation:
+        pt: Cada comando devolve um código de saída. Zero é sucesso, e qualquer outro número para a fila. O `pytest` faz isso quando um teste falha.
+        en: Each command gives back an exit code. Zero is success, and any other number stops the line. `pytest` does this when a test fails.
+    - id: cicd-pipeline-vf-arquivos
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: um arquivo criado no job `testes` já está no disco quando o job `publicar` começa.'
+        en: 'True or false: a file created in the `testes` job is already on disk when the `publicar` job starts.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Cada job tem a sua máquina.
+        en: It is false. Each job has its own machine.
+      justifications:
+        - id: nova
+          correct: true
+          text:
+            {
+              pt: Cada job começa numa máquina nova e limpa,
+              en: Each job starts on a new and clean machine,
+            }
+        - id: needs
+          text:
+            {
+              pt: 'O needs copia os arquivos de um job para o outro',
+              en: 'The needs line copies the files from one job to the other',
+            }
+          feedback:
+            pt: O needs só define a espera. Os arquivos não vão junto.
+            en: The needs line only sets the wait. The files do not go along.
+        - id: apaga
+          text:
+            {
+              pt: 'O GitHub apaga os arquivos entre um passo e outro',
+              en: 'GitHub deletes the files between one step and the next',
+            }
+          feedback:
+            pt: Entre passos do mesmo job, os arquivos ficam. A troca de máquina acontece entre jobs.
+            en: Between steps of the same job, the files stay. The machine changes between jobs.
+      explanation:
+        pt: Para passar um arquivo adiante, um job o guarda como **artefato** e o outro o baixa. Existem ações prontas para isso.
+        en: To pass a file along, one job stores it as an **artifact** and the other downloads it. There are ready-made actions for that.
+    - id: cicd-pipeline-sem-checkout
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O primeiro passo do job é `run: pip install -r requirements.txt`, e ele falha dizendo que o arquivo `requirements.txt` não existe. No repositório, o arquivo está lá. O que falta?'
+        en: 'The first step of the job is `run: pip install -r requirements.txt`, and it fails saying that the file `requirements.txt` does not exist. The file is there in the repository. What is missing?'
+      options:
+        - id: checkout
+          correct: true
+          text:
+            {
+              pt: 'O passo que baixa o código para a máquina',
+              en: 'The step that downloads the code to the machine',
+            }
+        - id: python
+          text:
+            {
+              pt: 'O passo que instala o Python na máquina',
+              en: 'The step that installs Python on the machine',
+            }
+          feedback:
+            pt: Sem Python, o erro seria sobre o comando pip. Aqui o pip rodou e não achou o arquivo.
+            en: Without Python, the error would be about the pip command. Here pip ran and did not find the file.
+        - id: needs
+          text:
+            {
+              pt: 'Um needs apontando para o job anterior',
+              en: 'A needs line pointing to the previous job',
+            }
+          feedback:
+            pt: O needs não traz arquivos, e este é o primeiro job.
+            en: The needs line does not bring files, and this is the first job.
+      explanation:
+        pt: A máquina do GitHub começa vazia, sem o seu repositório. O `actions/checkout` costuma ser o primeiro passo por isso.
+        en: The GitHub machine starts empty, without your repository. That is why `actions/checkout` is usually the first step.
+    - id: cicd-pipeline-bug-versao
+      type: find-bug
+      difficulty: 5
+      prompt:
+        pt: 'O projeto precisa do Python 3.10. O passo do `setup-python` falha dizendo que não encontrou a versão **3.1**. Qual linha tem o erro?'
+        en: 'The project needs Python 3.10. The `setup-python` step fails saying that it did not find version **3.1**. Which line has the mistake?'
+      code: |-
+        steps:
+          - uses: actions/checkout@v6
+          - uses: actions/setup-python@v6
+            with:
+              python-version: 3.10
+          - run: pip install -r requirements.txt
+          - run: pytest
+      bugLine: 5
+      fix: '      python-version: "3.10"'
+      aiGenerated: true
+      lineFeedback:
+        '3':
+          pt: A ação está certa. O problema é o valor que ela recebe.
+          en: The action is right. The problem is the value it receives.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare o número pedido com o número que aparece no erro.
+        en: This line is right. Compare the number requested with the number in the error.
+      explanation:
+        pt: Sem aspas, o YAML lê 3.10 como um número decimal, e 3.10 é igual a 3.1. Entre aspas, é texto e chega inteiro. Coloque aspas em toda versão.
+        en: Without quotes, YAML reads 3.10 as a decimal number, and 3.10 equals 3.1. In quotes, it is text and arrives whole. Put quotes around every version.
+    - id: cicd-pipeline-so-no-pipeline
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um teste passa na sua máquina e falha **sempre** no pipeline, com "No module named requests". Qual é o próximo passo mais útil?'
+        en: 'A test passes on your machine and **always** fails in the pipeline, with "No module named requests". What is the most useful next step?'
+      options:
+        - id: requisitos
+          correct: true
+          text:
+            {
+              pt: 'Conferir se requests está no requirements.txt',
+              en: 'Check whether requests is in requirements.txt',
+            }
+        - id: repetir
+          text:
+            {
+              pt: 'Rodar o pipeline de novo até ele ficar verde',
+              en: 'Run the pipeline again until it turns green',
+            }
+          feedback:
+            pt: A falha acontece sempre, com o mesmo motivo. Repetir dá o mesmo resultado.
+            en: The failure always happens, for the same reason. Repeating gives the same result.
+        - id: remover
+          text:
+            {
+              pt: 'Tirar esse teste do pipeline, já que ele passa na sua máquina',
+              en: 'Take this test out of the pipeline, since it passes on your machine',
+            }
+          feedback:
+            pt: O teste está avisando que o programa quebraria em qualquer máquina nova, como o servidor.
+            en: The test is warning you that the program would break on any new machine, such as the server.
+      explanation:
+        pt: A sua máquina tem a biblioteca instalada de antes. A do pipeline só tem o que o arquivo pede. É para isso que uma máquina limpa serve.
+        en: Your machine has the library installed from before. The pipeline machine only has what the file asks for. That is what a clean machine is for.
+    - id: cicd-pipeline-desenhe
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'A equipe mantém um script de backup no Git e, a cada mudança, alguém o copia na mão para o servidor. Descreva um pipeline para isso: o que o faz começar, quais passos ele tem, o que impede uma publicação ruim e onde fica a senha do servidor.'
+        en: 'The team keeps a backup script in Git and, at every change, someone copies it to the server by hand. Describe a pipeline for this: what starts it, which steps it has, what blocks a bad release and where the server password lives.'
+      modelAnswer:
+        pt: 'Começa em todo pull request e em push para a main. Job **testes**: baixa o código, verifica a sintaxe do script e roda os testes numa pasta de exemplo. Job **publicar**: só roda se `testes` passar (`needs`) e só na main, e copia o script para o servidor. A senha fica nos Secrets do repositório, nunca no arquivo. Para começar com calma, uma pessoa pode aprovar antes da publicação.'
+        en: 'It starts on every pull request and on a push to main. Job **testes**: downloads the code, checks the script syntax and runs the tests on a sample folder. Job **publicar**: only runs if `testes` passes (`needs`) and only on main, and copies the script to the server. The password is in the repository Secrets, never in the file. To start gently, a person can approve before the release.'
+      rubric:
+        - {
+            pt: 'Diz o evento que inicia o pipeline',
+            en: 'Names the event that starts the pipeline',
+          }
+        - { pt: 'Testa ou verifica antes de publicar', en: 'Tests or checks before publishing' }
+        - {
+            pt: 'Impede a publicação quando o teste falha',
+            en: 'Blocks the release when a test fails',
+          }
+        - { pt: 'Guarda a senha fora do código', en: 'Keeps the password out of the code' }
+      explanation:
+        pt: Repare que nada disso depende do GitHub. As mesmas quatro decisões valem em qualquer ferramenta de pipeline.
+        en: Notice that none of this depends on GitHub. The same four decisions apply to any pipeline tool.
+  takeaways:
+    - pt: 'CI testa cada mudança numa máquina limpa. CD leva adiante o que passou.'
+      en: 'CI tests every change on a clean machine. CD moves forward what passed.'
+    - pt: Os passos rodam em ordem e param no primeiro erro. Os jobs só esperam uns pelos outros com needs.
+      en: Steps run in order and stop at the first error. Jobs only wait for each other with needs.
+    - pt: 'Segredo fica nos Secrets, nunca no YAML. E versão vai entre aspas.'
+      en: 'Secrets stay in Secrets, never in the YAML. And versions go in quotes.'
+    - pt: Ficou vermelho? Leia o primeiro erro e repita o comando na sua máquina.
+      en: Did it turn red? Read the first error and repeat the command on your machine.

@@ -1,8 +1,8 @@
 /**
- * "Sua grade": the week as the color bars of a test pattern (docs/adr/0017).
+ * The week as the color bars of a test pattern (docs/adr/0017).
  * One bar per day, in the color of the series of that day's focus, with the
  * focus written inside it. Days already studied get a check. A day without
- * study is shown as planned, never as a failure: the grade is a plan, not a
+ * study is shown as planned, never as a failure: this is a plan, not a
  * report card.
  *
  * This is the one orchestrated moment of the app: the bars rise when Início
@@ -35,10 +35,10 @@ export function WeekGrade({ rhythm, today }: { rhythm: Rhythm; today: IsoDate })
   const monday = startOfIsoWeek(today);
 
   return (
-    <section aria-labelledby="grade" className="space-y-4">
+    <section aria-labelledby="semana" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="grade" className="text-xl">
-          {t('Sua grade da semana')}
+        <h2 id="semana" className="text-xl">
+          {t('Sua semana')}
         </h2>
         <Link to="/configuracoes" className="inline-flex min-h-11 items-center text-sm font-bold">
           {t('Mudar o ritmo')}
@@ -69,7 +69,7 @@ export function WeekGrade({ rhythm, today }: { rhythm: Rhythm; today: IsoDate })
                 title={label}
                 style={{ animationDelay: `${index * 55}ms` }}
                 className={cn(
-                  'animate-bar relative flex h-40 flex-col items-center justify-between overflow-hidden rounded-[12px] py-2.5 text-ink sm:h-52',
+                  'animate-bar relative flex h-36 flex-col items-center justify-between overflow-hidden rounded-[12px] py-2.5 text-ink sm:h-40',
                   BAR_FILL[FOCUS_SERIES[focus] ?? 'plain'],
                   rest &&
                     'bg-[repeating-linear-gradient(135deg,transparent_0_7px,rgb(15_27_51/0.12)_7px_9px)]',

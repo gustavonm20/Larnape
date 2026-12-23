@@ -180,7 +180,7 @@ export const STUDY_FOCUS_LABELS: Record<StudyFocus, string> = {
   english: 'Inglês',
   'own-theme': 'Seu tema de estudo',
   review: 'Revisão intercalada',
-  special: 'Episódio especial (projeto)',
+  special: 'Projeto especial',
   rest: 'Folga planejada',
 };
 

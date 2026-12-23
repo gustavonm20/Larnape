@@ -91,7 +91,7 @@ describe('onboarding', () => {
     await heading('Seu tempo');
     await next(user);
 
-    await heading('Seu roteiro');
+    await heading('Seu plano');
     expect(await screen.findByText('Temporada 1: Teste s1')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Seu foco, em ordem' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Confirmar e começar' }));
@@ -140,7 +140,7 @@ describe('onboarding', () => {
       await heading(step);
     }
     await next(user);
-    await heading('Seu roteiro');
+    await heading('Seu plano');
     expect(await screen.findByText(/cobre carreiras em tecnologia/)).toBeTruthy();
     expect(screen.getByText('Fundamentos de design de interfaces')).toBeTruthy();
   });
@@ -162,7 +162,7 @@ describe('onboarding', () => {
 
     api.state.down = true;
     await next(user);
-    await heading('Seu roteiro');
+    await heading('Seu plano');
     const failure = await screen.findByRole('alert');
     expect(failure.textContent).toContain('O servidor local não respondeu');
     expect(failure.textContent).toContain('Suas respostas estão guardadas neste aparelho.');
@@ -174,7 +174,7 @@ describe('onboarding', () => {
     // Closing the tab and coming back resumes the same step with the same answers.
     first.unmount();
     renderApp('/onboarding');
-    await heading('Seu roteiro');
+    await heading('Seu plano');
     expect(screen.getByText('Continuando de onde você parou')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
@@ -212,7 +212,7 @@ describe('language', () => {
       await heading(step);
     }
     await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await heading('Your script');
+    await heading('Your plan');
     expect(await screen.findByRole('heading', { name: 'Your focus, in order' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Confirm and start' }));
 
@@ -258,7 +258,7 @@ describe('people', () => {
     const list = screen.getByRole('list', { name: 'Pessoas' });
     await user.click(within(list).getByRole('button', { name: /Bia/ }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Bia.' }),
+      await screen.findByRole('heading', { level: 1, name: 'O que você quer estudar hoje?' }),
     ).toBeTruthy();
     expect(localStorage.getItem('larnape:person')).toBe('2');
   });
@@ -270,7 +270,7 @@ describe('people', () => {
     await heading('Pessoas neste Larnape');
     await user.click(screen.getByRole('link', { name: /Adicionar uma pessoa/ }));
     await heading('Quem é você');
-    expect(screen.getByText('Uma nova pessoa no elenco.')).toBeTruthy();
+    expect(screen.getByText('Uma nova pessoa no Larnape.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cancelar' })).toBeTruthy();
   });
 });

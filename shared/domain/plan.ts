@@ -229,11 +229,11 @@ export function planSeasons(contents: readonly SeasonContent[], input: PlanInput
       code: 'no-catalog',
       text: profile.otherTheme.trim()
         ? text(
-            'O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para {theme}, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
+            'O catálogo de lições do Larnape cobre carreiras em tecnologia. Para {theme}, o plano organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
             { theme: profile.otherTheme.trim() },
           )
         : text(
-            'O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para o seu tema, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
+            'O catálogo de lições do Larnape cobre carreiras em tecnologia. Para o seu tema, o plano organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.',
           ),
     });
   }

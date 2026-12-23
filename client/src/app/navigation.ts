@@ -16,33 +16,30 @@ export interface NavItem {
 }
 
 /** The first four, plus a "Mais" button, form the tab bar at the bottom of a phone. */
-export const PHONE_TABS = ['/', '/roteiro', '/trilha', '/ensaios'] as const;
+export const PHONE_TABS = ['/', '/ingles', '/ensaios', '/roteiro'] as const;
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/', label: msg('Início'), plain: msg('catálogo'), icon: 'home' },
+  { to: '/', label: msg('Estudar'), plain: msg('escolha o tema de hoje'), icon: 'home' },
   {
-    to: '/roteiro',
-    label: msg('Seu roteiro'),
-    plain: msg('seu plano com datas'),
-    icon: 'calendar',
+    to: '/ingles',
+    label: msg('Inglês'),
+    plain: msg('aulas com áudio e diálogos'),
+    icon: 'headphones',
   },
-  { to: '/trilha', label: msg('Trilha'), plain: msg('caminho da temporada'), icon: 'path' },
-  { to: '/ensaios', label: msg('Ensaios'), plain: msg('revisão espaçada'), icon: 'cards' },
+  { to: '/ensaios', label: msg('Revisão'), plain: msg('cards para não esquecer'), icon: 'cards' },
   {
     to: '/sala-de-edicao',
-    label: msg('Sala de edição'),
-    plain: msg('revisão de erros'),
+    label: msg('Refazer erros'),
+    plain: msg('o que você errou, de novo'),
     icon: 'scissors',
   },
   {
-    to: '/laboratorio',
-    label: msg('Laboratório'),
-    plain: msg('SQL, Python e terminal'),
-    icon: 'flask',
+    to: '/roteiro',
+    label: msg('Seu plano'),
+    short: msg('Plano'),
+    plain: msg('metas e datas sugeridas'),
+    icon: 'calendar',
   },
-  { to: '/carreira', label: msg('Carreira'), plain: msg('Reel e portfólio'), icon: 'briefcase' },
-  { to: '/pilotos', label: msg('Pilotos'), plain: msg('test-drive de trilhas'), icon: 'compass' },
-  { to: '/bastidores', label: msg('Bastidores'), plain: msg('painel'), icon: 'chart' },
   {
     to: '/configuracoes',
     label: msg('Configurações'),
@@ -52,28 +49,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * The menu of the Modo Trabalho: common names only, no series terms, so a
- * colleague looking at the screen sees a plain notebook (idea §2).
+ * The menu of the Modo Trabalho: two things to do, then the settings. Common names
+ * only, no series terms, so a colleague looking at the screen sees a plain notebook.
  */
 export const WORK_NAV_ITEMS: readonly NavItem[] = [
   {
     to: '/trabalho',
-    label: msg('Início do Trabalho'),
-    short: msg('Início'),
-    plain: msg('nota rápida e chamados abertos'),
-    icon: 'home',
+    label: msg('Criar chamado'),
+    short: msg('Chamado'),
+    plain: msg('sala e o que aconteceu'),
+    icon: 'ticket',
   },
   {
     to: '/trabalho/anotacoes',
     label: msg('Anotações'),
-    plain: msg('árvore, caixa de entrada e lixeira'),
+    plain: msg('escreva e guarde'),
     icon: 'note',
-  },
-  {
-    to: '/trabalho/chamados',
-    label: msg('Chamados'),
-    plain: msg('prioridade, status e histórico'),
-    icon: 'ticket',
   },
   {
     to: '/configuracoes',
@@ -83,7 +74,7 @@ export const WORK_NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
-/** Screens that exist in the menu but arrive in a later phase (docs/plano-fase-0.md §8). */
+/** Screens that arrive in a later phase (docs/plano-fase-0.md §8), listed in /em-breve. */
 export interface ComingSoon {
   title: string;
   plain: string;
@@ -95,22 +86,6 @@ export interface ComingSoon {
 }
 
 export const COMING_SOON: Record<string, ComingSoon> = {
-  '/trilha': {
-    title: msg('Trilha'),
-    plain: msg('caminho da temporada'),
-    phase: 3,
-    serves: msg('R1 · fundamentos'),
-    description: msg(
-      'A temporada desenhada como um caminho de episódios, especiais e season finale. Cada episódio abre quando você conclui os que vêm antes dele, não por data.',
-    ),
-    items: [
-      msg('Estados bloqueado, disponível, concluído e dominado'),
-      msg('O nivelamento libera o que você já sabe'),
-      msg('Alternância entre Catálogo e Trilha'),
-      msg('Capas geradas por código, com a cor e o padrão de cada série'),
-      msg('Season finale com entrega real ao fim de cada temporada'),
-    ],
-  },
   '/laboratorio': {
     title: msg('Laboratório'),
     plain: msg('SQL, Python e terminal'),

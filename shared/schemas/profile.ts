@@ -144,7 +144,7 @@ export const SUPPORT_NEED_LABELS: Record<SupportNeed, { label: string; descripti
   },
   'focus-help': {
     label: 'Ajuda para manter o foco',
-    description: 'Episódios curtos, uma coisa por vez',
+    description: 'Lições curtas, uma coisa por vez',
   },
   'flexible-schedule': {
     label: 'Horários que mudam',

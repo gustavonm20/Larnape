@@ -12,7 +12,8 @@ import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import type { ZodType } from 'zod';
 import type { Content } from './content/load.ts';
-import type { EpisodeSummary, PlayableEpisode } from '../shared/schemas/episode.ts';
+import type { LessonPage, PracticeRound, StudyToday, TopicPage } from '../shared/schemas/lesson.ts';
+import type { DayReport } from '../shared/schemas/report.ts';
 import {
   placementInputSchema,
   placementTopicSchema,
@@ -38,8 +39,10 @@ import {
 import { BackupError, exportBackup, importBackup } from './services/backup.ts';
 import {
   ProgressError,
+  daysOfTopicThisWeek,
   finishSession,
   listActivityProgress,
+  masteryByTopic,
   progressSummary,
   recordAttempt,
   sessionKindOf,
@@ -60,7 +63,14 @@ import {
   type ReviewContext,
 } from './services/review.ts';
 import { buildPlan, planStartOf, previewPlan, recalculateMilestones } from './services/roteiro.ts';
-import { episodeList, playableEpisode } from './services/episodes.ts';
+import {
+  lessonPage,
+  practiceRound,
+  studyToday,
+  topicPage,
+  type StudyState,
+} from './services/lessons.ts';
+import { studyReport, workReport } from './services/report.ts';
 import {
   DEVICE_COOKIE,
   Pairing,
@@ -109,13 +119,14 @@ import {
   PracticeError,
   editRoom,
   noteMistake,
+  ownAnswers,
   placementBank,
   placementTopics,
   savePlacement,
   unpluggedSet,
   type PracticeContext,
 } from './services/practice.ts';
-import { localDay } from '../shared/domain/calendar.ts';
+import { isAppDate, localDay } from '../shared/domain/calendar.ts';
 import { computeDeadline } from '../shared/domain/plan.ts';
 import {
   PERSON_HEADER,
@@ -473,27 +484,74 @@ export function createApi({ database, content, clock }: ApiDeps) {
     }
   });
 
-  // ---- Episodes and the player (Phase 2.4) ----
+  // ---- Topics, lessons and practice (docs/adr/0023) ----
 
-  async function episodeContext(person: StoredPerson) {
+  async function studyState(person: StoredPerson, today: string): Promise<StudyState> {
     const settings = await getSettings(db, person.id);
-    const today = await todayFor(person.id);
-    const deadlineReason = computeDeadline(person.profile, today).reason;
-    return { settings, today, who: { profile: person.profile, deadlineReason } };
+    return {
+      language: settings.language,
+      progress: await listActivityProgress(db, person.id),
+      mastery: await masteryByTopic(db, person.id, today),
+    };
   }
 
-  api.get('/episodes', requirePerson, async (c) => {
+  // What to study today: every topic, the suggested one first.
+  api.get('/study', requirePerson, async (c) => {
     const person = c.get('person');
-    const { settings, who } = await episodeContext(person);
-    const progress = await listActivityProgress(db, person.id);
-    return c.json<EpisodeSummary[]>(episodeList(content, who, settings.language, progress));
+    const { ctx, settings, today } = await reviewContext(person);
+    const { dueByTopic } = await reviewQueue(ctx, clock(), today, settings.dayRolloverHour);
+    return c.json<StudyToday>(
+      studyToday(
+        content,
+        await studyState(person, today),
+        { profile: person.profile, settings },
+        today,
+        { dueByTopic, englishThisWeek: await daysOfTopicThisWeek(db, person.id, 'english', today) },
+      ),
+    );
   });
 
-  api.get('/episodes/:id', requirePerson, async (c) => {
-    const { settings, today, who } = await episodeContext(c.get('person'));
-    const playable = playableEpisode(content, c.req.param('id'), who, settings, today);
-    if (!playable) return fail(c, 404, 'not-found', 'Episódio não encontrado.');
-    return c.json<PlayableEpisode>(playable);
+  api.get('/topics/:topic', requirePerson, async (c) => {
+    const person = c.get('person');
+    const topic = placementTopicSchema.safeParse(c.req.param('topic'));
+    const page = topic.success
+      ? topicPage(content, topic.data, await studyState(person, await todayFor(person.id)))
+      : null;
+    if (!page) return fail(c, 404, 'not-found', 'Tema não encontrado.');
+    return c.json<TopicPage>(page);
+  });
+
+  api.get('/lessons/:id', requirePerson, async (c) => {
+    const person = c.get('person');
+    const state = await studyState(person, await todayFor(person.id));
+    const page = lessonPage(content, c.req.param('id'), state);
+    if (!page) return fail(c, 404, 'not-found', 'Lição não encontrada.');
+    return c.json<LessonPage>(page);
+  });
+
+  // A round of exercises of a topic, or "mixed": everything already studied.
+  api.get('/practice/:topic', requirePerson, async (c) => {
+    const person = c.get('person');
+    const topic = placementTopicSchema.or(z.literal('mixed')).safeParse(c.req.param('topic'));
+    if (!topic.success) return fail(c, 404, 'not-found', 'Tema não encontrado.');
+    const state = await studyState(person, await todayFor(person.id));
+    const answers = await ownAnswers(await practiceContext(person));
+    return c.json<PracticeRound>(practiceRound(content, topic.data, state, answers, person.id));
+  });
+
+  // The report of a day (today when left out): what was studied and what was done at work.
+  api.get('/report', requirePerson, async (c) => {
+    const person = c.get('person');
+    const settings = await getSettings(db, person.id);
+    const today = await todayFor(person.id);
+    const day = c.req.query('day') ?? today;
+    if (!isAppDate(day) || day > today) return fail(c, 400, 'validation', 'Dia inválido.');
+    return c.json<DayReport>({
+      day,
+      today,
+      study: await studyReport(db, content, person.id, day, settings),
+      work: await workReport(db, person.id, day, settings.dayRolloverHour),
+    });
   });
 
   // ---- Sala de edição, nivelamento and desplugada (Phase 2.5) ----
@@ -534,7 +592,7 @@ export function createApi({ database, content, clock }: ApiDeps) {
     const topic = placementTopicSchema.safeParse(c.req.param('topic'));
     if (!topic.success) return fail(c, 404, 'not-found', 'Fundamento não encontrado.');
     const person = c.get('person');
-    const { today, who } = await episodeContext(person);
+    const today = await todayFor(person.id);
     const done = new Set(
       (await listActivityProgress(db, person.id))
         .filter((a) => a.status !== 'in-progress')
@@ -546,7 +604,6 @@ export function createApi({ database, content, clock }: ApiDeps) {
           await practiceContext(person),
           topic.data,
           c.req.valid('json'),
-          who,
           done,
           today,
           clock(),
@@ -559,8 +616,9 @@ export function createApi({ database, content, clock }: ApiDeps) {
 
   api.get('/unplugged', requirePerson, async (c) => {
     const person = c.get('person');
-    const { today, who } = await episodeContext(person);
-    return c.json<UnpluggedSet>(await unpluggedSet(await practiceContext(person), who, today));
+    return c.json<UnpluggedSet>(
+      await unpluggedSet(await practiceContext(person), await todayFor(person.id)),
+    );
   });
 
   // ---- Ensaios: spaced repetition with FSRS (Phase 2.3) ----

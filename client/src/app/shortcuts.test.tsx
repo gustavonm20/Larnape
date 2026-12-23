@@ -49,7 +49,7 @@ describe('app shell', () => {
     const api = installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE)] });
     const user = userEvent.setup();
     const { client } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Gus.' });
+    await screen.findByRole('heading', { level: 1, name: 'O que você quer estudar hoje?' });
 
     api.state.down = true;
     await client.refetchQueries({ queryKey: ['health'] });
@@ -59,7 +59,7 @@ describe('app shell', () => {
     api.state.down = false;
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Gus.' }),
+      await screen.findByRole('heading', { level: 1, name: 'O que você quer estudar hoje?' }),
     ).toBeTruthy();
     expect(screen.queryByText('O servidor local parou de responder.')).toBeNull();
   });

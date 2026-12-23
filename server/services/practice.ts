@@ -3,7 +3,7 @@
  * - Sala de edição: a wrong answer becomes a card in the Ensaios (origin
  *   "mistake") and a take to redo, until the latest answer is right.
  * - Nivelamento: the question bank of a fundamental and the result, with the
- *   episodes that may be skipped.
+ *   lessons that may be skipped.
  * - Desplugada: the set of the day, without AI, hints or materials.
  */
 import { and, asc, desc, eq } from 'drizzle-orm';
@@ -13,11 +13,10 @@ import { attempt, card, placementResult, studySession } from '../db/schema.ts';
 import { createOwnCard } from './review.ts';
 import type { IsoDate } from '../../shared/domain/calendar.ts';
 import { mistakeCard, seededShuffle } from '../../shared/domain/exercise.ts';
-import { matchesWhen, type PersonContext } from '../../shared/domain/personalize.ts';
-import { canPlace, placementLevel, skippableEpisodes } from '../../shared/domain/placement.ts';
+import { canPlace, placementLevel, skippableLessons } from '../../shared/domain/placement.ts';
 import type { DeckTopic, Exercise } from '../../shared/schemas/content.ts';
 import type { AttemptInput } from '../../shared/schemas/engine.ts';
-import { localize } from '../../shared/schemas/episode.ts';
+import { localize } from '../../shared/schemas/lesson.ts';
 import type {
   EditRoomItem,
   EditRoomView,
@@ -43,6 +42,10 @@ export interface PracticeContext {
   personId: number;
   language: Language;
 }
+
+const needsSound = (exercise: Exercise) =>
+  exercise.type === 'dictation' ||
+  (exercise.type === 'multiple-choice' && exercise.audio !== undefined);
 
 const findExercise = (content: Content, id: string): Exercise | undefined =>
   content.exercises.find((e) => e.id === id);
@@ -79,7 +82,7 @@ export async function noteMistake(ctx: PracticeContext, input: AttemptInput, now
 }
 
 /** The answers that count for the Sala de edição: not the ones of a placement test. */
-async function ownAnswers(ctx: PracticeContext) {
+export async function ownAnswers(ctx: PracticeContext) {
   const rows = await ctx.db
     .select({
       exerciseId: attempt.exerciseId,
@@ -128,7 +131,7 @@ export async function editRoom(ctx: PracticeContext): Promise<EditRoomView> {
 
 /** Placement questions are graded on the spot: an open answer (self-assessed) does not fit. */
 const placementBankOf = (content: Content, topic: DeckTopic) =>
-  content.exercises.filter((e) => e.topic === topic && e.type !== 'open-answer');
+  content.exercises.filter((e) => e.topic === topic && e.type !== 'open-answer' && !needsSound(e));
 
 export async function placementTopics(ctx: PracticeContext): Promise<PlacementTopic[]> {
   const topics = [...new Set(ctx.content.exercises.map((e) => e.topic))].sort();
@@ -153,7 +156,7 @@ export async function placementTopics(ctx: PracticeContext): Promise<PlacementTo
 export function placementBank(ctx: PracticeContext, topic: DeckTopic): PlacementBank {
   const bank = placementBankOf(ctx.content, topic);
   if (!canPlace(bank)) {
-    throw new PracticeError('not-found', 'Ainda não há nivelamento para este fundamento.');
+    throw new PracticeError('not-found', 'Ainda não há teste de nível para este tema.');
   }
   return { topic, bank: bank.map((e) => localize(e, ctx.language)) };
 }
@@ -162,7 +165,6 @@ export async function savePlacement(
   ctx: PracticeContext,
   topic: DeckTopic,
   input: PlacementInput,
-  person: PersonContext,
   done: ReadonlySet<string>,
   day: IsoDate,
   now: Date,
@@ -172,12 +174,12 @@ export async function savePlacement(
   const steps = input.steps.map((step) => {
     const exercise = bank.find((e) => e.id === step.id);
     if (!exercise) {
-      throw new PracticeError('validation', 'Uma questão do nivelamento não existe.');
+      throw new PracticeError('validation', 'Uma questão do teste de nível não existe.');
     }
     return { id: exercise.id, difficulty: exercise.difficulty, correct: step.correct };
   });
   if (new Set(steps.map((s) => s.id)).size !== steps.length) {
-    throw new PracticeError('validation', 'Uma questão do nivelamento veio repetida.');
+    throw new PracticeError('validation', 'Uma questão do teste de nível veio repetida.');
   }
   const level = placementLevel(steps);
   const correct = steps.filter((s) => s.correct).length;
@@ -191,15 +193,13 @@ export async function savePlacement(
     localDay: day,
     createdAt: now.toISOString(),
   });
-  const episodes = ctx.content.episodes.filter(
-    (e) => matchesWhen(e.when, person) && !done.has(e.id),
-  );
+  const lessons = ctx.content.lessons.filter((l) => !done.has(l.id));
   return {
     topic,
     level,
     correct,
     total: steps.length,
-    skippable: skippableEpisodes(episodes, topic, level).map((e) => ({
+    skippable: skippableLessons(lessons, topic, level).map((e) => ({
       id: e.id,
       title: localize(e.title, ctx.language),
     })),
@@ -211,22 +211,13 @@ export async function savePlacement(
 export const UNPLUGGED_SIZE = 6;
 
 /**
- * The unplugged set of the day: practice exercises from the episodes written for
- * the person, the ones already answered first (the real test of what stuck),
- * mixed across topics. Graded on the spot, so no open answers. The same day
+ * The unplugged set of the day: any exercise there is, the ones already answered
+ * first (the real test of what stuck), mixed across topics. Graded on the spot, so no open answers. The same day
  * gives the same set.
  */
-export async function unpluggedSet(
-  ctx: PracticeContext,
-  person: PersonContext,
-  day: IsoDate,
-): Promise<UnpluggedSet> {
-  const ids = ctx.content.episodes
-    .filter((e) => matchesWhen(e.when, person))
-    .flatMap((e) => [...e.rehearsal, ...e.practice]);
-  const pool = [...new Set(ids)]
-    .map((id) => findExercise(ctx.content, id))
-    .filter((e): e is Exercise => e !== undefined && e.type !== 'open-answer');
+export async function unpluggedSet(ctx: PracticeContext, day: IsoDate): Promise<UnpluggedSet> {
+  // No open answers (nobody grades them) and nothing that needs sound.
+  const pool = ctx.content.exercises.filter((e) => e.type !== 'open-answer' && !needsSound(e));
   const answered = new Set((await ownAnswers(ctx)).map((r) => r.exerciseId));
   const seed = `${ctx.personId}-${day}`;
   const seen = seededShuffle(

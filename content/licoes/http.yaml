@@ -1,0 +1,2511 @@
+# Lições de HTTP e APIs (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# A semântica de métodos e códigos segue a RFC 9110. Endereços usam example.com e tokens são falsos.
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: http-pedido-resposta
+  topic: http
+  level: 1
+  group: { pt: Como a web conversa, en: How the web talks }
+  title:
+    pt: 'Pedido e resposta: o que acontece ao abrir uma página'
+    en: 'Request and response: what happens when a page opens'
+  summary:
+    pt: Leia um pedido e uma resposta HTTP e descubra em que ponto a conversa parou.
+    en: Read an HTTP request and response and find out where the conversation stopped.
+  objectives:
+    - pt: Identificar as partes de um pedido e de uma resposta HTTP
+      en: Identify the parts of an HTTP request and response
+    - pt: Separar uma URL em protocolo, servidor, porta, caminho e filtros
+      en: Split a URL into protocol, server, port, path and filters
+    - pt: Distinguir um servidor que respondeu com erro de um servidor que não respondeu
+      en: Tell a server that answered with an error from a server that did not answer
+  intro:
+    pt: 'Dois chamados chegam com o mesmo título: "o sistema caiu". Num deles, a tela mostra "404". No outro, o navegador gira e desiste. Parecem o mesmo problema, mas no primeiro o servidor está vivo e respondeu. Quem sabe ler essa conversa não precisa adivinhar para onde mandar o chamado.'
+    en: 'Two tickets arrive with the same title: "the system is down". In one of them, the screen shows "404". In the other, the browser spins and gives up. They look like the same problem, but in the first one the server is alive and it answered. If you can read that conversation, you do not have to guess where to send the ticket.'
+  content:
+    - heading: { pt: 'Um pedido, uma resposta', en: 'One request, one response' }
+    - text:
+        pt: 'O navegador é o **cliente**. O programa do outro lado é o **servidor**. HTTP é o formato da conversa entre os dois: o cliente manda um **pedido** (request) e o servidor devolve uma **resposta** (response).'
+        en: 'The browser is the **client**. The program on the other side is the **server**. HTTP is the format of the conversation between them: the client sends a **request** and the server gives back a **response**.'
+    - code: |-
+        GET /chamados/42 HTTP/1.1
+        Host: suporte.example.com
+        Accept: text/html
+      lang: HTTP
+      caption:
+        pt: 'O pedido: "me dê a página do chamado 42 do servidor suporte.example.com".'
+        en: 'The request: "give me the page of ticket 42 from the server suporte.example.com" (chamado means ticket).'
+    - code: |-
+        HTTP/1.1 200 OK
+        Content-Type: text/html
+        Content-Length: 1532
+
+        <!doctype html>
+        ...
+      lang: HTTP
+      caption:
+        pt: 'A resposta: "deu certo, e aqui está a página".'
+        en: 'The response: "it worked, and here is the page".'
+    - text:
+        pt: 'A primeira linha do pedido traz o **método** (`GET`, pegar) e o **caminho**. A primeira linha da resposta traz o **código de status** (`200`, deu certo). Depois vêm os **cabeçalhos**, etiquetas no formato `Nome: valor`. Uma linha em branco separa os cabeçalhos do **corpo**, que é o conteúdo em si.'
+        en: 'The first line of the request has the **method** (`GET`) and the **path**. The first line of the response has the **status code** (`200`, it worked). Then come the **headers**, labels in the form `Name: value`. A blank line separates the headers from the **body**, which is the content itself.'
+    - check:
+        id: http-pedido-onde-status
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Você recebeu uma resposta HTTP. Onde olha primeiro para saber se o pedido deu certo?
+          en: You got an HTTP response. Where do you look first to know whether the request worked?
+        options:
+          - id: status
+            correct: true
+            text:
+              {
+                pt: 'No código de status, na primeira linha',
+                en: 'At the status code, on the first line',
+              }
+          - id: tipo
+            text:
+              {
+                pt: 'No Content-Type, que diz se o conteúdo é válido',
+                en: 'At Content-Type, which says whether the content is valid',
+              }
+            feedback:
+              pt: Content-Type diz só o formato do corpo. Uma página de erro também é text/html.
+              en: Content-Type only tells the format of the body. An error page is text/html too.
+          - id: corpo
+            text:
+              {
+                pt: 'No corpo, procurando a palavra "erro"',
+                en: 'At the body, looking for the word "error"',
+              }
+            feedback:
+              pt: O corpo ajuda a entender o detalhe, mas o resultado já vem dito antes dele, no código de status.
+              en: The body helps with the detail, but the result is already stated before it, in the status code.
+        explanation:
+          pt: O código de status resume o resultado em um número. É ele que programas e pessoas consultam antes de ler o resto.
+          en: The status code sums up the result in one number. Programs and people check it before reading the rest.
+    - heading: { pt: A URL diz para onde ir, en: The URL says where to go }
+    - text:
+        pt: 'Veja as partes de `https://suporte.example.com:8443/chamados?status=aberto#topo`:'
+        en: 'Look at the parts of `https://suporte.example.com:8443/chamados?status=aberto#topo`:'
+    - table:
+        head: [{ pt: Parte, en: Part }, { pt: O que diz, en: What it says }]
+        rows:
+          - [
+              '`https`',
+              {
+                pt: 'Como conversar. Com o "s", a conversa vai cifrada',
+                en: 'How to talk. With the "s", the conversation is encrypted',
+              },
+            ]
+          - ['`suporte.example.com`', { pt: Qual servidor, en: Which server }]
+          - [
+              '`8443`',
+              {
+                pt: 'Qual porta. Se faltar, vale 443 no https e 80 no http',
+                en: 'Which port. When missing, it is 443 for https and 80 for http',
+              },
+            ]
+          - [
+              '`/chamados`',
+              {
+                pt: 'Qual caminho, ou seja, o que você quer do servidor',
+                en: 'Which path, that is, what you want from the server',
+              },
+            ]
+          - [
+              '`?status=aberto`',
+              {
+                pt: 'Detalhes do pedido, como um filtro',
+                en: 'Details of the request, such as a filter',
+              },
+            ]
+          - [
+              '`#topo`',
+              {
+                pt: 'Um ponto da página. Fica no navegador e nunca vai para o servidor',
+                en: 'A spot on the page. It stays in the browser and never goes to the server',
+              },
+            ]
+    - check:
+        id: http-pedido-porta-padrao
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O firewall precisa liberar o acesso a `https://intranet.example.com/rh`. Qual porta do servidor?'
+          en: 'The firewall must allow access to `https://intranet.example.com/rh`. Which server port?'
+        options:
+          - id: p443
+            correct: true
+            code: '443'
+          - id: p80
+            code: '80'
+            feedback:
+              pt: 80 é o padrão do http, sem o "s". O endereço usa https.
+              en: 80 is the default of http, without the "s". The address uses https.
+          - id: p8443
+            code: '8443'
+            feedback:
+              pt: 8443 só vale quando está escrita na URL. Aqui não há porta escrita.
+              en: 8443 only applies when it is written in the URL. There is no port written here.
+        explanation:
+          pt: 'Quando a URL não mostra a porta, o navegador usa a padrão do protocolo: 443 para https e 80 para http.'
+          en: 'When the URL shows no port, the browser uses the default of the protocol: 443 for https and 80 for http.'
+    - heading: { pt: Onde a conversa pode parar, en: Where the conversation can stop }
+    - list:
+        - {
+            pt: 'O nome do servidor vira um endereço IP (DNS).',
+            en: 'The name of the server becomes an IP address (DNS).',
+          }
+        - {
+            pt: 'O computador abre uma conexão com esse IP e essa porta.',
+            en: 'The computer opens a connection to that IP and port.',
+          }
+        - {
+            pt: 'No https, os dois combinam a cifra e o certificado é conferido.',
+            en: 'With https, both sides agree on encryption and the certificate is checked.',
+          }
+        - { pt: 'Só então vai o pedido HTTP.', en: 'Only then does the HTTP request go out.' }
+        - {
+            pt: 'O servidor responde com um código de status.',
+            en: 'The server answers with a status code.',
+          }
+      ordered: true
+    - warning:
+        pt: 'Tratar `404` como "o servidor caiu" é um engano comum. Se existe um código de status, os passos 1 a 4 funcionaram e alguém respondeu. Quando o servidor está fora do ar ou a rede falha, não vem código nenhum: vem tempo esgotado, conexão recusada ou nome não encontrado.'
+        en: 'Reading `404` as "the server is down" is a common mistake. If there is a status code, steps 1 to 4 worked and someone answered. When the server is off or the network fails, there is no code at all: you get a timeout, a refused connection or a name that is not found.'
+    - check:
+        id: http-pedido-404-vivo
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: se a página mostra `404`, o pedido chegou a um servidor.'
+          en: 'True or false: if the page shows `404`, the request reached a server.'
+        answer: true
+        wrongFeedback:
+          pt: É verdadeiro. Um código de status só existe porque alguém respondeu.
+          en: It is true. A status code only exists because someone answered.
+        justifications:
+          - id: respondeu
+            correct: true
+            text:
+              {
+                pt: Quem escreve o código de status é o lado que responde,
+                en: The status code is written by the side that answers,
+              }
+          - id: navegador
+            text:
+              {
+                pt: O navegador mostra 404 sozinho quando a rede falha,
+                en: The browser shows 404 by itself when the network fails,
+              }
+            feedback:
+              pt: Quando a rede falha, o navegador mostra um erro de conexão, sem código HTTP.
+              en: When the network fails, the browser shows a connection error, with no HTTP code.
+          - id: dns
+            text:
+              {
+                pt: O 404 quer dizer que o nome do servidor não foi encontrado,
+                en: 404 means the server name was not found,
+              }
+            feedback:
+              pt: Nome não encontrado é erro de DNS, antes do HTTP. No 404, o que não foi achado é a página.
+              en: A name that is not found is a DNS error, before HTTP. With 404, what was not found is the page.
+        explanation:
+          pt: 'O 404 diz "cheguei, procurei esse caminho e não achei". Por isso vale conferir o endereço digitado antes de mexer na rede.'
+          en: '404 says "I got your request, looked for that path and did not find it". So check the typed address before touching the network.'
+    - tip:
+        pt: 'No navegador, aperte `F12`, abra a aba **Rede** (Network) e recarregue a página. Cada linha é um pedido, com método, caminho e código. A linha em vermelho costuma ser o começo da investigação.'
+        en: 'In the browser, press `F12`, open the **Network** tab and reload the page. Each line is a request, with method, path and code. The red line is usually where the investigation starts.'
+  practice:
+    - id: http-pedido-partes-url
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada parte da URL ao que ela diz.
+        en: Match each part of the URL with what it says.
+      pairs:
+        - id: protocolo
+          left: { code: 'https' }
+          right: { text: { pt: Como conversar, en: How to talk } }
+          feedback:
+            { pt: O começo da URL é o protocolo., en: The start of the URL is the protocol. }
+        - id: servidor
+          left: { code: 'suporte.example.com' }
+          right: { text: { pt: Com qual servidor falar, en: Which server to talk to } }
+          feedback:
+            {
+              pt: O nome com pontos aponta para o servidor.,
+              en: The name with dots points to the server.,
+            }
+        - id: caminho
+          left: { code: '/relatorios/mensal' }
+          right:
+            { text: { pt: O que você quer desse servidor, en: What you want from that server } }
+          feedback:
+            {
+              pt: O que começa com barra depois do servidor é o caminho.,
+              en: What starts with a slash after the server is the path.,
+            }
+        - id: filtro
+          left: { code: '?mes=3' }
+          right:
+            {
+              text:
+                {
+                  pt: 'Um detalhe do pedido, como um filtro',
+                  en: 'A detail of the request, such as a filter',
+                },
+            }
+          feedback:
+            {
+              pt: Depois da interrogação vêm os detalhes do pedido.,
+              en: The details of the request come after the question mark.,
+            }
+      explanation:
+        pt: 'Leia a URL da esquerda para a direita: como, com quem, o quê e com quais detalhes.'
+        en: 'Read the URL from left to right: how, with whom, what and with which details.'
+    - id: http-pedido-ordem
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: 'Este é o registro de uma visita a `https://suporte.example.com/chamados`. Ponha as linhas na ordem em que aconteceram.'
+        en: 'This is the record of a visit to `https://suporte.example.com/chamados`. Put the lines in the order they happened.'
+      lines:
+        - 'DNS suporte.example.com = 203.0.113.10'
+        - 'TCP 203.0.113.10:443 OK'
+        - 'TLS suporte.example.com OK'
+        - '> GET /chamados HTTP/1.1'
+        - '< HTTP/1.1 200 OK'
+      wrongFeedback:
+        pt: 'Pense no que cada passo precisa ter pronto: sem IP não há conexão, e sem conexão não há pedido.'
+        en: 'Think of what each step needs: with no IP there is no connection, and with no connection there is no request.'
+      explanation:
+        pt: 'Primeiro o nome vira IP, depois abre a conexão, depois vem a cifra do https. O sinal `>` marca o pedido que sai e `<` marca a resposta que chega.'
+        en: 'First the name becomes an IP, then the connection opens, then comes the encryption of https. The `>` sign marks the request going out and `<` marks the response coming in.'
+    - id: http-pedido-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete o pedido que pega a página `/relatorios` do servidor `intranet.example.com`.'
+        en: 'Fill in the request that gets the page `/relatorios` from the server `intranet.example.com`.'
+      code: |-
+        [[1]] /relatorios HTTP/1.1
+        [[2]]: intranet.example.com
+      blanks:
+        - id: '1'
+          accept: [GET]
+          near:
+            - answer: get
+              feedback:
+                pt: O método é esse mesmo, mas se escreve em maiúsculas.
+                en: That is the right method, but it is written in capital letters.
+            - answer: POST
+              feedback:
+                pt: POST envia dados. Para só pegar uma página, o método é outro.
+                en: POST sends data. To just get a page, the method is another one.
+        - id: '2'
+          accept: [Host, host, HOST]
+          near:
+            - answer: Server
+              feedback:
+                pt: Server aparece na resposta e fala do programa que respondeu. O pedido usa outro cabeçalho.
+                en: Server shows up in the response and names the program that answered. The request uses another header.
+      wrongFeedback:
+        pt: Falta o método que só lê ou o cabeçalho que diz qual servidor você quer.
+        en: The method that only reads or the header that says which server you want is missing.
+      explanation:
+        pt: 'GET pede uma leitura. O cabeçalho Host é obrigatório no HTTP/1.1, porque um mesmo IP pode hospedar vários sites.'
+        en: 'GET asks to read. The Host header is required in HTTP/1.1, because a single IP can host several sites.'
+    - id: http-pedido-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O servidor está no ar, mas esta página nunca existiu nele. Qual resposta você espera?
+        en: The server is running, but this page never existed on it. Which response do you expect?
+      code: |-
+        GET /cardapio-antigo HTTP/1.1
+        Host: intranet.example.com
+      options:
+        - id: nao-achou
+          correct: true
+          code: HTTP/1.1 404 Not Found
+        - id: ok
+          code: HTTP/1.1 200 OK
+          feedback:
+            pt: 200 diria que a página foi encontrada e entregue.
+            en: 200 would say that the page was found and delivered.
+        - id: tempo
+          text:
+            {
+              pt: 'Nenhuma: o navegador esgota o tempo de espera',
+              en: 'None: the browser times out',
+            }
+          feedback:
+            pt: Isso acontece quando ninguém responde. Aqui o servidor está no ar, e ele avisa que não achou.
+            en: That happens when no one answers. Here the server is running, and it says it did not find the page.
+      explanation:
+        pt: Um servidor no ar responde até quando não tem o que foi pedido. O 404 é essa resposta.
+        en: A running server answers even when it does not have what was asked for. 404 is that answer.
+    - id: http-pedido-quem-comeca
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: no HTTP comum, o servidor manda uma página nova ao navegador sem ninguém pedir.'
+        en: 'True or false: in ordinary HTTP, the server sends a new page to the browser without anyone asking.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A conversa sempre começa com um pedido do cliente.
+        en: It is false. The conversation always starts with a request from the client.
+      justifications:
+        - id: cliente
+          correct: true
+          text:
+            {
+              pt: Toda resposta existe porque um cliente pediu antes,
+              en: Every response exists because a client asked first,
+            }
+        - id: guarda
+          text:
+            {
+              pt: O servidor guarda a lista de quem está com a página aberta e avisa todos,
+              en: The server keeps a list of who has the page open and tells everyone,
+            }
+          feedback:
+            pt: O HTTP comum não faz isso. Páginas que se atualizam sozinhas têm um código que fica pedindo de novo ou usam outra técnica.
+            en: Ordinary HTTP does not do that. Pages that update by themselves have code that keeps asking again or use another technique.
+        - id: metade
+          text:
+            {
+              pt: 'Cada lado começa a conversa metade das vezes',
+              en: 'Each side starts the conversation half of the time',
+            }
+          feedback:
+            pt: Os papéis são fixos. O cliente pede e o servidor responde.
+            en: The roles are fixed. The client asks and the server answers.
+      explanation:
+        pt: 'É por isso que um painel aberto há uma hora pode mostrar dados velhos: sem um novo pedido, nada muda na tela.'
+        en: 'That is why a dashboard left open for an hour can show old data: with no new request, nothing changes on the screen.'
+    - id: http-pedido-nome-nao-achado
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O navegador de uma usuária mostra "não foi possível encontrar o endereço IP do servidor". O que isso diz?'
+        en: 'A user sees "the server IP address could not be found" in her browser. What does that tell you?'
+      options:
+        - id: antes
+          correct: true
+          text:
+            {
+              pt: 'O problema é no DNS, e nenhum pedido HTTP saiu',
+              en: 'The problem is in DNS, and no HTTP request went out',
+            }
+        - id: pagina
+          text:
+            {
+              pt: 'A página foi apagada do servidor, que devolveu um 404',
+              en: 'The page was deleted from the server, which gave back a 404',
+            }
+          feedback:
+            pt: Para devolver 404, o servidor precisa ser alcançado. Aqui nem o IP dele é conhecido.
+            en: To give back a 404, the server must be reached. Here not even its IP is known.
+        - id: senha
+          text:
+            {
+              pt: 'A usuária digitou a senha errada no site',
+              en: 'The user typed the wrong password on the site',
+            }
+          feedback:
+            pt: A senha só entra em jogo depois que a página abre.
+            en: The password only matters after the page opens.
+        - id: servidor
+          text:
+            {
+              pt: 'O servidor recebeu o pedido e travou ao responder',
+              en: 'The server got the request and froze while answering',
+            }
+          feedback:
+            pt: Sem o IP, o computador não sabe para onde mandar o pedido. Ele não saiu.
+            en: Without the IP, the computer does not know where to send the request. It never left.
+      explanation:
+        pt: Transformar o nome em IP é o primeiro passo. Se ele falha, confira o nome digitado, o DNS do computador e a VPN.
+        en: Turning the name into an IP is the first step. If it fails, check the typed name, the DNS settings of the computer and the VPN.
+    - id: http-pedido-bug-painel
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A TV da equipe devia mostrar só os chamados abertos, mas mostra todos. Qual linha da configuração tem o erro?'
+        en: 'The team TV should show only the open tickets (status=aberto), but it shows all of them. Which line of the settings has the mistake?'
+      code: |-
+        nome: TV do suporte
+        servidor: https://suporte.example.com
+        caminho: /chamados#status=aberto
+        recarregar: 60s
+      bugLine: 3
+      fix: 'caminho: /chamados?status=aberto'
+      lineFeedback:
+        '2':
+          pt: O servidor está certo. Tanto que a lista aparece, só que inteira.
+          en: The server is right. The list does show up, only it is the whole list.
+        '4':
+          pt: Recarregar a cada 60 segundos não muda o filtro.
+          en: Reloading every 60 seconds does not change the filter.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure a parte do endereço que não chega ao servidor.
+        en: This line is right. Look for the part of the address that never reaches the server.
+      explanation:
+        pt: 'O que vem depois de `#` fica no navegador. O servidor recebeu só `/chamados` e devolveu tudo. O filtro vai depois de `?`.'
+        en: 'What comes after `#` stays in the browser. The server only received `/chamados` and gave back everything. The filter goes after `?`.'
+    - id: http-pedido-dois-sintomas
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'No seu computador, `https://ponto.example.com` devolve `503` (serviço indisponível). No de um colega em casa, o mesmo endereço dá tempo esgotado. O que concluir?'
+        en: 'On your computer, `https://ponto.example.com` gives back `503` (service unavailable). On the computer of a colleague at home, the same address times out. What do you conclude?'
+      options:
+        - id: dois
+          correct: true
+          text:
+            {
+              pt: 'São dois problemas: o serviço falhou, e o pedido do colega nem chega',
+              en: "There are two problems: the service failed, and the colleague's request does not even arrive",
+            }
+        - id: um-servidor
+          text:
+            {
+              pt: 'É um problema só, no servidor, que respondeu de duas formas diferentes',
+              en: 'It is a single problem, in the server, which answered in two different ways',
+            }
+          feedback:
+            pt: Tempo esgotado não é uma resposta do servidor, é a falta dela.
+            en: A timeout is not an answer from the server, it is the lack of one.
+        - id: so-rede
+          text:
+            {
+              pt: 'O serviço está bem, e as duas redes é que estão com defeito',
+              en: 'The service is fine, and both networks are the ones failing',
+            }
+          feedback:
+            pt: Se a sua rede estivesse com defeito, você não receberia o 503. Ele veio de alguém.
+            en: If your network were failing, you would not get the 503. It came from someone.
+      explanation:
+        pt: 'O 503 prova que o seu pedido chegou e o serviço não deu conta. O tempo esgotado mostra que o pedido do colega parou antes, por exemplo por falta de VPN. Vale investigar os dois.'
+        en: 'The 503 proves that your request arrived and the service could not cope. The timeout shows that the request of the colleague stopped earlier, for example because the VPN is off. Both are worth looking into.'
+    - id: http-pedido-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um usuário escreve: "a intranet caiu, aparece 404 em `https://intranet.example.com/ferias-antigo`". Escreva a sua resposta para ele, dizendo o que o 404 significa e o que vocês vão conferir.'
+        en: 'A user writes: "the intranet is down, I see 404 at `https://intranet.example.com/ferias-antigo`". Write your answer to them, saying what 404 means and what you will check together.'
+      modelAnswer:
+        pt: 'A intranet está no ar: o 404 é uma resposta dela, dizendo que esse endereço não existe mais. Abra `https://intranet.example.com` e procure a página de férias pelo menu. Se você entrou por um favorito antigo, me diga qual, que a gente troca. Se a página inicial também não abrir, me avise, porque aí o problema é outro.'
+        en: 'The intranet is running: 404 is an answer from it, saying that this address no longer exists. Open `https://intranet.example.com` and look for the time-off page in the menu. If you came from an old bookmark, tell me which one and we will replace it. If the home page does not open either, let me know, because then it is a different problem.'
+      rubric:
+        - { pt: Diz que o servidor respondeu, en: Says that the server answered }
+        - {
+            pt: Explica que o 404 fala daquele endereço,
+            en: Explains that 404 is about that address,
+          }
+        - {
+            pt: 'Propõe um teste simples, como abrir a página inicial',
+            en: 'Suggests a simple test, such as opening the home page',
+          }
+        - {
+            pt: 'Usa palavras que o usuário entende, sem culpar ninguém',
+            en: 'Uses words the user understands, without blaming anyone',
+          }
+      explanation:
+        pt: Traduzir o código para uma frase simples evita um chamado enviado à equipe errada e deixa o usuário mais tranquilo.
+        en: Turning the code into a plain sentence avoids a ticket sent to the wrong team and reassures the user.
+  takeaways:
+    - pt: HTTP é um pedido do cliente e uma resposta do servidor.
+      en: HTTP is one request from the client and one response from the server.
+    - pt: Se veio um código de status, alguém respondeu. Sem código, o problema está antes do HTTP.
+      en: If a status code came back, someone answered. With no code, the problem is before HTTP.
+    - pt: 'Na URL, o que vem depois de ? vai para o servidor. O que vem depois de # não vai.'
+      en: 'In a URL, what comes after ? goes to the server. What comes after # does not.'
+
+- id: http-metodos-status
+  topic: http
+  level: 2
+  group: { pt: Como a web conversa, en: How the web talks }
+  title:
+    pt: Métodos e códigos de status
+    en: Methods and status codes
+  summary:
+    pt: Leia uma linha de log e saiba o que foi pedido, no que deu e quem precisa agir.
+    en: Read a log line and know what was asked, how it went and who needs to act.
+  objectives:
+    - pt: Escolher o método certo para ler, criar, alterar ou remover
+      en: Choose the right method to read, create, change or delete
+    - pt: Usar o primeiro algarismo do código para decidir onde investigar
+      en: Use the first digit of the code to decide where to investigate
+    - pt: Prever o que acontece quando um pedido é repetido
+      en: Predict what happens when a request is repeated
+  intro:
+    pt: 'A integração que abre chamados falhou de madrugada. O log tem três linhas: `POST /chamados 201`, `POST /chamados 400` e `GET /chamados/88 500`. Quem lê métodos e códigos sabe na hora que a primeira deu certo, a segunda é com quem enviou e a terceira é com a equipe do servidor.'
+    en: 'The integration that opens tickets failed overnight. The log has three lines: `POST /chamados 201`, `POST /chamados 400` and `GET /chamados/88 500` (chamados means tickets). If you can read methods and codes, you know right away that the first one worked, the second is for whoever sent it and the third is for the server team.'
+  content:
+    - heading: { pt: O método diz a intenção, en: The method states the intention }
+    - table:
+        head:
+          [
+            { pt: Método, en: Method },
+            { pt: Intenção, en: Intention },
+            { pt: Exemplo, en: Example },
+          ]
+        rows:
+          - ['`GET`', { pt: Ler, en: Read }, '`GET /chamados/42`']
+          - [
+              '`POST`',
+              {
+                pt: Criar um item novo ou disparar uma ação,
+                en: Create a new item or start an action,
+              },
+              '`POST /chamados`',
+            ]
+          - [
+              '`PUT`',
+              {
+                pt: Trocar o item inteiro pelo que você enviou,
+                en: Replace the whole item with what you sent,
+              },
+              '`PUT /chamados/42`',
+            ]
+          - [
+              '`PATCH`',
+              { pt: Mudar só alguns campos, en: Change only some fields },
+              '`PATCH /chamados/42`',
+            ]
+          - ['`DELETE`', { pt: Remover, en: Delete }, '`DELETE /chamados/42`']
+    - text:
+        pt: 'Repetir um `GET` não muda nada no servidor. Repetir um `PUT` ou um `DELETE` deixa tudo no mesmo estado final: o chamado 42 removido duas vezes continua só removido. O nome disso é **idempotente**. Já dois `POST` iguais podem criar dois chamados.'
+        en: 'Repeating a `GET` changes nothing on the server. Repeating a `PUT` or a `DELETE` leaves everything in the same final state: ticket 42 deleted twice is still just deleted. The name for this is **idempotent**. But two equal `POST` requests can create two tickets.'
+    - check:
+        id: http-metodos-repetir
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'A conexão caiu no meio de um pedido, e você não sabe se ele chegou. Qual destes é arriscado repetir sem conferir antes?'
+          en: 'The connection dropped in the middle of a request, and you do not know if it arrived. Which of these is risky to repeat without checking first?'
+        options:
+          - id: post
+            correct: true
+            code: POST /chamados
+          - id: get
+            code: GET /chamados/42
+            feedback:
+              pt: GET só lê. Repetir não muda nada no servidor.
+              en: GET only reads. Repeating it changes nothing on the server.
+          - id: put
+            code: PUT /chamados/42
+            feedback:
+              pt: PUT troca o chamado 42 pelo mesmo conteúdo. Duas vezes dá no mesmo que uma.
+              en: PUT replaces ticket 42 with the same content. Twice is the same as once.
+          - id: delete
+            code: DELETE /chamados/42
+            feedback:
+              pt: Se o 42 já foi removido, a segunda vez não remove mais nada.
+              en: If 42 is already gone, the second time deletes nothing else.
+        explanation:
+          pt: Se o primeiro POST tinha chegado, o segundo cria um chamado duplicado. Antes de repetir, procure se o item já existe.
+          en: If the first POST had arrived, the second one creates a duplicate ticket. Before repeating, look for the item to see if it already exists.
+    - heading: { pt: O primeiro algarismo já diz muito, en: The first digit already says a lot }
+    - table:
+        head:
+          [
+            { pt: Família, en: Family },
+            { pt: Quer dizer, en: Means },
+            { pt: Onde olhar, en: Where to look },
+          ]
+        rows:
+          - ['`2xx`', { pt: Deu certo, en: It worked }, { pt: Nada a fazer, en: Nothing to do }]
+          - [
+              '`3xx`',
+              {
+                pt: Siga para outro endereço ou use a cópia que você já tem,
+                en: Go to another address or use the copy you already have,
+              },
+              { pt: O endereço, en: The address },
+            ]
+          - [
+              '`4xx`',
+              {
+                pt: O servidor não aceitou este pedido,
+                en: The server did not accept this request,
+              },
+              { pt: 'O pedido: endereço, dados, login', en: 'The request: address, data, login' },
+            ]
+          - [
+              '`5xx`',
+              { pt: O servidor falhou ao atender, en: The server failed to handle it },
+              { pt: O servidor e os logs dele, en: The server and its logs },
+            ]
+    - check:
+        id: http-metodos-familia-500
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Um relatório devolve `500` para todo mundo desde cedo. Por onde começar?'
+          en: 'A report has been giving back `500` to everyone since early morning. Where do you start?'
+        options:
+          - id: logs
+            correct: true
+            text: { pt: Pelos logs do servidor, en: With the server logs }
+          - id: cache
+            text:
+              {
+                pt: Limpando o cache do navegador de cada usuário,
+                en: By clearing the browser cache of each user,
+              }
+            feedback:
+              pt: O 5xx nasce no servidor. Mexer em cada navegador não muda isso.
+              en: 5xx is born on the server. Touching each browser does not change that.
+          - id: url
+            text:
+              {
+                pt: Conferindo se o endereço foi digitado certo,
+                en: By checking whether the address was typed right,
+              }
+            feedback:
+              pt: Endereço errado daria 404. O 500 diz que o servidor achou o que fazer e falhou.
+              en: A wrong address would give 404. 500 says the server knew what to do and failed.
+        explanation:
+          pt: A família 5xx fala de falha no servidor. O detalhe do erro fica nos logs dele, e raramente aparece na tela.
+          en: The 5xx family is about failure on the server. The detail of the error is in its logs, and rarely shows on the screen.
+    - heading: { pt: Os códigos que você mais vai ver, en: The codes you will see most }
+    - table:
+        head: [{ pt: Código, en: Code }, { pt: O que diz, en: What it says }]
+        rows:
+          - ['`200`', { pt: 'Certo, aqui está', en: 'OK, here it is' }]
+          - ['`201`', { pt: Criado, en: Created }]
+          - [
+              '`204`',
+              { pt: 'Certo, e não há nada para mostrar', en: 'OK, and there is nothing to show' },
+            ]
+          - ['`301`', { pt: Mudou de endereço para sempre, en: Moved to another address for good }]
+          - [
+              '`400`',
+              {
+                pt: O pedido está malformado ou com dados inválidos,
+                en: The request is malformed or has invalid data,
+              },
+            ]
+          - ['`401`', { pt: Não sei quem você é, en: I do not know who you are }]
+          - [
+              '`403`',
+              { pt: 'Você não tem permissão para isso', en: 'You are not allowed to do this' },
+            ]
+          - [
+              '`404`',
+              {
+                pt: Não achei esse endereço ou esse item,
+                en: I did not find that address or that item,
+              },
+            ]
+          - [
+              '`429`',
+              { pt: 'Pedidos demais, espere um pouco', en: 'Too many requests, wait a little' },
+            ]
+          - [
+              '`500`',
+              {
+                pt: O servidor falhou de um jeito inesperado,
+                en: The server failed in an unexpected way,
+              },
+            ]
+          - [
+              '`502` / `504`',
+              {
+                pt: 'Quem está na frente, como um proxy, recebeu uma resposta inválida (502) ou nenhuma a tempo (504) de quem está atrás',
+                en: 'Whoever is in front, such as a proxy, got an invalid answer (502) or no answer in time (504) from whoever is behind',
+              },
+            ]
+          - [
+              '`503`',
+              {
+                pt: 'Fora de serviço por enquanto, por excesso de carga ou manutenção',
+                en: 'Out of service for now, because of overload or maintenance',
+              },
+            ]
+    - warning:
+        pt: 'O nome oficial do `401` é "Unauthorized", que parece falar de permissão. Na prática, ele quer dizer que falta um login válido. Quem fala de permissão é o `403`. Trocar os dois faz você pedir acesso para quem só precisava entrar de novo.'
+        en: 'The official name of `401` is "Unauthorized", which sounds like permission. In practice, it means a valid login is missing. The one about permission is `403`. If you mix them up, you end up requesting access for someone who only had to sign in again.'
+    - check:
+        id: http-metodos-403
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Um analista entra no sistema sem problema, mas a tela de salários devolve `403`. O que ele precisa?'
+          en: 'An analyst signs in to the system with no trouble, but the salaries screen gives back `403`. What does he need?'
+        options:
+          - id: permissao
+            correct: true
+            text:
+              {
+                pt: 'De permissão para essa tela, se for o caso',
+                en: 'Permission for that screen, if he should have it',
+              }
+          - id: senha
+            text:
+              {
+                pt: 'De uma senha nova, porque a atual expirou',
+                en: 'A new password, because the current one expired',
+              }
+            feedback:
+              pt: Senha expirada impediria o login, e o código seria 401. Ele já entrou.
+              en: An expired password would block the sign-in, and the code would be 401. He is already in.
+          - id: link
+            text:
+              {
+                pt: 'Do link certo, porque a tela mudou de lugar',
+                en: 'The right link, because the screen moved',
+              }
+            feedback:
+              pt: Se a tela tivesse sumido, o código comum seria 404.
+              en: If the screen were gone, the usual code would be 404.
+        explanation:
+          pt: 'No 403 o servidor sabe quem está pedindo e recusa. Antes de liberar, confirme com o responsável se a pessoa deve mesmo ver aquilo.'
+          en: 'With 403 the server knows who is asking and refuses. Before granting access, confirm with the person in charge that they really should see it.'
+    - tip:
+        pt: 'Ao passar um erro para outra equipe, mande quatro coisas: **método, caminho, código e horário**. Com elas, quem cuida do servidor acha a linha certa no log em vez de pedir um print.'
+        en: 'When you hand an error to another team, send four things: **method, path, code and time**. With them, whoever runs the server finds the right log line instead of asking for a screenshot.'
+  practice:
+    - id: http-metodos-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada tarefa ao pedido que faz isso.
+        en: Match each task with the request that does it.
+      pairs:
+        - id: ler
+          left: { text: { pt: Ver o chamado 42, en: See ticket 42 } }
+          right: { code: GET /chamados/42 }
+          feedback:
+            {
+              pt: Ver é ler. O método de leitura é GET.,
+              en: Seeing is reading. The method for reading is GET.,
+            }
+        - id: criar
+          left: { text: { pt: Abrir um chamado novo, en: Open a new ticket } }
+          right: { code: POST /chamados }
+          feedback:
+            {
+              pt: O chamado novo ainda não tem número. Você envia para a lista com POST.,
+              en: The new ticket has no number yet. You send it to the list with POST.,
+            }
+        - id: mudar
+          left:
+            {
+              text:
+                {
+                  pt: Mudar só o responsável do chamado 42,
+                  en: Change only the owner of ticket 42,
+                },
+            }
+          right: { code: PATCH /chamados/42 }
+          feedback:
+            {
+              pt: Para mudar só um campo existe o PATCH.,
+              en: To change only one field there is PATCH.,
+            }
+        - id: remover
+          left: { text: { pt: Remover o chamado 42, en: Delete ticket 42 } }
+          right: { code: DELETE /chamados/42 }
+          feedback:
+            {
+              pt: Remover é DELETE no endereço do próprio item.,
+              en: Deleting is DELETE on the address of the item itself.,
+            }
+      explanation:
+        pt: O caminho diz sobre o que é o pedido, e o método diz o que fazer com isso. O mesmo caminho serve a vários métodos.
+        en: The path says what the request is about, and the method says what to do with it. The same path works with several methods.
+    - id: http-metodos-criado
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: 'Você enviou `POST /chamados` e o chamado foi criado. Qual código descreve melhor esse resultado?'
+        en: 'You sent `POST /chamados` and the ticket was created. Which code describes that result best?'
+      options:
+        - id: c201
+          correct: true
+          code: '201'
+        - id: c204
+          code: '204'
+          feedback:
+            pt: 204 diz que deu certo e não há nada para mostrar. É comum depois de remover algo.
+            en: 204 says it worked and there is nothing to show. It is common after deleting something.
+        - id: c301
+          code: '301'
+          feedback:
+            pt: 301 manda ir para outro endereço. Nada foi criado.
+            en: 301 sends you to another address. Nothing was created.
+        - id: c400
+          code: '400'
+          feedback:
+            pt: 400 diz que o servidor recusou os dados enviados.
+            en: 400 says that the server refused the data you sent.
+      explanation:
+        pt: 201 é o "criado". Muitas APIs mandam junto o endereço do item novo no cabeçalho Location.
+        en: 201 is "created". Many APIs also send the address of the new item in the Location header.
+    - id: http-metodos-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete: mudar **só** o status do chamado 42, com uma resposta que deu certo e devolve o chamado atualizado.'
+        en: 'Fill in: change **only** the status of ticket 42, with a response that worked and returns the updated ticket.'
+      code: |-
+        [[1]] /chamados/42 HTTP/1.1
+        Host: api.example.com
+
+        {"status": "fechado"}
+
+        HTTP/1.1 [[2]] OK
+      blanks:
+        - id: '1'
+          accept: [PATCH]
+          near:
+            - answer: PUT
+              feedback:
+                pt: PUT troca o chamado inteiro. Se você manda só o status, os outros campos podem se perder.
+                en: PUT replaces the whole ticket. If you only send the status, the other fields may be lost.
+            - answer: POST
+              feedback:
+                pt: POST costuma criar um item novo. O chamado 42 já existe.
+                en: POST usually creates a new item. Ticket 42 already exists.
+        - id: '2'
+          accept: ['200']
+          near:
+            - answer: '204'
+              feedback:
+                pt: 204 é para quando não há nada a devolver. Aqui o chamado volta, e o nome ao lado é OK.
+                en: 204 is for when there is nothing to return. Here the ticket comes back, and the name next to it is OK.
+            - answer: '201'
+              feedback:
+                pt: 201 é para algo criado. Aqui um chamado que já existia mudou.
+                en: 201 is for something created. Here an existing ticket changed.
+      wrongFeedback:
+        pt: Procure o método que muda só alguns campos e o código cujo nome é OK.
+        en: Look for the method that changes only some fields and the code whose name is OK.
+      explanation:
+        pt: PATCH leva só o que muda. O 200 acompanha uma resposta que deu certo e traz conteúdo.
+        en: PATCH carries only what changes. 200 comes with a response that worked and brings content.
+    - id: http-metodos-prever-delete
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'O chamado 42 existe e você tem permissão. Os dois pedidos saem nesta ordem. Qual é o resultado mais comum do segundo?'
+        en: 'Ticket 42 exists and you have permission. The two requests go out in this order. What is the most common result of the second one?'
+      code: |-
+        DELETE /chamados/42   -> 204
+        GET    /chamados/42   -> ?
+      options:
+        - id: c404
+          correct: true
+          code: '404'
+        - id: c200
+          code: '200'
+          feedback:
+            pt: 200 traria o chamado, mas ele acabou de ser removido.
+            en: 200 would bring the ticket, but it was just deleted.
+        - id: c204
+          code: '204'
+          feedback:
+            pt: O 204 foi a resposta da remoção. Ler algo que não existe mais é outro caso.
+            en: 204 was the answer to the deletion. Reading something that no longer exists is another case.
+        - id: c500
+          code: '500'
+          feedback:
+            pt: Pedir um item que não existe não é defeito do servidor. Ele sabe responder a isso.
+            en: Asking for an item that does not exist is not a server failure. It knows how to answer that.
+      explanation:
+        pt: O item se foi, então o servidor responde que não o encontrou. É também um bom jeito de conferir se a remoção funcionou.
+        en: The item is gone, so the server answers that it did not find it. It is also a good way to check that the deletion worked.
+    - id: http-metodos-delete-duas
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: mandar `DELETE /chamados/42` duas vezes pode remover dois chamados.'
+        en: 'True or false: sending `DELETE /chamados/42` twice can delete two tickets.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Os dois pedidos falam do mesmo chamado, o 42.
+        en: It is false. Both requests are about the same ticket, 42.
+      justifications:
+        - id: mesmo
+          correct: true
+          text:
+            {
+              pt: 'O alvo é o mesmo, e removê-lo de novo não muda o estado final',
+              en: 'The target is the same, and deleting it again does not change the final state',
+            }
+        - id: proximo
+          text:
+            {
+              pt: 'Na segunda vez, o servidor passa para o próximo número, o 43',
+              en: 'The second time, the server moves on to the next number, 43',
+            }
+          feedback:
+            pt: O servidor só age no endereço pedido. Os outros chamados não mudam de número.
+            en: The server only acts on the requested address. The other tickets do not change numbers.
+        - id: bloqueia
+          text:
+            {
+              pt: 'O navegador bloqueia todo pedido repetido',
+              en: 'The browser blocks every repeated request',
+            }
+          feedback:
+            pt: Pedidos repetidos saem normalmente. O que protege aqui é o significado do DELETE.
+            en: Repeated requests go out as usual. What protects you here is the meaning of DELETE.
+      explanation:
+        pt: 'DELETE é idempotente. A segunda resposta pode ser diferente, como um 404, mas o resultado no servidor é um só: o 42 não existe mais.'
+        en: 'DELETE is idempotent. The second response may be different, such as a 404, but the result on the server is the same: 42 no longer exists.'
+    - id: http-metodos-bug-tabela
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'Esta tabela diz o que a integração faz com cada código que recebe. Qual linha manda fazer a coisa errada?'
+        en: 'This table says what the integration does with each code it receives (corrigir = fix, renovar = renew, reiniciar = restart, esperar = wait). Which line does the wrong thing?'
+      code: |-
+        201: registrar sucesso
+        400: corrigir os dados e reenviar
+        401: renovar o login
+        404: reiniciar o servidor
+        503: esperar e tentar de novo
+      bugLine: 4
+      fix: '404: conferir o endereco e o id'
+      lineFeedback:
+        '2':
+          pt: Está certo. No 400 o servidor recusou os dados, e reenviar igual não resolve.
+          en: This is right. With 400 the server refused the data, and sending the same again does not help.
+        '3':
+          pt: Está certo. O 401 pede um login válido.
+          en: This is right. 401 asks for a valid login.
+        '5':
+          pt: Está certo. O 503 costuma ser passageiro.
+          en: This is right. 503 is usually temporary.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare a família do código com o lado que precisa agir.
+        en: This line is right. Compare the family of the code with the side that must act.
+      explanation:
+        pt: O 404 é da família 4xx, então o que precisa de conferência é o pedido. O servidor respondeu bem, e reiniciá-lo tiraria todo mundo do ar por nada.
+        en: 404 is in the 4xx family, so what needs checking is the request. The server answered fine, and restarting it would take everyone offline for nothing.
+    - id: http-metodos-502
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um proxy recebe os acessos e repassa para a aplicação, que roda em outra porta. Os usuários veem `502`. O que olhar primeiro?'
+        en: 'A proxy receives the visits and passes them to the application, which runs on another port. Users see `502`. What do you look at first?'
+      options:
+        - id: aplicacao
+          correct: true
+          text:
+            {
+              pt: Se a aplicação está rodando na porta que o proxy espera,
+              en: Whether the application is running on the port the proxy expects,
+            }
+        - id: usuarios
+          text:
+            {
+              pt: Se os usuários têm permissão para entrar na aplicação,
+              en: Whether the users have permission to use the application,
+            }
+          feedback:
+            pt: Falta de permissão apareceria como 403.
+            en: Missing permission would show up as 403.
+        - id: proxy-fora
+          text:
+            {
+              pt: 'Se o proxy está ligado, porque ele não respondeu',
+              en: 'Whether the proxy is on, because it did not answer',
+            }
+          feedback:
+            pt: Quem escreveu o 502 foi o próprio proxy. Ele está ligado.
+            en: The proxy itself wrote the 502. It is on.
+        - id: dns
+          text:
+            {
+              pt: 'Se o nome do site resolve para algum IP',
+              en: 'Whether the name of the site resolves to an IP',
+            }
+          feedback:
+            pt: Sem o IP, ninguém veria código nenhum. O pedido chegou ao proxy.
+            en: With no IP, no one would see any code. The request reached the proxy.
+      explanation:
+        pt: 'O 502 é o recado de quem está na frente: "falei com quem está atrás e não veio uma resposta válida". O problema costuma ser a aplicação parada ou a porta errada.'
+        en: '502 is a message from whoever is in front: "I talked to the one behind me and did not get a valid answer". The usual cause is a stopped application or the wrong port.'
+    - id: http-metodos-429
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Seu script consulta 2.000 computadores numa API, um atrás do outro. No começo vem `200`, depois só `429`. O que mudar no script?'
+        en: 'Your script looks up 2,000 computers in an API, one right after the other. At first you get `200`, then only `429`. What do you change in the script?'
+      options:
+        - id: pausar
+          correct: true
+          text:
+            {
+              pt: 'Fazer pausas entre os pedidos, como a API indicar',
+              en: 'Pause between requests, as the API says',
+            }
+        - id: insistir
+          text:
+            {
+              pt: 'Repetir na hora cada pedido recusado, até passar',
+              en: 'Repeat each refused request right away, until it goes through',
+            }
+          feedback:
+            pt: Isso aumenta o número de pedidos, que é justamente o motivo da recusa.
+            en: That increases the number of requests, which is the very reason for the refusal.
+        - id: token
+          text:
+            {
+              pt: 'Gerar um login novo, porque o atual expirou',
+              en: 'Create a new login, because the current one expired',
+            }
+          feedback:
+            pt: Login expirado daria 401. O 429 fala da quantidade de pedidos.
+            en: An expired login would give 401. 429 is about the number of requests.
+        - id: metodo
+          text:
+            {
+              pt: 'Trocar GET por POST, que não tem limite',
+              en: 'Change GET to POST, which has no limit',
+            }
+          feedback:
+            pt: O limite vale para o seu acesso, não para um método. E POST pode criar dados sem querer.
+            en: The limit applies to your access, not to a method. And POST may create data by accident.
+      explanation:
+        pt: O 429 é um pedido de calma. Muitas APIs dizem no cabeçalho Retry-After quantos segundos esperar.
+        en: 429 asks you to slow down. Many APIs say in the Retry-After header how many seconds to wait.
+    - id: http-metodos-escreva-log
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'O log da integração mostra: `10:02 POST /chamados 400` e `10:07 GET /chamados/88 500`. Escreva um recado curto para cada responsável, dizendo o que aconteceu e o que conferir.'
+        en: 'The integration log shows: `10:02 POST /chamados 400` and `10:07 GET /chamados/88 500`. Write a short message to each person in charge, saying what happened and what to check.'
+      modelAnswer:
+        pt: 'Para quem mantém a integração: "Às 10:02, o `POST /chamados` voltou com 400. O servidor recusou os dados enviados. Confira os campos obrigatórios e o formato, e não adianta reenviar igual." Para a equipe do servidor: "Às 10:07, o `GET /chamados/88` voltou com 500. O pedido parece normal e a falha foi ao atender. Podem ver o log desse horário?"'
+        en: 'To whoever maintains the integration: "At 10:02, `POST /chamados` came back with 400. The server refused the data. Check the required fields and the format, and sending the same again will not help." To the server team: "At 10:07, `GET /chamados/88` came back with 500. The request looks normal and the failure was in handling it. Could you check the log at that time?"'
+      rubric:
+        - { pt: Manda o 400 para quem enviou os dados, en: Sends the 400 to whoever sent the data }
+        - {
+            pt: Manda o 500 para quem cuida do servidor,
+            en: Sends the 500 to whoever runs the server,
+          }
+        - {
+            pt: 'Informa método, caminho, código e horário',
+            en: 'Gives method, path, code and time',
+          }
+        - { pt: Diz o que conferir em cada caso, en: Says what to check in each case }
+      explanation:
+        pt: 'A família do código decide o destinatário. Os quatro dados poupam a primeira pergunta de quem recebe: "quando foi isso?".'
+        en: 'The family of the code decides who gets the message. The four details save the first question of whoever receives it: "when was this?".'
+  takeaways:
+    - pt: '4xx: confira o pedido. 5xx: olhe o servidor.'
+      en: '4xx: check the request. 5xx: look at the server.'
+    - pt: 401 é falta de login válido. 403 é falta de permissão.
+      en: 401 is a missing valid login. 403 is missing permission.
+    - pt: Repetir um POST pode criar em dobro. Confira antes de reenviar.
+      en: Repeating a POST can create things twice. Check before sending again.
+    - pt: Método, caminho, código e horário bastam para alguém achar o erro no log.
+      en: Method, path, code and time are enough for someone to find the error in the log.
+
+- id: http-json-api
+  topic: http
+  level: 2
+  group: { pt: Usar APIs, en: Using APIs }
+  title:
+    pt: 'JSON e APIs: pedir dados em vez de páginas'
+    en: 'JSON and APIs: asking for data instead of pages'
+  summary:
+    pt: Leia e escreva JSON, filtre uma lista e envie dados no formato certo.
+    en: Read and write JSON, filter a list and send data in the right format.
+  objectives:
+    - pt: Encontrar um valor dentro de um JSON com objetos e listas
+      en: Find a value inside a JSON with objects and lists
+    - pt: Corrigir os erros de sintaxe mais comuns em um JSON
+      en: Fix the most common syntax errors in a JSON
+    - pt: Montar um pedido com filtros na URL ou dados no corpo
+      en: Build a request with filters in the URL or data in the body
+  intro:
+    pt: 'Todo começo de turno, alguém abre o sistema de chamados, copia a lista de abertos e cola numa planilha. O sistema tem uma API: o mesmo endereço de servidor, mas a resposta vem como dados, prontos para um script ler. O que falta é entender o formato desses dados.'
+    en: 'At the start of every shift, someone opens the ticket system, copies the list of open tickets and pastes it into a spreadsheet. The system has an API: the same server, but the answer comes as data, ready for a script to read. What is missing is understanding the format of that data.'
+  content:
+    - heading:
+        { pt: 'A mesma conversa, sem a tela', en: 'The same conversation, without the screen' }
+    - text:
+        pt: 'Uma **API** é a porta de entrada de um sistema para outros programas. Na web, ela usa os mesmos pedidos e respostas do HTTP. A diferença está no corpo: em vez de uma página, vem **JSON**, um texto com dados organizados.'
+        en: 'An **API** is the entrance to a system for other programs. On the web, it uses the same HTTP requests and responses. The difference is in the body: instead of a page, you get **JSON**, a text with organized data.'
+    - code: |-
+        GET /chamados/42 HTTP/1.1
+        Host: api.example.com
+        Accept: application/json
+
+        HTTP/1.1 200 OK
+        Content-Type: application/json
+
+        {
+          "id": 42,
+          "titulo": "VPN nao conecta",
+          "aberto": true,
+          "responsavel": null,
+          "etiquetas": ["vpn", "remoto"],
+          "solicitante": { "nome": "Ana", "andar": 3 }
+        }
+      lang: HTTP
+      caption:
+        pt: Em cima, o pedido. Embaixo, a resposta com o chamado 42.
+        en: At the top, the request. Below, the response with ticket 42 (titulo is title, aberto is open, etiquetas are tags).
+    - table:
+        head: [{ pt: Você vê, en: You see }, { pt: É, en: It is }]
+        rows:
+          - [
+              '`{ }`',
+              { pt: 'Um objeto: pares de nome e valor', en: 'An object: pairs of name and value' },
+            ]
+          - ['`[ ]`', { pt: 'Uma lista, em ordem', en: 'A list, in order' }]
+          - [
+              '`"Ana"`',
+              { pt: 'Um texto, sempre entre aspas duplas', en: 'A text, always in double quotes' },
+            ]
+          - ['`42`', { pt: 'Um número, sem aspas', en: 'A number, without quotes' }]
+          - ['`true` / `false`', { pt: Sim ou não, en: Yes or no }]
+          - [
+              '`null`',
+              {
+                pt: 'Nenhum valor. Aqui, ninguém assumiu o chamado',
+                en: 'No value. Here, no one has taken the ticket',
+              },
+            ]
+    - text:
+        pt: 'Para chegar a um dado, siga o caminho de fora para dentro. O andar da Ana está em `solicitante`, depois `andar`. Numa lista, a contagem começa do zero: a etiqueta `0` é `vpn` e a etiqueta `1` é `remoto`.'
+        en: "To reach a value, follow the path from the outside in. Ana's floor is in `solicitante` (requester), then `andar` (floor). In a list, counting starts at zero: tag `0` is `vpn` and tag `1` is `remoto`."
+    - check:
+        id: http-json-responsavel
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'No JSON acima, o que `"responsavel": null` quer dizer?'
+          en: 'In the JSON above, what does `"responsavel": null` (owner) mean?'
+        options:
+          - id: ninguem
+            correct: true
+            text: { pt: O chamado ainda não tem responsável, en: The ticket has no owner yet }
+          - id: erro
+            text:
+              { pt: A API falhou ao buscar o responsável, en: The API failed to fetch the owner }
+            feedback:
+              pt: Uma falha apareceria no código de status. O 200 diz que a resposta está inteira.
+              en: A failure would show in the status code. 200 says the response is complete.
+          - id: nome-null
+            text: { pt: 'O responsável se chama "null"', en: 'The owner is called "null"' }
+            feedback:
+              pt: Um nome viria entre aspas. Sem aspas, null é a ausência de valor.
+              en: A name would come in quotes. Without quotes, null is the absence of a value.
+        explanation:
+          pt: O campo existe, mas está vazio de propósito. Um script precisa prever esse caso antes de tentar usar o nome.
+          en: The field exists, but it is empty on purpose. A script needs to plan for this case before trying to use the name.
+    - heading: { pt: O JSON não perdoa detalhes, en: JSON does not forgive details }
+    - list:
+        - {
+            pt: Nomes e textos vão entre aspas **duplas**.,
+            en: Names and texts go in **double** quotes.,
+          }
+        - {
+            pt: 'Vírgula **entre** os itens, e nenhuma depois do último.',
+            en: 'A comma **between** items, and none after the last one.',
+          }
+        - {
+            pt: '`true`, `false` e `null` em minúsculas.',
+            en: '`true`, `false` and `null` in lowercase.',
+          }
+        - { pt: Não existe comentário., en: There are no comments. }
+    - check:
+        id: http-json-virgula
+        type: find-bug
+        difficulty: 2
+        prompt:
+          pt: A API recusou este JSON com um erro de sintaxe. Qual linha tem o problema?
+          en: The API refused this JSON with a syntax error. Which line has the problem?
+        code: |-
+          {
+            "titulo": "Mouse sem pilha",
+            "andar": 3,
+            "urgente": false,
+          }
+        bugLine: 4
+        fix: '  "urgente": false'
+        lineFeedback:
+          '3':
+            pt: Esta vírgula está certa, porque ainda vem outro item depois.
+            en: This comma is right, because another item comes after it.
+          '5':
+            pt: A chave está certa. O problema está logo antes dela.
+            en: The brace is right. The problem is just before it.
+        wrongFeedback:
+          pt: Esta linha está certa. Olhe a pontuação perto do fim.
+          en: This line is right. Look at the punctuation near the end.
+        explanation:
+          pt: Depois do último item não vai vírgula. Quem lê o JSON espera mais um par e encontra a chave fechando.
+          en: No comma goes after the last item. Whoever reads the JSON expects one more pair and finds the closing brace.
+    - warning:
+        pt: '`3` e `"3"` são diferentes: um é número, o outro é texto. O mesmo vale para `false` e `"false"`. Colocar aspas demais não dá erro de sintaxe, mas a API pode recusar o dado ou o script pode fazer a conta errada.'
+        en: '`3` and `"3"` are different: one is a number, the other is text. The same goes for `false` and `"false"`. Extra quotes give no syntax error, but the API may refuse the data or the script may do the wrong math.'
+    - heading: { pt: Filtrar e enviar, en: Filtering and sending }
+    - text:
+        pt: 'Para **filtrar** uma leitura, use a URL: `/chamados?status=aberto&andar=3`. O `?` abre os filtros e o `&` separa um do outro. Para **enviar** dados, use o corpo, e avise o formato no cabeçalho `Content-Type`.'
+        en: 'To **filter** a read, use the URL: `/chamados?status=aberto&andar=3`. The `?` opens the filters and the `&` separates one from the next. To **send** data, use the body, and state the format in the `Content-Type` header.'
+    - code: |-
+        POST /chamados HTTP/1.1
+        Host: api.example.com
+        Content-Type: application/json
+        Accept: application/json
+
+        {"titulo": "Mouse sem pilha", "andar": 3}
+      lang: HTTP
+      caption:
+        pt: 'Content-Type é o formato do que eu envio. Accept é o formato que quero receber.'
+        en: 'Content-Type is the format of what I send. Accept is the format I want back.'
+    - tip:
+        pt: 'Cole o JSON num editor como o VS Code, num arquivo `.json`: ele marca o ponto do erro. O defeito costuma estar **um pouco antes** da marca. Evite sites que "formatam JSON" quando houver dados da empresa.'
+        en: 'Paste the JSON into an editor such as VS Code, in a `.json` file: it marks where the error is. The defect is usually **just before** the mark. Avoid websites that "format JSON" when there is company data in it.'
+  practice:
+    - id: http-json-tipos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada valor de JSON ao tipo dele.
+        en: Match each JSON value with its type.
+      pairs:
+        - id: texto
+          left: { code: '"3"' }
+          right: { text: { pt: Texto, en: Text } }
+          feedback:
+            {
+              pt: 'Tem aspas, então é texto, mesmo parecendo um número.',
+              en: 'It has quotes, so it is text, even though it looks like a number.',
+            }
+        - id: numero
+          left: { code: '3' }
+          right: { text: { pt: Número, en: Number } }
+          feedback: { pt: Um número vem sem aspas., en: A number comes without quotes. }
+        - id: logico
+          left: { code: 'false' }
+          right: { text: { pt: Sim ou não, en: Yes or no } }
+          feedback:
+            {
+              pt: true e false respondem a uma pergunta de sim ou não.,
+              en: true and false answer a yes or no question.,
+            }
+        - id: lista
+          left: { code: '["3", "5"]' }
+          right: { text: { pt: Lista, en: List } }
+          feedback:
+            {
+              pt: 'Os colchetes marcam uma lista, seja o que for que ela guarde.',
+              en: 'Square brackets mark a list, whatever it holds.',
+            }
+      explanation:
+        pt: Olhe o primeiro caractere. Aspas abrem texto, colchete abre lista e chave abre objeto.
+        en: Look at the first character. Quotes open a text, a square bracket opens a list and a curly brace opens an object.
+    - id: http-json-filtro
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: Complete o pedido que lista os chamados abertos **e** do 5º andar.
+        en: Fill in the request that lists the tickets that are open **and** on the 5th floor (andar).
+      code: |-
+        GET /chamados[[1]]status=aberto[[2]]andar=5 HTTP/1.1
+        Host: api.example.com
+      blanks:
+        - id: '1'
+          accept: ['?']
+          near:
+            - answer: '&'
+              feedback:
+                pt: O & separa um filtro do outro. O primeiro filtro começa com outro sinal.
+                en: The & separates one filter from the next. The first filter starts with another sign.
+            - answer: '#'
+              feedback:
+                pt: O que vem depois de # não chega ao servidor.
+                en: What comes after # does not reach the server.
+            - answer: '/'
+              feedback:
+                pt: A barra continua o caminho. Aqui o caminho acabou e começam os filtros.
+                en: The slash continues the path. Here the path is over and the filters begin.
+        - id: '2'
+          accept: ['&']
+          near:
+            - answer: '?'
+              feedback:
+                pt: O ? aparece uma vez só, para abrir os filtros.
+                en: The ? appears only once, to open the filters.
+            - answer: ','
+              feedback:
+                pt: Na URL, os filtros não se separam com vírgula.
+                en: In a URL, filters are not separated with a comma.
+      wrongFeedback:
+        pt: Um sinal abre a lista de filtros e outro separa cada filtro do seguinte.
+        en: One sign opens the list of filters and another separates each filter from the next.
+      explanation:
+        pt: 'Pense numa pergunta (`?`) com mais de um critério (`&`, que se lê "e").'
+        en: 'Think of a question (`?`) with more than one criterion (`&`, which reads "and").'
+    - id: http-json-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte um JSON válido com o número do pedido e a lista de itens.
+        en: Build a valid JSON with the order number and the list of items (itens).
+      lines:
+        - '{'
+        - '  "pedido": 7,'
+        - '  "itens": ['
+        - '    "mouse",'
+        - '    "cabo"'
+        - '  ]'
+        - '}'
+      wrongFeedback:
+        pt: As vírgulas dão a pista. Uma linha sem vírgula é a última do grupo dela.
+        en: The commas give the hint. A line without a comma is the last one of its group.
+      explanation:
+        pt: A lista abre e fecha dentro do objeto. `"mouse"` leva vírgula porque ainda vem outro item, e `"cabo"` não leva porque é o último.
+        en: The list opens and closes inside the object. `"mouse"` takes a comma because another item follows, and `"cabo"` does not because it is the last one.
+    - id: http-json-vf-false
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: para um programa, `"aberto": "false"` e `"aberto": false` são a mesma coisa.'
+        en: 'True or false: to a program, `"aberto": "false"` and `"aberto": false` are the same thing.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O primeiro é um texto com cinco letras, o segundo é o valor lógico "não".
+        en: It is false. The first is a text with five letters, the second is the logical value "no".
+      justifications:
+        - id: aspas
+          correct: true
+          text:
+            { pt: As aspas transformam o valor em texto, en: The quotes turn the value into text }
+        - id: ignora
+          text:
+            {
+              pt: O JSON ignora as aspas quando a palavra é conhecida,
+              en: JSON ignores the quotes when the word is a known one,
+            }
+          feedback:
+            pt: O JSON nunca ignora aspas. Elas decidem o tipo do valor.
+            en: JSON never ignores quotes. They decide the type of the value.
+        - id: invalido
+          text:
+            {
+              pt: 'A forma com aspas dá erro de sintaxe',
+              en: 'The form with quotes gives a syntax error',
+            }
+          feedback:
+            pt: Ela é válida, e por isso o engano passa sem aviso.
+            en: It is valid, and that is why the mistake goes unnoticed.
+      explanation:
+        pt: 'Em várias linguagens, um texto que não está vazio conta como verdadeiro. Assim, `"false"` pode acabar tratado como "sim".'
+        en: 'In several languages, a text that is not empty counts as true. So `"false"` can end up treated as "yes".'
+    - id: http-json-prever-caminho
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Em Python, `json.loads` transforma o texto JSON em dados. O que este código mostra?'
+        en: 'In Python, `json.loads` turns JSON text into data. What does this code print?'
+      code: |-
+        import json
+
+        texto = '{"itens": [{"nome": "mouse"}, {"nome": "cabo"}], "total": 2}'
+        dados = json.loads(texto)
+        print(dados["itens"][1]["nome"])
+      options:
+        - id: cabo
+          correct: true
+          code: cabo
+        - id: mouse
+          code: mouse
+          feedback:
+            pt: O mouse é o item 0, porque a contagem começa do zero.
+            en: The mouse is item 0, because counting starts at zero.
+        - id: objeto
+          code: "{'nome': 'cabo'}"
+          feedback:
+            pt: Seria assim sem o último passo. O ["nome"] entra no objeto e pega só o valor.
+            en: That would be without the last step. The ["nome"] goes into the object and takes only the value.
+        - id: dois
+          code: '2'
+          feedback:
+            pt: O 2 está em total, que o código não leu.
+            en: The 2 is in total, which the code did not read.
+      explanation:
+        pt: 'O caminho tem três passos: a lista `itens`, o segundo elemento (posição 1) e o campo `nome` dele.'
+        en: 'The path has three steps: the list `itens`, the second element (position 1) and its field `nome`.'
+    - id: http-json-prever-texto
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: A API mandou o andar entre aspas. O que este código mostra?
+        en: The API sent the floor in quotes. What does this code print?
+      code: |-
+        import json
+
+        dados = json.loads('{"andar": "3"}')
+        print(dados["andar"] * 2)
+      options:
+        - id: repetido
+          correct: true
+          code: '33'
+        - id: conta
+          code: '6'
+          feedback:
+            pt: Daria 6 se o valor fosse o número 3. Com aspas, é texto.
+            en: It would be 6 if the value were the number 3. With quotes, it is text.
+        - id: erro
+          text:
+            {
+              pt: 'Um erro, porque texto não se multiplica',
+              en: 'An error, because text cannot be multiplied',
+            }
+          feedback:
+            pt: Em Python, multiplicar um texto por um número repete o texto. O erro passa calado.
+            en: In Python, multiplying a text by a number repeats the text. The mistake goes by silently.
+      explanation:
+        pt: 'O valor é o texto `"3"`, e `"3" * 2` vira `"33"`. É assim que um par de aspas no JSON estraga um relatório sem dar erro.'
+        en: 'The value is the text `"3"`, and `"3" * 2` becomes `"33"`. This is how a pair of quotes in the JSON ruins a report without any error.'
+    - id: http-json-bug-tipo
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A API responde `415` (tipo de conteúdo não aceito), embora o JSON esteja certo. Qual linha tem o erro?'
+        en: 'The API answers `415` (content type not accepted), even though the JSON is right. Which line has the mistake?'
+      code: |-
+        POST /chamados HTTP/1.1
+        Host: api.example.com
+        Content-Type: text/plain
+        Accept: application/json
+
+        {"titulo": "Mouse sem pilha", "andar": 3}
+      bugLine: 3
+      fix: 'Content-Type: application/json'
+      lineFeedback:
+        '4':
+          pt: Accept fala do que você quer receber, e JSON está certo aí.
+          en: Accept is about what you want back, and JSON is right there.
+        '6':
+          pt: O JSON está certo. O problema é como ele foi anunciado.
+          en: The JSON is right. The problem is how it was announced.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure a etiqueta que descreve o corpo do pedido.
+        en: This line is right. Look for the label that describes the body of the request.
+      explanation:
+        pt: O pedido leva JSON, mas a etiqueta diz que é texto comum. A API confia na etiqueta e recusa antes de ler o corpo.
+        en: The request carries JSON, but the label says it is plain text. The API trusts the label and refuses before reading the body.
+    - id: http-json-paginas
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Seu relatório mostra 50 computadores, mas a empresa tem 120. A API respondeu `200` com `{"total": 120, "pagina": 1, "por_pagina": 50, "itens": [...]}`. O que aconteceu?'
+        en: 'Your report shows 50 computers, but the company has 120. The API answered `200` with `{"total": 120, "pagina": 1, "por_pagina": 50, "itens": [...]}` (pagina is page). What happened?'
+      options:
+        - id: pagina
+          correct: true
+          text:
+            {
+              pt: 'Você leu só a primeira página da lista',
+              en: 'You only read the first page of the list',
+            }
+        - id: permissao
+          text:
+            {
+              pt: 'Seu acesso só permite ver 50 computadores',
+              en: 'Your access only lets you see 50 computers',
+            }
+          feedback:
+            pt: Se fosse permissão, nada no JSON falaria em página 1 de 50 itens.
+            en: If it were about permission, nothing in the JSON would mention page 1 with 50 items.
+        - id: falha
+          text:
+            {
+              pt: 'A API falhou no meio e devolveu uma lista cortada',
+              en: 'The API failed halfway and gave back a cut list',
+            }
+          feedback:
+            pt: O 200 diz que deu certo, e o próprio JSON explica o limite por página.
+            en: 200 says it worked, and the JSON itself explains the limit per page.
+      explanation:
+        pt: 'Listas grandes vêm em páginas. O script precisa pedir a 2 e a 3 também, e parar quando já tiver os 120. Comparar com `total` mostra na hora se faltou algo.'
+        en: 'Long lists come in pages. The script must also ask for pages 2 and 3, and stop once it has all 120. Comparing with `total` shows right away if something is missing.'
+    - id: http-json-escreva
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'A API de inventário recebe um equipamento em JSON. Escreva o JSON de um notebook que fica no 2º andar, ainda sem dono, com dois acessórios: mouse e fonte. Os campos são `tipo`, `andar`, `dono` e `acessorios`.'
+        en: 'The inventory API receives a device in JSON. Write the JSON of a notebook on the 2nd floor, still with no owner, with two accessories: mouse and fonte (charger). The fields are `tipo` (type), `andar` (floor), `dono` (owner) and `acessorios` (accessories).'
+      modelAnswer:
+        pt: '`{"tipo": "notebook", "andar": 2, "dono": null, "acessorios": ["mouse", "fonte"]}`. O andar é número, então vai sem aspas. O dono não existe ainda, então é `null`, e não o texto "sem dono". Os acessórios são mais de um, então formam uma lista.'
+        en: '`{"tipo": "notebook", "andar": 2, "dono": null, "acessorios": ["mouse", "fonte"]}`. The floor is a number, so it has no quotes. There is no owner yet, so it is `null`, not the text "no owner". There is more than one accessory, so they form a list.'
+      rubric:
+        - { pt: Nomes e textos entre aspas duplas, en: Names and texts in double quotes }
+        - { pt: O andar como número, en: The floor as a number }
+        - { pt: O dono como null, en: The owner as null }
+        - {
+            pt: 'Os acessórios numa lista, sem vírgula sobrando',
+            en: 'The accessories in a list, with no leftover comma',
+          }
+      explanation:
+        pt: Escolher o tipo certo de cada valor é metade do trabalho de quem integra sistemas.
+        en: Choosing the right type for each value is half of the work when you connect systems.
+  takeaways:
+    - pt: JSON tem objetos com chaves, listas com colchetes e textos sempre entre aspas duplas.
+      en: JSON has objects in braces, lists in square brackets and texts always in double quotes.
+    - pt: Aspas mudam o tipo. 3 é número e "3" é texto.
+      en: Quotes change the type. 3 is a number and "3" is text.
+    - pt: Content-Type diz o que eu envio. Accept diz o que quero receber.
+      en: Content-Type says what I send. Accept says what I want back.
+    - pt: Se faltam itens numa lista, veja se a resposta vem em páginas.
+      en: If items are missing from a list, check whether the response comes in pages.
+
+- id: http-autenticacao
+  topic: http
+  level: 3
+  group: { pt: Usar APIs, en: Using APIs }
+  title:
+    pt: 'Autenticação: provar quem está pedindo'
+    en: 'Authentication: proving who is asking'
+  summary:
+    pt: Envie um token do jeito certo, guarde-o fora do código e saiba o que fazer se vazar.
+    en: Send a token the right way, keep it out of the code and know what to do if it leaks.
+  objectives:
+    - pt: Enviar um token no cabeçalho Authorization
+      en: Send a token in the Authorization header
+    - pt: Diferenciar falha de identificação de falta de permissão
+      en: Tell a failed identification from a missing permission
+    - pt: Guardar credenciais fora do código e reagir a um vazamento
+      en: Keep credentials out of the code and react to a leak
+  intro:
+    pt: 'O script funcionava no seu computador. Agendado no servidor, passou a receber `401`. Alguém sugere: "coloca o token direto na URL, só para testar". O teste até pode passar, e a chave da empresa fica gravada no log de cada máquina do caminho. Dá para resolver sem isso.'
+    en: 'The script worked on your computer. Scheduled on the server, it started getting `401`. Someone suggests: "put the token right in the URL, just to test". The test may even pass, and the company key stays recorded in the log of every machine along the way. You can solve it without that.'
+  content:
+    - heading: { pt: Cada pedido se apresenta, en: Every request introduces itself }
+    - text:
+        pt: 'O servidor não se lembra do pedido anterior. Por isso, cada pedido leva a prova de quem está pedindo. Conferir essa prova é a **autenticação** (quem é você). Decidir o que essa pessoa ou programa pode fazer é a **autorização** (o que você pode).'
+        en: 'The server does not remember the previous request. So every request carries proof of who is asking. Checking that proof is **authentication** (who you are). Deciding what that person or program can do is **authorization** (what you may do).'
+    - code: |-
+        GET /chamados HTTP/1.1
+        Host: api.example.com
+        Authorization: Bearer SEU_TOKEN
+      lang: HTTP
+      caption:
+        pt: O token vai no cabeçalho Authorization, depois da palavra Bearer e de um espaço.
+        en: The token goes in the Authorization header, after the word Bearer and a space.
+    - text:
+        pt: 'Bearer quer dizer "portador". O token é como um crachá sem foto: quem estiver com ele entra. Por isso ele merece o mesmo cuidado que uma senha.'
+        en: 'Bearer means whoever is carrying it. The token is like a badge with no photo: anyone holding it gets in. So it deserves the same care as a password.'
+    - table:
+        head: [{ pt: Forma, en: Form }, { pt: Como vai no pedido, en: How it goes in the request }]
+        rows:
+          - [{ pt: Token, en: Token }, '`Authorization: Bearer SEU_TOKEN`']
+          - [
+              { pt: Usuário e senha (Basic), en: User and password (Basic) },
+              '`Authorization: Basic dXN1YXJpbzpzZW5oYQ==`',
+            ]
+          - [
+              { pt: Chave de API, en: API key },
+              {
+                pt: 'Num cabeçalho que a documentação da API define, como `X-API-Key: SUA_CHAVE`',
+                en: 'In a header that the API documentation defines, such as `X-API-Key: SUA_CHAVE`',
+              },
+            ]
+    - warning:
+        pt: 'O texto do Basic parece embaralhado, mas é só **base64**, um jeito de escrever dados. Qualquer pessoa desfaz: `dXN1YXJpbzpzZW5oYQ==` é `usuario:senha`. O que protege a credencial no caminho é o **https**. Sem ele, não envie token nem senha.'
+        en: 'The Basic text looks scrambled, but it is only **base64**, a way of writing data. Anyone can undo it: `dXN1YXJpbzpzZW5oYQ==` is `usuario:senha` (user:password). What protects the credential on the way is **https**. Without it, do not send a token or a password.'
+    - check:
+        id: http-auth-base64
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Um colega viu `Authorization: Basic dXN1YXJpbzpzZW5oYQ==` num log e disse: "tudo bem, está criptografado". O que é verdade?'
+          en: 'A colleague saw `Authorization: Basic dXN1YXJpbzpzZW5oYQ==` in a log and said: "it is fine, it is encrypted". What is true?'
+        options:
+          - id: legivel
+            correct: true
+            text:
+              {
+                pt: 'Quem ler o log descobre a senha',
+                en: 'Whoever reads the log learns the password',
+              }
+          - id: chave
+            text:
+              {
+                pt: 'Só quem tem a chave do servidor consegue ler a senha',
+                en: 'Only someone with the server key can read the password',
+              }
+            feedback:
+              pt: Base64 não usa chave nenhuma. É só outra forma de escrever o mesmo texto.
+              en: Base64 uses no key at all. It is just another way of writing the same text.
+          - id: https
+            text:
+              {
+                pt: 'A senha está segura se o site usa https',
+                en: 'The password is safe if the site uses https',
+              }
+            feedback:
+              pt: O https protege no caminho. No log, o texto já chegou e está aberto.
+              en: Https protects it on the way. In the log, the text has already arrived and is in the open.
+        explanation:
+          pt: Codificar não é cifrar. Essa senha precisa ser trocada, e o log não deveria guardar o cabeçalho Authorization.
+          en: Encoding is not encrypting. That password must be changed, and the log should not keep the Authorization header.
+    - heading: { pt: 401 ou 403?, en: 401 or 403? }
+    - list:
+        - {
+            pt: '**401**: o servidor não reconheceu a credencial. Ela faltou, expirou ou foi escrita errado. Confira o cabeçalho e o token.',
+            en: '**401**: the server did not recognize the credential. It is missing, expired or mistyped. Check the header and the token.',
+          }
+        - {
+            pt: '**403**: a credencial vale, mas não dá direito a isso. Um token novo com a mesma permissão falha igual.',
+            en: '**403**: the credential is valid, but it does not allow this. A new token with the same permission fails the same way.',
+          }
+    - heading: { pt: Onde guardar o token, en: Where to keep the token }
+    - text:
+        pt: "O token fica **fora do código**: numa variável de ambiente ou num cofre de segredos. O programa só conhece o nome. No PowerShell, você define a variável com `$env:API_TOKEN = 'SEU_TOKEN'`. No bash, com `export API_TOKEN='SEU_TOKEN'`. Vale até fechar aquela janela."
+        en: "The token stays **out of the code**: in an environment variable or in a secrets vault. The program only knows the name. In PowerShell, you set the variable with `$env:API_TOKEN = 'SEU_TOKEN'`. In bash, with `export API_TOKEN='SEU_TOKEN'`. It lasts until you close that window."
+    - code: |-
+        import os
+
+        token = os.environ["API_TOKEN"]
+        cabecalhos = {"Authorization": f"Bearer {token}"}
+      lang: Python
+      caption:
+        pt: O código pode ir para o Git. O token não está nele.
+        en: The code can go to Git. The token is not in it.
+    - check:
+        id: http-auth-vazou-primeiro
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: Você percebeu que enviou um token para um repositório no GitHub há dez minutos. O que fazer primeiro?
+          en: You noticed that you pushed a token to a GitHub repository ten minutes ago. What do you do first?
+        options:
+          - id: revogar
+            correct: true
+            text: { pt: Revogar o token e gerar outro, en: Revoke the token and create another one }
+          - id: apagar
+            text:
+              {
+                pt: Apagar a linha e fazer um commit novo,
+                en: Delete the line and make a new commit,
+              }
+            feedback:
+              pt: O token continua no histórico do Git, e alguém pode já tê-lo copiado.
+              en: The token stays in the Git history, and someone may already have copied it.
+          - id: privado
+            text: { pt: Tornar o repositório privado, en: Make the repository private }
+            feedback:
+              pt: Isso não desfaz cópias já feitas. O token ainda abriria a porta.
+              en: That does not undo copies already made. The token would still open the door.
+        explanation:
+          pt: Revogar torna inútil qualquer cópia, esteja onde estiver. Limpar o histórico vem depois.
+          en: Revoking makes every copy useless, wherever it is. Cleaning the history comes later.
+    - tip:
+        pt: 'Peça um token para cada integração, com a menor permissão que funcione e com validade. Se um vazar, você revoga só aquele, e as outras continuam.'
+        en: 'Ask for one token per integration, with the smallest permission that works and with an expiry date. If one leaks, you revoke only that one, and the others keep working.'
+  practice:
+    - id: http-auth-cabecalho
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: Complete o cabeçalho que envia o token.
+        en: Fill in the header that sends the token.
+      code: |-
+        GET /chamados HTTP/1.1
+        Host: api.example.com
+        [[1]]: [[2]] SEU_TOKEN
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [Authorization]
+          near:
+            - answer: Authentication
+              feedback:
+                pt: O nome engana. Mesmo servindo para autenticar, o cabeçalho se chama Authorization.
+                en: The name is misleading. Even though it is used to authenticate, the header is called Authorization.
+            - answer: Token
+              feedback:
+                pt: O cabeçalho padrão para credenciais tem outro nome.
+                en: The standard header for credentials has another name.
+        - id: '2'
+          accept: [Bearer]
+          near:
+            - answer: Basic
+              feedback:
+                pt: Basic é para usuário e senha. Para token, a palavra é outra.
+                en: Basic is for user and password. For a token, the word is another one.
+      wrongFeedback:
+        pt: Falta o nome do cabeçalho de credenciais ou a palavra que quer dizer "portador".
+        en: The name of the credentials header or the word that means "whoever carries it" is missing.
+      explanation:
+        pt: Authorization é o cabeçalho das credenciais, e Bearer diz que tipo de credencial vem a seguir.
+        en: Authorization is the header for credentials, and Bearer says what kind of credential comes next.
+    - id: http-auth-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada situação ao que ela mostra.
+        en: Match each situation with what it shows.
+      pairs:
+        - id: c401
+          left: { text: { pt: 'A API responde 401', en: 'The API answers 401' } }
+          right:
+            {
+              text:
+                {
+                  pt: 'A credencial faltou, expirou ou está errada',
+                  en: 'The credential is missing, expired or wrong',
+                },
+            }
+          feedback: { pt: 'O 401 fala de identificação.', en: '401 is about identification.' }
+        - id: c403
+          left: { text: { pt: 'A API responde 403', en: 'The API answers 403' } }
+          right:
+            {
+              text:
+                {
+                  pt: 'A credencial vale, mas não permite isso',
+                  en: 'The credential is valid, but does not allow this',
+                },
+            }
+          feedback: { pt: 'O 403 fala de permissão.', en: '403 is about permission.' }
+        - id: http-sem-s
+          left:
+            {
+              text:
+                {
+                  pt: 'O endereço da API começa com http, sem o "s"',
+                  en: 'The API address starts with http, without the "s"',
+                },
+            }
+          right:
+            {
+              text:
+                {
+                  pt: 'O token viaja aberto pela rede',
+                  en: 'The token travels in the open over the network',
+                },
+            }
+          feedback: { pt: 'Quem cifra o caminho é o https.', en: 'Https is what encrypts the way.' }
+        - id: no-codigo
+          left:
+            {
+              text:
+                {
+                  pt: 'O token está escrito dentro do script',
+                  en: 'The token is written inside the script',
+                },
+            }
+          right:
+            {
+              text:
+                {
+                  pt: 'Quem puder ler o código ganha o acesso',
+                  en: 'Whoever can read the code gains the access',
+                },
+            }
+          feedback:
+            {
+              pt: 'Um token no código vai junto para o Git, para o backup e para quem receber o arquivo.',
+              en: 'A token in the code goes along to Git, to the backup and to whoever gets the file.',
+            }
+      explanation:
+        pt: 'São quatro problemas diferentes: identificação, permissão, caminho e armazenamento. Cada um tem a sua correção.'
+        en: 'They are four different problems: identification, permission, transport and storage. Each has its own fix.'
+    - id: http-auth-decodificar
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: Este código tenta ler um cabeçalho Basic sem ter nenhuma chave. O que ele mostra?
+        en: This code tries to read a Basic header without having any key. What does it print?
+      code: |-
+        import base64
+
+        valor = "dXN1YXJpbzpzZW5oYQ=="
+        print(base64.b64decode(valor).decode())
+      options:
+        - id: aberto
+          correct: true
+          code: usuario:senha
+        - id: igual
+          code: dXN1YXJpbzpzZW5oYQ==
+          feedback:
+            pt: b64decode desfaz o base64. O texto original volta.
+            en: b64decode undoes the base64. The original text comes back.
+        - id: erro
+          text: { pt: 'Um erro, porque falta a chave', en: 'An error, because the key is missing' }
+          feedback:
+            pt: Base64 não tem chave. Qualquer um desfaz com uma linha de código.
+            en: Base64 has no key. Anyone can undo it with one line of code.
+      explanation:
+        pt: Uma linha basta para ler a credencial. É a prova de que base64 organiza dados, mas não esconde.
+        en: One line is enough to read the credential. It proves that base64 arranges data, but does not hide it.
+    - id: http-auth-variavel
+      type: type-command
+      difficulty: 3
+      prompt:
+        pt: 'No PowerShell, guarde o texto `SEU_TOKEN` na variável de ambiente `API_TOKEN`, só para esta janela.'
+        en: 'In PowerShell, store the text `SEU_TOKEN` in the environment variable `API_TOKEN`, only for this window.'
+      shell: PowerShell
+      accept:
+        - "$env:API_TOKEN = 'SEU_TOKEN'"
+        - "$env:API_TOKEN='SEU_TOKEN'"
+        - '$env:API_TOKEN = "SEU_TOKEN"'
+        - '$env:API_TOKEN="SEU_TOKEN"'
+        - "$Env:API_TOKEN = 'SEU_TOKEN'"
+        - '$Env:API_TOKEN = "SEU_TOKEN"'
+        - "Set-Item Env:API_TOKEN 'SEU_TOKEN'"
+        - 'Set-Item Env:API_TOKEN SEU_TOKEN'
+      near:
+        - answer: $env:API_TOKEN = SEU_TOKEN
+          feedback:
+            pt: Sem aspas, o PowerShell tenta executar SEU_TOKEN como um comando.
+            en: Without quotes, PowerShell tries to run SEU_TOKEN as a command.
+        - answer: $API_TOKEN = 'SEU_TOKEN'
+          feedback:
+            pt: Isso cria uma variável comum, que outros programas não enxergam. Falta o prefixo das variáveis de ambiente.
+            en: That creates an ordinary variable, which other programs cannot see. The prefix of environment variables is missing.
+        - answer: export API_TOKEN='SEU_TOKEN'
+          feedback:
+            pt: Essa é a forma do bash. No PowerShell, a variável de ambiente começa com $env.
+            en: That is the bash form. In PowerShell, an environment variable starts with $env.
+        - answer: set API_TOKEN=SEU_TOKEN
+          feedback:
+            pt: Essa é a forma do Prompt de Comando. No PowerShell, use $env.
+            en: That is the Command Prompt form. In PowerShell, use $env.
+      wrongFeedback:
+        pt: 'Comece com $env, dois-pontos e o nome da variável. Depois vêm o sinal de igual e o texto entre aspas.'
+        en: 'Start with $env, a colon and the name of the variable. Then the equals sign and the text in quotes.'
+      explanation:
+        pt: 'O programa aberto nessa janela lê `API_TOKEN` e o valor não fica no arquivo. O que você digita pode ficar no histórico do terminal, então em produção prefira um cofre de segredos.'
+        en: 'A program started from that window reads `API_TOKEN` and the value is not in the file. What you type may stay in the terminal history, so in production prefer a secrets vault.'
+    - id: http-auth-url
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com https, não há problema em mandar o token na URL, como em `/chamados?token=SEU_TOKEN`.'
+        en: 'True or false: with https, there is no problem in sending the token in the URL, as in `/chamados?token=SEU_TOKEN`.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O https protege o caminho, mas a URL é gravada nas duas pontas.
+        en: It is false. Https protects the way, but the URL is recorded at both ends.
+      justifications:
+        - id: gravada
+          correct: true
+          text:
+            {
+              pt: 'URLs ficam no histórico do navegador e nos logs do servidor',
+              en: 'URLs stay in the browser history and in the server logs',
+            }
+        - id: aberta
+          text:
+            {
+              pt: 'No https, a URL é a única parte que viaja sem cifra',
+              en: 'With https, the URL is the only part that travels without encryption',
+            }
+          feedback:
+            pt: O caminho e os filtros também vão cifrados. O problema é onde a URL fica guardada depois.
+            en: The path and the filters are encrypted too. The problem is where the URL is stored afterwards.
+        - id: tamanho
+          text:
+            {
+              pt: 'Um token é longo demais para caber numa URL',
+              en: 'A token is too long to fit in a URL',
+            }
+          feedback:
+            pt: Muitos tokens cabem. O risco não é o tamanho, é o registro.
+            en: Many tokens fit. The risk is not the size, it is the recording.
+      explanation:
+        pt: Uma URL também é copiada para chats, prints e chamados. O cabeçalho Authorization não aparece na barra de endereços, e os logs costumam deixá-lo de fora.
+        en: A URL is also copied into chats, screenshots and tickets. The Authorization header does not show in the address bar, and logs usually leave it out.
+    - id: http-auth-bug-prefixo
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'A API pede um token do tipo Bearer. A variável existe e o token vale, mas a resposta é `401`. Qual linha tem o erro?'
+        en: 'The API asks for a Bearer token. The variable exists and the token is valid, but the answer is `401`. Which line has the mistake?'
+      code: |-
+        import os
+        import urllib.request
+
+        token = os.environ["API_TOKEN"]
+        pedido = urllib.request.Request("https://api.example.com/chamados")
+        pedido.add_header("Authorization", token)
+        resposta = urllib.request.urlopen(pedido)
+        print(resposta.status)
+      bugLine: 6
+      fix: 'pedido.add_header("Authorization", f"Bearer {token}")'
+      aiGenerated: true
+      lineFeedback:
+        '4':
+          pt: Ler o token do ambiente está certo. Se a variável faltasse, o erro seria outro, antes do pedido.
+          en: Reading the token from the environment is right. If the variable were missing, the error would be another one, before the request.
+        '5':
+          pt: O endereço está certo, com https e sem token na URL.
+          en: The address is right, with https and with no token in the URL.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare o cabeçalho enviado com o formato que a API espera.
+        en: This line is right. Compare the header being sent with the format the API expects.
+      explanation:
+        pt: 'O cabeçalho saiu como `Authorization: SEU_TOKEN`. Sem a palavra Bearer, a API não sabe que tipo de credencial é aquela e trata como se não houvesse nenhuma.'
+        en: 'The header went out as `Authorization: SEU_TOKEN`. Without the word Bearer, the API does not know what kind of credential it is and treats it as if there were none.'
+    - id: http-auth-so-leitura
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Com o mesmo token, `GET /usuarios` devolve `200` e `POST /usuarios` devolve `403`. O que explica isso?'
+        en: 'With the same token, `GET /usuarios` gives back `200` and `POST /usuarios` gives back `403` (usuarios means users). What explains it?'
+      options:
+        - id: leitura
+          correct: true
+          text:
+            { pt: 'O token só tem permissão de leitura', en: 'The token only has read permission' }
+        - id: expirou
+          text:
+            {
+              pt: 'O token expirou entre um pedido e o outro',
+              en: 'The token expired between one request and the other',
+            }
+          feedback:
+            pt: Um token expirado daria 401, e nos dois pedidos dali em diante.
+            en: An expired token would give 401, and on both requests from then on.
+        - id: corpo
+          text:
+            {
+              pt: 'O JSON enviado no POST tem um erro de sintaxe',
+              en: 'The JSON sent in the POST has a syntax error',
+            }
+          feedback:
+            pt: JSON com erro de sintaxe costuma dar 400. O 403 fala de permissão.
+            en: JSON with a syntax error usually gives 400. 403 is about permission.
+        - id: fora
+          text:
+            {
+              pt: 'O servidor está sobrecarregado e recusa escritas',
+              en: 'The server is overloaded and refuses writes',
+            }
+          feedback:
+            pt: Sobrecarga apareceria como 503 ou 429.
+            en: Overload would show up as 503 or 429.
+      explanation:
+        pt: 'A API reconheceu o token e barrou só a escrita. Se a integração precisa mesmo criar usuários, peça essa permissão. Se não precisa, o token está certo como está.'
+        en: 'The API recognized the token and blocked only the write. If the integration really needs to create users, ask for that permission. If it does not, the token is right as it is.'
+    - id: http-auth-print
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Um colega pediu ajuda no grupo da equipe e mandou um print do script. Dá para ler o token inteiro na imagem. Escreva o que você diz a ele e o que vocês fazem, em ordem.'
+        en: 'A colleague asked for help in the team chat and sent a screenshot of the script. The whole token can be read in the image. Write what you tell them and what you do together, in order.'
+      modelAnswer:
+        pt: '"O token aparece no print, então vamos trocar." 1) Revogar esse token agora e gerar outro. 2) Guardar o novo numa variável de ambiente ou no cofre, e fazer o script ler de lá. 3) Olhar o registro de uso da API para ver se alguém usou o token antigo. 4) Apagar a imagem do grupo e avisar o responsável pela segurança, se a empresa pede isso. Só depois voltamos ao problema do script.'
+        en: '"The token shows in the screenshot, so let us replace it." 1) Revoke that token now and create another one. 2) Keep the new one in an environment variable or in the vault, and make the script read it from there. 3) Look at the API usage log to see if anyone used the old token. 4) Delete the image from the chat and tell the person in charge of security, if the company asks for it. Only then do we go back to the script problem.'
+      rubric:
+        - {
+            pt: Revoga o token antes de qualquer outra coisa,
+            en: Revokes the token before anything else,
+          }
+        - { pt: Tira o token novo de dentro do código, en: Keeps the new token out of the code }
+        - { pt: Confere se o token antigo foi usado, en: Checks whether the old token was used }
+        - {
+            pt: 'Fala com o colega sem culpar, para que ele avise de novo da próxima vez',
+            en: 'Talks to the colleague without blame, so that they speak up again next time',
+          }
+      explanation:
+        pt: Apagar a imagem é útil, mas não basta, porque ela já foi vista e pode ter sido salva. O que fecha a porta é revogar.
+        en: Deleting the image helps, but it is not enough, because it was already seen and may have been saved. Revoking is what closes the door.
+  takeaways:
+    - pt: 'O token vai no cabeçalho Authorization, com Bearer na frente, e sempre por https.'
+      en: 'The token goes in the Authorization header, with Bearer before it, and always over https.'
+    - pt: Token no código ou na URL é token exposto. Guarde em variável de ambiente ou cofre.
+      en: A token in the code or in the URL is an exposed token. Keep it in an environment variable or a vault.
+    - pt: 'Vazou? Revogue primeiro, limpe depois.'
+      en: 'It leaked? Revoke first, clean up later.'
+
+- id: http-testar-api
+  topic: http
+  level: 3
+  group: { pt: Usar APIs, en: Using APIs }
+  title:
+    pt: Testar uma API pelo terminal
+    en: Test an API from the terminal
+  summary:
+    pt: Faça pedidos com curl e PowerShell e confira também o que deve falhar.
+    en: Make requests with curl and PowerShell, and also check what should fail.
+  objectives:
+    - pt: Executar pedidos de leitura e de envio com curl
+      en: Run read and write requests with curl
+    - pt: Fazer o mesmo no PowerShell sem cair no atalho curl
+      en: Do the same in PowerShell without falling for the curl shortcut
+    - pt: Escolher testes que mostrem acertos e recusas da API
+      en: Choose tests that show what the API accepts and what it refuses
+  intro:
+    pt: 'O fornecedor diz: "a API está funcionando". A sua integração diz que não. Entre os dois, falta uma prova. Com uma linha no terminal você mostra exatamente o que foi pedido e o que voltou, sem o programa no meio.'
+    en: 'The vendor says: "the API is working". Your integration says it is not. What is missing between them is proof. With one line in the terminal you show exactly what was asked and what came back, with no program in the middle.'
+  content:
+    - heading: { pt: Um pedido em uma linha, en: One request in one line }
+    - code: |-
+        $ curl -i https://api.example.com/chamados/42
+        HTTP/1.1 200 OK
+        Content-Type: application/json
+
+        {"id": 42, "aberto": true}
+      lang: bash
+      caption:
+        pt: O $ marca onde você digita. O resto é a resposta.
+        en: The $ marks where you type. The rest is the response.
+    - text:
+        pt: 'O `curl` faz um pedido HTTP e mostra o corpo da resposta. A opção `-i` inclui o status e os cabeçalhos. Sem ela, um erro pode passar por resposta normal, porque você só vê o corpo.'
+        en: '`curl` makes an HTTP request and shows the body of the response. The `-i` option includes the status and the headers. Without it, an error can pass for a normal response, because you only see the body.'
+    - table:
+        head: [{ pt: Opção, en: Option }, { pt: Para que serve, en: What it is for }]
+        rows:
+          - [
+              '`-i`',
+              {
+                pt: Mostrar status e cabeçalhos junto com o corpo,
+                en: Show the status and headers along with the body,
+              },
+            ]
+          - [
+              '`-X`',
+              {
+                pt: 'Escolher o método, como `-X DELETE`',
+                en: 'Choose the method, as in `-X DELETE`',
+              },
+            ]
+          - [
+              '`-H`',
+              {
+                pt: 'Mandar um cabeçalho, como `-H "Accept: application/json"`',
+                en: 'Send a header, as in `-H "Accept: application/json"`',
+              },
+            ]
+          - [
+              '`-d`',
+              {
+                pt: 'Mandar dados no corpo. O método passa a ser POST',
+                en: 'Send data in the body. The method becomes POST',
+              },
+            ]
+          - [
+              '`-v`',
+              {
+                pt: 'Mostrar tudo, inclusive o pedido que saiu. O token pode aparecer, então cuidado ao copiar',
+                en: 'Show everything, including the request that went out. The token may show, so be careful when copying',
+              },
+            ]
+    - check:
+        id: http-testar-sem-i
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Você rodou `curl https://api.example.com/chamados/99` e a tela não mostrou nada. O que fazer para entender?'
+          en: 'You ran `curl https://api.example.com/chamados/99` and the screen showed nothing. What do you do to understand it?'
+        options:
+          - id: mais-i
+            correct: true
+            text:
+              {
+                pt: 'Repetir com `-i` e ler o código de status',
+                en: 'Run it again with `-i` and read the status code',
+              }
+          - id: caiu
+            text: { pt: 'Avisar que a API está fora do ar', en: 'Report that the API is down' }
+            feedback:
+              pt: Se a API estivesse fora, o curl mostraria um erro de conexão. Um corpo vazio é uma resposta possível.
+              en: If the API were down, curl would show a connection error. An empty body is a possible response.
+          - id: post
+            text: { pt: 'Trocar o método para POST', en: 'Change the method to POST' }
+            feedback:
+              pt: Isso muda o pedido e pode criar dados. Primeiro veja o que a API respondeu.
+              en: That changes the request and may create data. First see what the API answered.
+        explanation:
+          pt: Algumas respostas não têm corpo, inclusive de erro. O status sempre vem, basta pedir para ver.
+          en: Some responses have no body, including error ones. The status always comes, you only need to ask to see it.
+    - heading: { pt: Enviar dados, en: Sending data }
+    - code: |-
+        curl -i https://api.example.com/chamados \
+          -H "Content-Type: application/json" \
+          -H "Authorization: Bearer $API_TOKEN" \
+          -d '{"titulo": "Mouse sem pilha", "andar": 3}'
+      lang: bash
+      caption:
+        pt: 'A barra no fim da linha diz que o comando continua. O token vem da variável API_TOKEN.'
+        en: 'The backslash at the end of a line says that the command continues. The token comes from the variable API_TOKEN.'
+    - text:
+        pt: 'O `-d` já muda o método para `POST`, mas anuncia o corpo como dados de formulário. Por isso o cabeçalho `Content-Type: application/json` precisa ir junto quando você manda JSON.'
+        en: '`-d` already changes the method to `POST`, but it announces the body as form data. So the header `Content-Type: application/json` must go along when you send JSON.'
+    - warning:
+        pt: 'No Windows PowerShell, `curl` é um atalho para **outro comando**, o `Invoke-WebRequest`, e opções como `-i` e `-H` dão erro. Para uma leitura, use `curl.exe`. Para enviar JSON, prefira o `Invoke-RestMethod`: o Windows PowerShell tira as aspas duplas do JSON ao passá-lo para o `curl.exe`.'
+        en: 'In Windows PowerShell, `curl` is a shortcut for **another command**, `Invoke-WebRequest`, and options such as `-i` and `-H` fail. To read, use `curl.exe`. To send JSON, prefer `Invoke-RestMethod`: Windows PowerShell strips the double quotes from the JSON when it passes it to `curl.exe`.'
+    - code: |-
+        Invoke-RestMethod -Method Post `
+          -Uri 'https://api.example.com/chamados' `
+          -Headers @{ Authorization = "Bearer $env:API_TOKEN" } `
+          -ContentType 'application/json' `
+          -Body '{"titulo": "Mouse sem pilha", "andar": 3}'
+      lang: PowerShell
+      caption:
+        pt: 'O mesmo envio no PowerShell. Se a API recusar, o comando mostra um erro com o código.'
+        en: 'The same request in PowerShell. If the API refuses it, the command shows an error with the code.'
+    - heading: { pt: Teste também o que deve falhar, en: Also test what should fail }
+    - table:
+        head: [{ pt: Teste, en: Test }, { pt: O que esperar, en: What to expect }]
+        rows:
+          - [
+              { pt: Ler um chamado que existe, en: Read a ticket that exists },
+              { pt: '`200` e os dados certos', en: '`200` and the right data' },
+            ]
+          - [{ pt: Ler um chamado que não existe, en: Read a ticket that does not exist }, '`404`']
+          - [{ pt: Fazer o pedido sem o token, en: Make the request without the token }, '`401`']
+          - [
+              { pt: Criar um chamado sem título, en: Create a ticket without a title },
+              {
+                pt: '`400` ou `422` (dados inválidos), e nada criado',
+                en: '`400` or `422` (invalid data), and nothing created',
+              },
+            ]
+    - check:
+        id: http-testar-protecao
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: Qual resultado mostra que a API de salários está protegida?
+          en: Which result shows that the salaries API is protected?
+        options:
+          - id: sem-token
+            correct: true
+            text: { pt: 'Sem token, a resposta é 401', en: 'Without a token, the answer is 401' }
+          - id: com-token
+            text:
+              { pt: 'Com o seu token, a resposta é 200', en: 'With your token, the answer is 200' }
+            feedback:
+              pt: Isso mostra que você entra. Não mostra que os outros ficam de fora.
+              en: That shows that you get in. It does not show that others stay out.
+          - id: https
+            text: { pt: 'O endereço começa com https', en: 'The address starts with https' }
+            feedback:
+              pt: O https protege o caminho. A API ainda pode responder a qualquer um.
+              en: Https protects the way. The API may still answer anyone.
+        explanation:
+          pt: Proteção se testa tentando entrar sem credencial, na sua API e com autorização. Só o caminho feliz não prova nada sobre a porta fechada.
+          en: You test protection by trying to get in without a credential, on your own API and with authorization. The happy path alone proves nothing about the closed door.
+    - tip:
+        pt: 'Guarde os comandos num arquivo de texto, **sem o token**. Quando algo quebrar, você repete o mesmo teste em um minuto e anexa o resultado ao chamado. E use o ambiente de testes: um `POST` cria dados de verdade.'
+        en: 'Keep the commands in a text file, **without the token**. When something breaks, you repeat the same test in a minute and attach the result to the ticket. And use the test environment: a `POST` creates real data.'
+  practice:
+    - id: http-testar-opcoes
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada opção do curl ao que ela faz.
+        en: Match each curl option with what it does.
+      pairs:
+        - id: i
+          left: { code: '-i' }
+          right:
+            {
+              text:
+                {
+                  pt: Mostra o status e os cabeçalhos da resposta,
+                  en: Shows the status and headers of the response,
+                },
+            }
+          feedback:
+            {
+              pt: 'O -i inclui o que normalmente fica escondido na resposta.',
+              en: 'The -i option includes what is normally hidden in the response.',
+            }
+        - id: h
+          left: { code: '-H' }
+          right: { text: { pt: Manda um cabeçalho no pedido, en: Sends a header in the request } }
+          feedback:
+            {
+              pt: 'O H maiúsculo é de header, o cabeçalho que você envia.',
+              en: 'The capital H is for header, the one you send.',
+            }
+        - id: d
+          left: { code: '-d' }
+          right:
+            {
+              text:
+                { pt: Manda dados no corpo do pedido, en: Sends data in the body of the request },
+            }
+          feedback:
+            {
+              pt: 'O d é de data, os dados do corpo.',
+              en: 'The d is for data, what goes in the body.',
+            }
+        - id: x
+          left: { code: '-X' }
+          right: { text: { pt: Escolhe o método, en: Chooses the method } }
+          feedback:
+            {
+              pt: 'Depois do -X vem o nome do método, como DELETE.',
+              en: 'After -X comes the name of the method, such as DELETE.',
+            }
+      explanation:
+        pt: 'Duas opções montam o pedido (`-H` e `-d`), uma escolhe o método (`-X`) e uma muda o que você vê (`-i`).'
+        en: 'Two options build the request (`-H` and `-d`), one chooses the method (`-X`) and one changes what you see (`-i`).'
+    - id: http-testar-curl-i
+      type: type-command
+      difficulty: 1
+      prompt:
+        pt: 'Escreva o comando curl que lê `https://api.example.com/chamados/42` e mostra também o status e os cabeçalhos.'
+        en: 'Write the curl command that reads `https://api.example.com/chamados/42` and also shows the status and the headers.'
+      shell: bash
+      accept:
+        - curl -i https://api.example.com/chamados/42
+        - curl https://api.example.com/chamados/42 -i
+        - curl -i "https://api.example.com/chamados/42"
+        - curl -i 'https://api.example.com/chamados/42'
+        - curl --include https://api.example.com/chamados/42
+        - curl https://api.example.com/chamados/42 --include
+        - curl -i -X GET https://api.example.com/chamados/42
+        - curl -X GET -i https://api.example.com/chamados/42
+      near:
+        - answer: curl https://api.example.com/chamados/42
+          feedback:
+            pt: Este mostra só o corpo. Falta a opção que inclui o status.
+            en: This one shows only the body. The option that includes the status is missing.
+        - answer: curl -I https://api.example.com/chamados/42
+          feedback:
+            pt: Com I maiúsculo, o curl usa o método HEAD e o corpo não vem. Aqui a opção é minúscula.
+            en: With a capital I, curl uses the HEAD method and the body does not come. Here the option is lowercase.
+        - answer: curl -H https://api.example.com/chamados/42
+          feedback:
+            pt: O -H serve para enviar um cabeçalho, não para ver os da resposta.
+            en: The -H option is for sending a header, not for seeing the ones in the response.
+      wrongFeedback:
+        pt: 'A forma é curl, a opção que inclui os cabeçalhos e o endereço completo.'
+        en: 'The form is curl, the option that includes the headers and the full address.'
+      explanation:
+        pt: 'Sem `-X` e sem `-d`, o curl faz um GET. O `-i` é a primeira opção a lembrar quando algo parece estranho.'
+        en: 'Without `-X` and without `-d`, curl makes a GET. `-i` is the first option to remember when something looks odd.'
+    - id: http-testar-delete
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: Complete o comando que remove o chamado 42, enviando o token.
+        en: Fill in the command that deletes ticket 42, sending the token.
+      code: |-
+        curl -i -X [[1]] https://api.example.com/chamados/42 \
+          [[2]] "Authorization: Bearer $API_TOKEN"
+      blanks:
+        - id: '1'
+          accept: [DELETE, '"DELETE"', "'DELETE'"]
+          near:
+            - answer: delete
+              feedback:
+                pt: O método se escreve em maiúsculas. O curl manda exatamente o que você digitar.
+                en: The method is written in capital letters. Curl sends exactly what you type.
+            - answer: REMOVE
+              feedback:
+                pt: O nome do método HTTP para remover é outro.
+                en: The HTTP method for deleting has another name.
+        - id: '2'
+          accept: ['-H', '--header']
+          near:
+            - answer: '-h'
+              feedback:
+                pt: O -h minúsculo mostra a ajuda do curl. Para enviar um cabeçalho, é maiúsculo.
+                en: The lowercase -h shows the curl help. To send a header, it is a capital letter.
+            - answer: '-d'
+              feedback:
+                pt: O -d manda dados no corpo. O token vai num cabeçalho.
+                en: The -d option sends data in the body. The token goes in a header.
+      wrongFeedback:
+        pt: Falta o método que remove ou a opção que envia um cabeçalho.
+        en: The method that deletes or the option that sends a header is missing.
+      explanation:
+        pt: '`-X` troca o método e `-H` acrescenta um cabeçalho. Uma resposta comum para uma remoção que deu certo é `204`, sem corpo.'
+        en: '`-X` changes the method and `-H` adds a header. A common response to a deletion that worked is `204`, with no body.'
+    - id: http-testar-montar-post
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte o comando que cria um chamado. Repare em qual linha pode ser a última.
+        en: Build the command that creates a ticket. Notice which line can be the last one.
+      lines:
+        - 'curl -i https://api.example.com/chamados \'
+        - '  -H "Content-Type: application/json" \'
+        - '  -d ''{"titulo": "VPN nao conecta"}'''
+      wrongFeedback:
+        pt: A barra no fim diz que o comando continua. A linha sem barra fecha o comando.
+        en: The backslash at the end says that the command continues. The line without it closes the command.
+      explanation:
+        pt: Começa pelo programa e o endereço, segue com o cabeçalho e termina com os dados. Se sobrar uma barra na última linha, o terminal fica esperando mais texto.
+        en: It starts with the program and the address, goes on with the header and ends with the data. If a backslash is left on the last line, the terminal keeps waiting for more text.
+    - id: http-testar-bug-get
+      type: find-bug
+      difficulty: 2
+      prompt:
+        pt: O script devia criar um chamado, mas o comando dá erro e nada é criado. Qual linha corrigir?
+        en: The script should create a ticket, but the command fails and nothing is created. Which line do you fix?
+      code: |-
+        $url = 'https://api.example.com/chamados'
+        $corpo = '{"titulo": "Mouse sem pilha"}'
+        $tipo = 'application/json'
+        Invoke-RestMethod -Method Get -Uri $url -ContentType $tipo -Body $corpo
+      bugLine: 4
+      fix: 'Invoke-RestMethod -Method Post -Uri $url -ContentType $tipo -Body $corpo'
+      lineFeedback:
+        '2':
+          pt: O JSON está certo, e as aspas simples por fora preservam as duplas de dentro.
+          en: The JSON is right, and the single quotes outside keep the double ones inside.
+        '3':
+          pt: O tipo está certo para um corpo em JSON.
+          en: The type is right for a JSON body.
+      wrongFeedback:
+        pt: Esta linha está certa. Pense em qual método cria um item.
+        en: This line is right. Think about which method creates an item.
+      explanation:
+        pt: Get é para ler. Para criar, o método é Post, e é ele que leva o corpo com os dados.
+        en: Get is for reading. To create, the method is Post, and that is the one that carries the body with the data.
+    - id: http-testar-prever-codigo
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O chamado 999 não existe, e a API responde do jeito comum. Aqui, `-o /dev/null` descarta o corpo e `-w` escreve só o código de status. O que aparece?'
+        en: 'Ticket 999 does not exist, and the API answers in the usual way. Here, `-o /dev/null` throws the body away and `-w` prints only the status code. What shows up?'
+      code: |-
+        curl -s -o /dev/null -w "%{http_code}\n" \
+          https://api.example.com/chamados/999
+      options:
+        - id: c404
+          correct: true
+          code: '404'
+        - id: json
+          code: '{"erro": "nao encontrado"}'
+          feedback:
+            pt: Esse seria o corpo, e o -o /dev/null jogou o corpo fora.
+            en: That would be the body, and -o /dev/null threw the body away.
+        - id: c200
+          code: '200'
+          feedback:
+            pt: O pedido foi bem feito, mas o chamado não existe. A API avisa isso no código.
+            en: The request was well made, but the ticket does not exist. The API says so in the code.
+        - id: nada
+          text: { pt: 'Nada, porque deu erro', en: 'Nothing, because it failed' }
+          feedback:
+            pt: Para o curl, receber um 404 é um pedido completo. O -w escreve o código do mesmo jeito.
+            en: To curl, getting a 404 is a complete request. The -w option prints the code all the same.
+      explanation:
+        pt: Esse formato é prático em scripts que conferem vários endereços e só querem saber o código de cada um.
+        en: This form is handy in scripts that check several addresses and only want the code of each one.
+    - id: http-testar-vf-saida
+      type: true-false
+      difficulty: 4
+      prompt:
+        pt: 'Verdadeiro ou falso: em um script, se o `curl` terminou sem erro, a API aceitou o pedido.'
+        en: 'True or false: in a script, if `curl` finished without an error, the API accepted the request.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O curl termina bem até quando a API responde 404 ou 500.
+        en: It is false. Curl finishes fine even when the API answers 404 or 500.
+      justifications:
+        - id: entregou
+          correct: true
+          text:
+            {
+              pt: 'Para o curl, trazer qualquer resposta já é sucesso',
+              en: 'To curl, bringing back any response is a success',
+            }
+        - id: nunca
+          text:
+            {
+              pt: 'O curl nunca avisa quando algo dá errado',
+              en: 'Curl never warns when something goes wrong',
+            }
+          feedback:
+            pt: Ele avisa quando não consegue conectar, por exemplo. O que ele não julga, por padrão, é o código da resposta.
+            en: It does warn when it cannot connect, for example. What it does not judge, by default, is the response code.
+        - id: repete
+          text:
+            {
+              pt: 'O curl repete o pedido sozinho até dar certo',
+              en: 'Curl repeats the request by itself until it works',
+            }
+          feedback:
+            pt: Por padrão, ele faz um pedido só. Repetir exige uma opção própria.
+            en: By default, it makes a single request. Repeating needs its own option.
+      explanation:
+        pt: 'Em scripts, confira o código de status ou use `curl --fail`, que termina com erro quando a API responde 400 ou mais.'
+        en: 'In scripts, check the status code or use `curl --fail`, which ends with an error when the API answers 400 or above.'
+    - id: http-testar-tres-pedidos
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O fornecedor atualizou a API de cadastro e você tem tempo para três testes antes de liberar. Qual conjunto diz mais?'
+        en: 'The vendor updated the registration API and you have time for three tests before releasing it. Which set tells you the most?'
+      options:
+        - id: variados
+          correct: true
+          text:
+            {
+              pt: 'Ler um cadastro que existe, ler um que não existe e ler sem token',
+              en: 'Read a record that exists, read one that does not and read without a token',
+            }
+        - id: iguais
+          text:
+            {
+              pt: 'Ler três cadastros diferentes que existem, para ter certeza de que a leitura está boa',
+              en: 'Read three different records that exist, to be sure that reading works',
+            }
+          feedback:
+            pt: São três vezes o mesmo teste. Se a API passou a responder sem token, você não descobre.
+            en: It is the same test three times. If the API now answers without a token, you will not find out.
+        - id: site
+          text:
+            {
+              pt: 'Abrir o site do fornecedor em três navegadores e ver se a página inicial carrega',
+              en: 'Open the vendor site in three browsers and see if the home page loads',
+            }
+          feedback:
+            pt: O site no ar não diz nada sobre a API de cadastro.
+            en: The site being up says nothing about the registration API.
+      explanation:
+        pt: Cada teste deve poder falhar por um motivo diferente. Um olha os dados, outro olha o tratamento de erro e o terceiro olha a proteção.
+        en: Each test should be able to fail for a different reason. One looks at the data, another at the error handling and the third at the protection.
+    - id: http-testar-relato
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Às 14:20, o seu `POST` para `https://api.example.com/chamados`, com um JSON válido, voltou com `500`. Repetido às 14:25, deu o mesmo. O fornecedor pede "mais detalhes". Escreva o relato que você manda.'
+        en: 'At 14:20, your `POST` to `https://api.example.com/chamados`, with a valid JSON, came back with `500`. Repeated at 14:25, it gave the same. The vendor asks for "more details". Write the report you send.'
+      modelAnswer:
+        pt: '"Pedido: `POST https://api.example.com/chamados`, com `Content-Type: application/json` e o corpo `{"titulo": "Teste", "andar": 3}`. Horários: 14:20 e 14:25. Resultado nas duas vezes: `500`, com o corpo em anexo. Esperado: `201` e o chamado criado. O `GET /chamados/42` com o mesmo token funciona, então a rede e o acesso estão bem. Segue o comando curl para repetir, com o token removido. Podem ver o log desses horários?"'
+        en: '"Request: `POST https://api.example.com/chamados`, with `Content-Type: application/json` and the body `{"titulo": "Teste", "andar": 3}`. Times: 14:20 and 14:25. Result both times: `500`, with the body attached. Expected: `201` and the ticket created. `GET /chamados/42` with the same token works, so the network and the access are fine. The curl command to repeat it is below, with the token removed. Could you check the log at those times?"'
+      rubric:
+        - {
+            pt: 'Traz método, endereço e corpo do pedido',
+            en: 'Has the method, address and body of the request',
+          }
+        - {
+            pt: 'Traz o código recebido, o esperado e os horários',
+            en: 'Has the code received, the expected one and the times',
+          }
+        - {
+            pt: 'Diz como repetir o teste, sem expor o token',
+            en: 'Says how to repeat the test, without exposing the token',
+          }
+        - { pt: 'Mostra o que já foi descartado', en: 'Shows what was already ruled out' }
+      explanation:
+        pt: Um relato que dá para repetir encurta a conversa. Quem recebe não precisa acreditar em você, basta rodar o comando.
+        en: A report that can be repeated shortens the conversation. Whoever receives it does not have to take your word, they only need to run the command.
+  takeaways:
+    - pt: Use curl -i para ver o status. Sem ele, um erro pode parecer resposta normal.
+      en: Use curl -i to see the status. Without it, an error can look like a normal response.
+    - pt: 'No Windows PowerShell, curl é outro comando. Use curl.exe para ler e Invoke-RestMethod para enviar JSON.'
+      en: 'In Windows PowerShell, curl is another command. Use curl.exe to read and Invoke-RestMethod to send JSON.'
+    - pt: 'Teste o que deve funcionar e o que deve ser recusado: item inexistente, dado inválido e falta de token.'
+      en: 'Test what should work and what should be refused: a missing item, invalid data and no token.'

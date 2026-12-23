@@ -47,7 +47,7 @@ const TOKEN_ROWS: ReadonlyArray<{ token: string; use: string; min: number }> = [
 const CUES: ReadonlyArray<{ cue: Cue; label: string }> = [
   { cue: 'correct', label: msg('Acerto') },
   { cue: 'wrong', label: msg('Erro') },
-  { cue: 'sceneEnd', label: msg('Fim de cena') },
+  { cue: 'sceneEnd', label: msg('Fim de etapa') },
   { cue: 'streak', label: msg('Ofensiva mantida') },
   { cue: 'finale', label: msg('Season finale') },
 ];
@@ -231,14 +231,14 @@ export function StyleguidePage() {
       <PageHeader
         title={t('Design system do Larnape')}
         lead={t(
-          'Horário nobre nas cores do logo: o Larnape é o seu canal e a semana é a sua grade. A moldura é a tinta e o papel do logo, a ação principal leva o azul dele e o conteúdo, as cores das séries nas barras de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
+          'Horário nobre nas cores do logo: o Larnape é o seu canal e a semana é a sua programação. A moldura é a tinta e o papel do logo, a ação principal leva o azul dele e o conteúdo, as cores das séries nas barras de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.',
         )}
       />
 
-      <Block title={t('A tela no ar')}>
+      <Block title={t('A tela grande')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
-            'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece no Início (o que está no ar hoje) e no card dos Ensaios. Uma por página.',
+            'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece em Estudar (a sugestão de hoje), no resumo das lições e no card da Revisão. Uma por página.',
           )}
         </p>
         <div
@@ -252,7 +252,7 @@ export function StyleguidePage() {
             {t('SQL e modelagem de dados')}
           </p>
           <p className="mt-2 text-ink-muted">
-            {t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
+            {t('Uma lição de {n} min no seu ritmo.', { n: 40 })}
           </p>
         </div>
       </Block>
@@ -260,7 +260,7 @@ export function StyleguidePage() {
       <Block title={t('As barras de cor')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
-            'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana e na linha do tempo das temporadas. A cor nunca é o único sinal: o texto sempre diz a série.',
+            'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, nas barras da semana e na linha do tempo das temporadas. A cor nunca é o único sinal: o texto sempre diz a série.',
           )}
         </p>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -295,7 +295,7 @@ export function StyleguidePage() {
         </ul>
       </Block>
 
-      <Block title={t('Linhas da grade')}>
+      <Block title={t('Linhas')}>
         <p className="max-w-[65ch] text-sm text-muted">
           {t(
             'Tudo o que tem data ou ordem é uma linha neutra com uma ficha na cor da série, como o número do canal. A ficha contornada guarda a cor cheia para o que importa mais.',
@@ -308,7 +308,7 @@ export function StyleguidePage() {
             tone="data"
             lead={t(WEEKDAY_LABELS[2].short)}
             title={t('SQL e modelagem de dados')}
-            detail={t('Um episódio de {n} min no seu ritmo.', { n: 40 })}
+            detail={t('Uma lição de {n} min no seu ritmo.', { n: 40 })}
           />
           <Strip tone="code" lead={1} title={t(SERIES_LABELS.code)} detail={t('ficha cheia')} />
           <Strip
@@ -359,7 +359,7 @@ export function StyleguidePage() {
           ))}
         </div>
         <pre className="overflow-x-auto rounded-[14px] bg-sunken p-4 font-mono text-sm">
-          SELECT nome FROM episodios WHERE temporada = 1;
+          SELECT nome FROM licoes WHERE temporada = 1;
         </pre>
       </Block>
 
@@ -416,7 +416,7 @@ export function StyleguidePage() {
             {t('Ação concluída.')}
           </Callout>
           <Callout tone="danger" title={t('Erro')}>
-            {t('Errar faz parte: o erro vai para a Sala de edição.')}
+            {t('Errar faz parte: o exercício volta em Refazer erros.')}
           </Callout>
         </div>
         <ProgressBar value={7} max={12} label={t('Exemplo de progresso: arco 7 de 12')} />

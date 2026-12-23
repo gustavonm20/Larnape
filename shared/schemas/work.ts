@@ -98,6 +98,8 @@ const ticketShape = {
   type: z.enum(TICKET_TYPES),
   /** Free text; no personal data beyond what the work needs. */
   requester: text(120),
+  /** Where it is, in free text: "Sala 12", "Recepção". */
+  room: text(120),
   category: text(60),
   impact: levelSchema,
   urgency: levelSchema,
@@ -114,6 +116,7 @@ export const ticketFieldsSchema = z.object({
   description: ticketShape.description.default(''),
   type: ticketShape.type.default('service'),
   requester: ticketShape.requester.default(''),
+  room: ticketShape.room.default(''),
   category: ticketShape.category.default(''),
   impact: ticketShape.impact.default(2),
   urgency: ticketShape.urgency.default(2),
@@ -134,6 +137,8 @@ export type TicketSource = z.infer<typeof ticketSourceSchema>;
 
 export const ticketCreateSchema = ticketFieldsSchema.extend({
   source: ticketSourceSchema.optional(),
+  /** Made on the device: sending the same ticket again does not make a second one. */
+  clientId: z.uuid().optional(),
 });
 export type TicketCreate = z.infer<typeof ticketCreateSchema>;
 
@@ -176,6 +181,7 @@ export interface TicketSummary {
   title: string;
   type: TicketType;
   category: string;
+  room: string;
   status: TicketStatus;
   /** 1 (critical) to 5 (planned), from impact × urgency. */
   priority: number;

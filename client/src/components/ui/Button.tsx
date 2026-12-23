@@ -77,6 +77,7 @@ export function IconButton({ icon, label, className, ...rest }: IconButtonProps)
       className={cn(
         'inline-flex h-11 w-11 items-center justify-center rounded-full text-muted',
         'transition-colors duration-150 hover:bg-raised hover:text-text',
+        'disabled:pointer-events-none disabled:opacity-40',
         className,
       )}
       {...rest}

@@ -3,7 +3,7 @@
  * a set of exercises without AI, without hints and without materials (briefing
  * §4.5): the thermometer of what really stuck. Nothing is graded on screen until
  * the end. Its answers are marked "unplugged", and finishing it gives the
- * unplugged XP. Mistakes still go to the Sala de edição.
+ * unplugged XP. Mistakes still go to Refazer erros.
  */
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -17,8 +17,9 @@ import { playCue } from '../../lib/audio.ts';
 import { api, errorMessage, queryKeys, useActivePerson } from '../../lib/api.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { cn } from '../../lib/cn.ts';
-import type { ExerciseView } from '../../../../shared/schemas/episode.ts';
+import type { ExerciseView } from '../../../../shared/schemas/lesson.ts';
 import { Exercise } from '../player/Exercise.tsx';
+import { RichText } from '../study/RichText.tsx';
 import { attemptOf, useStudySession, type SessionEnd } from '../player/session.ts';
 
 export function UnpluggedPage() {
@@ -37,7 +38,9 @@ export function UnpluggedPage() {
   return <Unplugged key={query.data.day} exercises={query.data.exercises} />;
 }
 
-function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
+function Unplugged({ exercises: today }: { exercises: ExerciseView[] }) {
+  // The set depends on what was answered: a refetch must not change it half-way.
+  const [exercises] = useState(today);
   const { t } = useI18n();
   const person = useActivePerson();
   const sound = person?.settings.sound ?? false;
@@ -86,7 +89,7 @@ function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
               />
               <span>
                 <span className="sr-only">{correct ? t('certa:') : t('para refazer:')} </span>
-                {exercise.prompt}
+                <RichText text={exercise.prompt} />
               </span>
             </li>
           ))}
@@ -95,7 +98,7 @@ function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
           {right === results.length
             ? t('Tudo certo sem ajuda. Isso é o que ficou de verdade.')
             : t(
-                'As que não deram certo estão na Sala de edição, com a resposta e o porquê, e viraram cards nos Ensaios.',
+                'Os que não deram certo estão em Refazer erros, com a resposta e o porquê, e viraram cards na Revisão.',
               )}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -103,13 +106,13 @@ function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
             to="/sala-de-edicao"
             className="inline-flex min-h-12 items-center rounded-full bg-accent px-5 font-bold text-on-accent no-underline hover:bg-accent-hover"
           >
-            {t('Ir para a Sala de edição')}
+            {t('Refazer erros')}
           </Link>
           <Link
             to="/"
             className="inline-flex min-h-12 items-center rounded-full border border-line-strong px-5 font-bold text-text no-underline hover:border-text"
           >
-            {t('Voltar ao Início')}
+            {t('Ver os temas')}
           </Link>
         </div>
       </div>
@@ -127,9 +130,7 @@ function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
         />
         {exercises.length === 0 ? (
           <Callout title={t('Ainda não há exercícios para a desplugada')}>
-            {t(
-              'Ela usa os exercícios dos episódios do seu tema, que chegam com o conteúdo da Fase 3.',
-            )}
+            {t('Ela usa o que você já estudou. Faça uma lição primeiro.')}
           </Callout>
         ) : (
           <>
@@ -182,7 +183,7 @@ function Unplugged({ exercises }: { exercises: ExerciseView[] }) {
           reveal={false}
           askAi={false}
           onAnswered={(result) => {
-            session.record(attemptOf(current, { ...result, aiUse: 'none' }, null));
+            void session.record(attemptOf(current, { ...result, aiUse: 'none' }, null));
             const done = [...results, { exercise: current, correct: result.grade.correct }];
             setResults(done);
             if (done.length === exercises.length) void close(true);

@@ -35,9 +35,11 @@ describe('migrations', () => {
       '0006',
       '0007',
       '0008',
+      '0009',
+      '0010',
     ]);
     expect(runMigrations(database.sqlite)).toEqual([]);
-    expect(schemaVersion(database.sqlite)).toBe(8);
+    expect(schemaVersion(database.sqlite)).toBe(10);
   });
 
   it('match the Drizzle schema column by column', () => {
@@ -102,6 +104,8 @@ describe('migrations', () => {
       '0006',
       '0007',
       '0008',
+      '0009',
+      '0010',
     ]);
     const person = await getPerson(database.db, 1);
     expect(person).toMatchObject({ id: 1, name: 'Você', onboardedAt: '2026-12-11T15:00:00.000Z' });

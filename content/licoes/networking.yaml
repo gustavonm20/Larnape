@@ -1,0 +1,2485 @@
+# Lições de redes (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Endereços e nomes são só de documentação: 192.168.x.x, 10.x.x.x, 192.0.2.x, 198.51.100.x e exemplo.com.br.
+
+- id: redes-caminho-pacote
+  topic: networking
+  level: 1
+  group: { pt: Endereços e caminhos, en: Addresses and paths }
+  title:
+    pt: O caminho de um pacote, do PC até o site
+    en: The path of a packet, from the PC to the site
+  summary:
+    pt: Conheça cada parada entre o computador e o site, para saber onde procurar a falha.
+    en: Get to know each stop between the computer and the site, so you know where to look for the failure.
+  objectives:
+    - pt: Descrever as paradas entre um PC e um site
+      en: Describe the stops between a PC and a site
+    - pt: Diferenciar endereço IP, endereço MAC e porta
+      en: Tell apart an IP address, a MAC address and a port
+    - pt: Apontar o trecho suspeito a partir do que ainda funciona
+      en: Point to the suspect stretch from what still works
+  intro:
+    pt: 'Duas pessoas ligam dizendo a mesma frase: "caiu a internet". Uma abre o sistema interno, mas nenhum site. A outra não abre nada, nem a impressora do lado. São falhas em lugares diferentes, e quem conhece o caminho dos dados já sabe para onde olhar antes de sair da cadeira.'
+    en: 'Two people call with the same sentence: "the internet is down". One can open the internal system, but no websites. The other cannot open anything, not even the printer next to them. These are failures in different places, and if you know the path the data takes, you know where to look before leaving your chair.'
+  content:
+    - heading: { pt: 'Um pedido, várias paradas', en: 'One request, several stops' }
+    - text:
+        pt: 'Ana abre `www.exemplo.com.br` no navegador. O pedido sai do PC dela dividido em **pacotes**: pedaços pequenos de dados, cada um com o endereço de quem enviou e o de quem vai receber. Cada pacote passa por estas paradas:'
+        en: 'Ana opens `www.exemplo.com.br` in her browser. The request leaves her PC split into **packets**: small pieces of data, each with the address of who sent it and who should receive it. Each packet goes through these stops:'
+    - code: |-
+        PC        192.168.10.25
+         |
+        Switch
+         |
+        Gateway   192.168.10.1
+         |
+        Internet
+         |
+        Site      198.51.100.20
+      lang: diagrama
+      caption:
+        pt: De cima para baixo, a ida. A resposta faz o caminho contrário.
+        en: From top to bottom, the way out. The answer comes back the other way.
+    - list:
+        - pt: 'O **switch** liga os aparelhos da mesma rede local: PCs, impressoras, servidores internos.'
+          en: 'The **switch** connects the devices of the same local network: PCs, printers, internal servers.'
+        - pt: 'O **gateway** é a porta de saída da rede local. Quase sempre é o roteador ou o firewall da empresa.'
+          en: 'The **gateway** is the way out of the local network. It is almost always the company router or firewall.'
+        - pt: 'Na **internet**, vários roteadores passam o pacote adiante, um para o outro, até chegar ao destino.'
+          en: 'On the **internet**, several routers hand the packet over to each other until it reaches its destination.'
+    - text:
+        pt: 'O gateway só entra na história quando o destino está **fora** da rede local. Para falar com a impressora ao lado, o pacote vai do PC ao switch e do switch à impressora.'
+        en: 'The gateway only matters when the destination is **outside** the local network. To talk to the printer next to you, the packet goes from the PC to the switch and from the switch to the printer.'
+    - check:
+        id: redes-caminho-pacote-impressora
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Ana manda um arquivo para uma impressora da mesma rede local. Por qual parada esse arquivo **não** precisa passar?
+          en: Ana sends a file to a printer on the same local network. Which stop does that file **not** need to go through?
+        options:
+          - id: gateway
+            correct: true
+            text: { pt: O gateway, en: The gateway }
+          - id: switch
+            text: { pt: O switch, en: The switch }
+            feedback:
+              pt: O switch é justamente quem liga o PC à impressora dentro da rede local.
+              en: The switch is exactly what connects the PC to the printer inside the local network.
+          - id: placa
+            text: { pt: A placa de rede do PC, en: The network card of the PC }
+            feedback:
+              pt: Sem a placa de rede, nada sai do PC, nem para um vizinho.
+              en: Without the network card nothing leaves the PC, not even to a neighbor.
+        explanation:
+          pt: O gateway é a porta de saída. Entre vizinhos da mesma rede local, ninguém precisa sair.
+          en: The gateway is the way out. Between neighbors on the same local network, nobody needs to leave.
+    - heading: { pt: Dois endereços no mesmo pacote, en: Two addresses in the same packet }
+    - text:
+        pt: 'Pense numa encomenda. A etiqueta traz a cidade de destino e não muda na viagem: é o papel do **endereço IP**. Já o motorista que leva a caixa troca a cada trecho: é o papel do **endereço MAC**, que só vale até a próxima parada.'
+        en: 'Think of a parcel. The label shows the destination city and does not change along the way: that is the job of the **IP address**. The driver carrying the box changes at each stretch: that is the job of the **MAC address**, which is only good until the next stop.'
+    - table:
+        head:
+          - { pt: Pergunta, en: Question }
+          - IP
+          - MAC
+        rows:
+          - - { pt: Como é?, en: What does it look like? }
+            - 192.168.10.25
+            - '00-00-5E-00-53-0A'
+          - - { pt: O que identifica?, en: What does it identify? }
+            - { pt: o aparelho na rede, en: the device on the network }
+            - { pt: a placa de rede, en: the network card }
+          - - { pt: Até onde vale?, en: How far is it good? }
+            - { pt: o caminho todo até o destino, en: the whole way to the destination }
+            - { pt: só dentro da rede local, en: only inside the local network }
+    - text:
+        pt: 'Quando Ana abre um site, o pacote sai com o **IP do site** como destino e o **MAC do gateway** como próxima parada. O gateway recebe, troca o MAC e passa adiante.'
+        en: 'When Ana opens a site, the packet leaves with the **IP of the site** as its destination and the **MAC of the gateway** as its next stop. The gateway receives it, swaps the MAC and passes it on.'
+    - text:
+        pt: 'Endereços como `192.168.10.25` são privados e não circulam na internet. Na saída, o gateway troca o IP de origem pelo endereço público da empresa. Isso se chama **NAT**. Por isso um site vê todos os PCs do escritório com o mesmo endereço.'
+        en: 'Addresses like `192.168.10.25` are private and do not travel on the internet. On the way out, the gateway swaps the source IP for the public address of the company. This is called **NAT**. That is why a site sees every PC in the office with the same address.'
+    - check:
+        id: redes-caminho-pacote-vf-mac
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: para abrir um site, o PC precisa descobrir o endereço MAC do servidor desse site.'
+          en: 'True or false: to open a site, the PC needs to find out the MAC address of the server of that site.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. O PC só precisa do MAC da próxima parada, que é o gateway.
+          en: It is false. The PC only needs the MAC of the next stop, which is the gateway.
+        justifications:
+          - id: local
+            correct: true
+            text:
+              pt: O MAC só vale dentro da rede local
+              en: The MAC is only good inside the local network
+          - id: dns
+            text:
+              pt: Quem informa o MAC do servidor é o DNS
+              en: The DNS is what provides the MAC of the server
+            feedback:
+              pt: O DNS informa o IP de um nome. Ele não trabalha com MAC.
+              en: DNS gives the IP of a name. It does not work with MAC addresses.
+          - id: sem-mac
+            text:
+              pt: Servidores de internet não têm endereço MAC
+              en: Internet servers have no MAC address
+            feedback:
+              pt: Eles têm placa de rede e MAC, como qualquer aparelho. Só que esse MAC não sai da rede deles.
+              en: They have a network card and a MAC, like any device. That MAC just never leaves their network.
+        explanation:
+          pt: O IP leva até o destino final. O MAC leva só até a próxima parada, e muda a cada trecho.
+          en: The IP leads to the final destination. The MAC only leads to the next stop, and changes at each stretch.
+    - heading: { pt: 'A porta: qual programa atende', en: 'The port: which program answers' }
+    - text:
+        pt: 'O IP leva até a máquina. Mas o mesmo servidor pode ter site, acesso remoto e pastas compartilhadas. Quem separa é a **porta**: um número que diz qual serviço deve receber o pacote.'
+        en: 'The IP leads to the machine. But the same server may have a website, remote access and shared folders. What tells them apart is the **port**: a number that says which service should receive the packet.'
+    - table:
+        head:
+          - { pt: Porta, en: Port }
+          - { pt: Serviço, en: Service }
+          - { pt: Onde aparece, en: Where you meet it }
+        rows:
+          - ['443', HTTPS, { pt: Sites e sistemas web, en: Websites and web systems }]
+          - ['53', DNS, { pt: Tradução de nomes em IP, en: Turning names into IPs }]
+          - ['3389', RDP, { pt: Área de Trabalho Remota do Windows, en: Windows Remote Desktop }]
+          - ['445', SMB, { pt: Pastas compartilhadas do Windows, en: Windows shared folders }]
+          - [
+              '22',
+              SSH,
+              { pt: Acesso remoto a servidores Linux, en: Remote access to Linux servers },
+            ]
+    - text:
+        pt: 'Antes do número vem o jeito de entregar. O **TCP** confirma cada entrega e reenvia o que se perdeu: bom para sites e arquivos. O **UDP** envia sem esperar confirmação: bom para voz e vídeo ao vivo, em que reenviar tarde não adianta.'
+        en: 'Along with the number comes the way of delivering. **TCP** confirms each delivery and resends what got lost: good for websites and files. **UDP** sends without waiting for confirmation: good for live voice and video, where resending late is no use.'
+    - warning:
+        pt: '"O ping falhou, então o servidor caiu" é um engano comum. O `ping` só testa se a máquina responde a um tipo de mensagem, e muitas redes bloqueiam essa mensagem de propósito. O servidor pode estar no ar e atender normalmente na porta 443.'
+        en: '"Ping failed, so the server is down" is a common mistake. `ping` only tests whether the machine answers one kind of message, and many networks block that message on purpose. The server may be up and working normally on port 443.'
+    - check:
+        id: redes-caminho-pacote-ping-sem-site
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Um servidor interno responde ao `ping`, mas o sistema web que roda nele não abre para ninguém. Onde você olha primeiro?'
+          en: 'An internal server answers `ping`, but the web system running on it does not open for anyone. Where do you look first?'
+        options:
+          - id: servico
+            correct: true
+            text:
+              pt: No serviço web e na porta 443 do servidor
+              en: At the web service and port 443 of the server
+          - id: cabo
+            text:
+              pt: No cabo de rede que liga o servidor ao switch
+              en: At the network cable between the server and the switch
+            feedback:
+              pt: Se o cabo estivesse solto, o ping também falharia.
+              en: If the cable were loose, ping would fail too.
+          - id: provedor
+            text:
+              pt: No provedor de internet da empresa
+              en: At the internet provider of the company
+            feedback:
+              pt: O servidor é interno. O pacote nem passa pelo provedor.
+              en: The server is internal. The packet does not even go through the provider.
+        explanation:
+          pt: O ping mostrou que o caminho até a máquina funciona. Falta saber se o programa está rodando e atendendo na porta dele.
+          en: Ping showed that the path to the machine works. What is left to find out is whether the program is running and answering on its port.
+    - tip:
+        pt: 'Duas perguntas cortam o caminho ao meio: "alguma coisa de dentro da empresa funciona?" e "acontece com o colega do lado?". Se o interno funciona, procure do gateway para fora. Se só um PC falha, procure perto dele.'
+        en: 'Two questions cut the path in half: "does anything inside the company work?" and "does it happen to the person next to you?". If internal things work, look from the gateway outward. If only one PC fails, look close to that PC.'
+  practice:
+    - id: redes-caminho-pacote-ordem
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: Ponha as paradas na ordem em que o pacote passa quando alguém abre um site.
+        en: Put the stops in the order the packet goes through when someone opens a site.
+      lines:
+        - PC (192.168.10.25)
+        - Switch
+        - Gateway (192.168.10.1)
+        - Internet
+        - Site (198.51.100.20)
+      wrongFeedback:
+        pt: Comece pelo aparelho da pessoa e vá se afastando. O gateway é a última parada antes de sair para a internet.
+        en: Start with the person's device and move away from it. The gateway is the last stop before going out to the internet.
+      explanation:
+        pt: O switch liga os vizinhos, o gateway é a porta de saída e a internet leva até o site. Esta é também a ordem boa para procurar uma falha.
+        en: The switch connects the neighbors, the gateway is the way out and the internet leads to the site. This is also a good order for hunting a failure.
+    - id: redes-caminho-pacote-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada peça ao papel dela.
+        en: Match each piece to its role.
+      pairs:
+        - id: switch
+          left: { text: Switch }
+          right:
+            {
+              text:
+                {
+                  pt: Liga os aparelhos da rede local,
+                  en: Connects the devices of the local network,
+                },
+            }
+          feedback:
+            pt: O switch trabalha dentro da rede local, entre vizinhos.
+            en: The switch works inside the local network, between neighbors.
+        - id: gateway
+          left: { text: Gateway }
+          right: { text: { pt: É a saída para outras redes, en: Is the way out to other networks } }
+          feedback:
+            pt: Gateway é a porta de saída. Ele só participa quando o destino está fora.
+            en: The gateway is the way out. It only matters when the destination is outside.
+        - id: mac
+          left: { text: { pt: Endereço MAC, en: MAC address } }
+          right: { text: { pt: Identifica a placa de rede, en: Identifies the network card } }
+          feedback:
+            pt: O MAC pertence à placa de rede e só vale até a próxima parada.
+            en: The MAC belongs to the network card and is only good until the next stop.
+        - id: porta
+          left: { text: { pt: Porta, en: Port } }
+          right:
+            {
+              text:
+                {
+                  pt: Diz qual serviço recebe o pacote,
+                  en: Says which service receives the packet,
+                },
+            }
+          feedback:
+            pt: A porta escolhe o programa dentro da máquina, como 443 para HTTPS.
+            en: The port picks the program inside the machine, like 443 for HTTPS.
+      explanation:
+        pt: 'Três perguntas, três respostas: qual máquina (IP), qual próxima parada (MAC) e qual programa (porta). Switch e gateway fazem a entrega.'
+        en: 'Three questions, three answers: which machine (IP), which next stop (MAC) and which program (port). Switch and gateway do the delivery.'
+    - id: redes-caminho-pacote-portas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: Complete a lista de portas que o firewall precisa liberar para estes três serviços.
+        en: Fill in the list of ports the firewall must allow for these three services.
+      code: |-
+        HTTPS   tcp/[[1]]
+        RDP     tcp/[[2]]
+        DNS     udp/[[3]]
+      blanks:
+        - id: '1'
+          accept: ['443']
+          near:
+            - answer: '80'
+              feedback:
+                pt: A 80 é do HTTP sem criptografia. O HTTPS usa a 443.
+                en: 80 belongs to HTTP without encryption. HTTPS uses 443.
+        - id: '2'
+          accept: ['3389']
+          near:
+            - answer: '22'
+              feedback:
+                pt: A 22 é do SSH, comum no Linux. A Área de Trabalho Remota do Windows usa a 3389.
+                en: 22 belongs to SSH, common on Linux. Windows Remote Desktop uses 3389.
+            - answer: '445'
+              feedback:
+                pt: A 445 é das pastas compartilhadas. A Área de Trabalho Remota usa a 3389.
+                en: 445 belongs to shared folders. Remote Desktop uses 3389.
+        - id: '3'
+          accept: ['53']
+      wrongFeedback:
+        pt: Alguma porta não bate com o serviço. Volte à tabela de portas da leitura.
+        en: One of the ports does not match its service. Go back to the table of ports in the reading.
+      explanation:
+        pt: 443 para sites seguros, 3389 para a Área de Trabalho Remota e 53 para DNS. Vale saber as três de cor.
+        en: 443 for secure sites, 3389 for Remote Desktop and 53 for DNS. All three are worth knowing by heart.
+    - id: redes-caminho-pacote-interno-ok
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: Todos os PCs do escritório abrem as pastas do servidor interno, mas nenhum abre sites. Qual é o trecho mais suspeito?
+        en: Every PC in the office opens the folders on the internal server, but none of them opens websites. Which stretch is the most suspect?
+      options:
+        - id: fora
+          correct: true
+          text: { pt: Do gateway para fora, en: From the gateway outward }
+        - id: switch
+          text: { pt: Entre os PCs e o switch, en: Between the PCs and the switch }
+          feedback:
+            pt: Se o switch falhasse, as pastas do servidor interno também não abririam.
+            en: If the switch failed, the folders on the internal server would not open either.
+        - id: placas
+          text: { pt: Nas placas de rede dos PCs, en: In the network cards of the PCs }
+          feedback:
+            pt: As placas estão funcionando, já que todos chegam ao servidor interno.
+            en: The cards are working, since everyone reaches the internal server.
+      explanation:
+        pt: O que ainda funciona elimina trechos. PCs, cabos e switch foram testados quando as pastas abriram. Sobra o que vem depois.
+        en: What still works rules out stretches. PCs, cables and switch were tested when the folders opened. What comes after them is what is left.
+    - id: redes-caminho-pacote-vf-ping
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: um servidor que não responde ao `ping` pode estar funcionando normalmente.'
+        en: 'True or false: a server that does not answer `ping` may be working normally.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Não responder ao ping não prova que o serviço parou.
+        en: It is true. Not answering ping does not prove that the service has stopped.
+      justifications:
+        - id: bloqueio
+          correct: true
+          text:
+            pt: O firewall pode bloquear o ping e liberar a porta do serviço
+            en: The firewall may block ping and allow the port of the service
+        - id: velocidade
+          text:
+            pt: O ping só funciona em servidores com internet rápida
+            en: Ping only works on servers with a fast internet connection
+          feedback:
+            pt: Conexão lenta só faz a resposta demorar mais. Velocidade não decide se o ping funciona.
+            en: A slow connection only makes the answer take longer. Speed does not decide whether ping works.
+        - id: porta
+          text:
+            pt: O ping testa a porta 443, e o servidor pode usar outra
+            en: Ping tests port 443, and the server may use another one
+          feedback:
+            pt: O ping não usa porta nenhuma. Ele só pergunta se a máquina responde.
+            en: Ping does not use any port. It only asks whether the machine answers.
+      explanation:
+        pt: Ping e serviço são testes diferentes. Para saber se o site está no ar, teste a porta dele.
+        en: Ping and service are different tests. To know whether the site is up, test its port.
+    - id: redes-caminho-pacote-primeiro-salto
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O `tracert` lista as paradas até o destino, uma por linha. O PC é `192.168.10.25`. Qual endereço aparece no lugar das interrogações?'
+        en: '`tracert` lists the stops on the way to the destination, one per line. The PC is `192.168.10.25`. Which address shows up in place of the question marks?'
+      code: |-
+        Default Gateway . . : 192.168.10.1
+
+        > tracert -d 198.51.100.20
+          1    1 ms    1 ms    1 ms  ????
+          2    9 ms    8 ms    9 ms  192.0.2.1
+          3   12 ms   11 ms   12 ms  198.51.100.20
+      options:
+        - id: gateway
+          correct: true
+          code: 192.168.10.1
+        - id: pc
+          code: 192.168.10.25
+          feedback:
+            pt: Esse é o próprio PC, o ponto de partida. A lista começa na primeira parada depois dele.
+            en: That is the PC itself, the starting point. The list begins at the first stop after it.
+        - id: destino
+          code: 198.51.100.20
+          feedback:
+            pt: Esse é o destino, que aparece na última linha.
+            en: That is the destination, which shows up on the last line.
+        - id: broadcast
+          code: 192.168.10.255
+          feedback:
+            pt: Esse endereço serve para falar com todos da rede local. Não é uma parada do caminho.
+            en: That address is for talking to everyone on the local network. It is not a stop on the path.
+      explanation:
+        pt: A primeira parada de qualquer pacote que sai da rede local é o gateway. O switch não aparece, porque ele repassa sem se anunciar.
+        en: The first stop of any packet leaving the local network is the gateway. The switch does not show up, because it passes things along without announcing itself.
+    - id: redes-caminho-pacote-etiqueta
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'Um colega anotou o que vai escrito no pacote quando ele **sai do PC** rumo ao site `198.51.100.20`. O gateway é `192.168.10.1`. Qual linha está errada?'
+        en: 'A colleague wrote down what goes on the packet as it **leaves the PC** toward the site `198.51.100.20`. The gateway is `192.168.10.1`. Which line is wrong?'
+      code: |-
+        IP  from:  192.168.10.25
+        IP  to:    192.168.10.1
+        MAC from:  PC
+        MAC to:    Gateway
+        TCP port:  443
+      bugLine: 2
+      fix: 'IP  to:    198.51.100.20'
+      lineFeedback:
+        '4':
+          pt: Esta linha está certa. O MAC indica só a próxima parada, e ela é o gateway.
+          en: This line is right. The MAC only shows the next stop, and that is the gateway.
+        '1':
+          pt: Esta linha está certa. Ao sair do PC, a origem ainda é o IP privado. A troca acontece depois, no gateway.
+          en: This line is right. When leaving the PC, the source is still the private IP. The swap happens later, at the gateway.
+      wrongFeedback:
+        pt: Esta linha está certa. Pergunte de cada endereço se ele fala do destino final ou da próxima parada.
+        en: This line is right. Ask of each address whether it is about the final destination or the next stop.
+      explanation:
+        pt: O IP de destino é sempre o do site, mesmo que o pacote passe pelo gateway. Se o destino fosse o IP do gateway, o pacote pararia nele.
+        en: The destination IP is always the one of the site, even though the packet goes through the gateway. If the destination were the gateway's IP, the packet would stop there.
+    - id: redes-caminho-pacote-andar
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Numa empresa, cada andar tem o próprio switch, e todos se ligam ao switch central, onde estão o gateway e os servidores. O switch do 3º andar desligou. O que acontece com os PCs ligados a ele por cabo?'
+        en: 'In a company, each floor has its own switch, and all of them connect to the central switch, where the gateway and the servers are. The 3rd floor switch went off. What happens to the PCs wired to it?'
+      options:
+        - id: tudo
+          correct: true
+          text:
+            pt: Perdem tudo, dentro e fora da empresa
+            en: They lose everything, inside and outside the company
+        - id: so-internet
+          text:
+            pt: Perdem a internet, mas ainda abrem os servidores internos
+            en: They lose the internet, but still open the internal servers
+          feedback:
+            pt: Os servidores estão no switch central. Sem o switch do andar, não há caminho até ele.
+            en: The servers are on the central switch. Without the floor switch, there is no path to it.
+        - id: nada
+          text:
+            pt: Continuam normais, porque o gateway está ligado
+            en: They carry on as usual, because the gateway is on
+          feedback:
+            pt: O gateway está ligado, mas o pacote precisa passar pelo switch do andar antes de chegar nele.
+            en: The gateway is on, but the packet has to go through the floor switch before reaching it.
+      explanation:
+        pt: O switch do andar é a primeira parada de tudo o que sai desses PCs. Quando a falha é na primeira parada, nada passa. Por isso "o andar inteiro parou" aponta para o switch.
+        en: The floor switch is the first stop of everything that leaves those PCs. When the failure is at the first stop, nothing gets through. That is why "the whole floor stopped" points to the switch.
+    - id: redes-caminho-pacote-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Uma pessoa do comercial escreve: "caiu a internet, mas o sistema interno está abrindo". Responda em poucas linhas, sem jargão: onde o problema deve estar, por que você acha isso e o que você quer saber dela.'
+        en: 'Someone in sales writes: "the internet is down, but the internal system still opens". Answer in a few lines, without jargon: where the problem probably is, why you think so and what you want to know from them.'
+      modelAnswer:
+        pt: 'Se o sistema interno abre, seu computador e a rede do escritório estão funcionando. O problema deve estar na saída da empresa para a internet, ou só no site que você quer abrir. Para eu saber qual dos dois: acontece com todos os sites ou com um só? E o colega ao lado consegue abrir?'
+        en: 'If the internal system opens, your computer and the office network are working. The problem is probably at the way out of the company to the internet, or just with the site you want. To tell which one: does it happen with every site or only one? And can the person next to you open it?'
+      rubric:
+        - pt: Usa o sistema interno aberto como prova de que o trecho de dentro funciona
+          en: Uses the internal system opening as proof that the inside stretch works
+        - pt: Aponta a saída para a internet (ou o próprio site) como suspeita
+          en: Points to the way out to the internet (or the site itself) as the suspect
+        - pt: Faz pelo menos uma pergunta que separa um site de todos, ou uma pessoa de todas
+          en: Asks at least one question that separates one site from all, or one person from everyone
+        - pt: Evita termos que a pessoa não conhece
+          en: Avoids terms the person does not know
+      explanation:
+        pt: Dizer o que já está descartado acalma a pessoa e mostra que você não está chutando.
+        en: Saying what is already ruled out calms the person and shows you are not guessing.
+  takeaways:
+    - pt: Dentro da rede local, o switch entrega. Para sair dela, o pacote passa pelo gateway.
+      en: Inside the local network, the switch delivers. To leave it, the packet goes through the gateway.
+    - pt: O IP leva ao destino final, o MAC à próxima parada e a porta ao programa certo.
+      en: The IP leads to the final destination, the MAC to the next stop and the port to the right program.
+    - pt: O que ainda funciona mostra quais trechos você pode descartar.
+      en: What still works shows which stretches you can rule out.
+    - pt: Ping sem resposta não prova que o servidor caiu. Teste a porta do serviço.
+      en: A ping with no answer does not prove the server is down. Test the port of the service.
+
+- id: redes-ip-mascara
+  topic: networking
+  level: 2
+  group: { pt: Endereços e caminhos, en: Addresses and paths }
+  title:
+    pt: 'IP e máscara: quem está na mesma rede'
+    en: 'IP and mask: who is on the same network'
+  summary:
+    pt: Leia um IP com a máscara e descubra se dois aparelhos se falam direto.
+    en: Read an IP together with its mask and find out whether two devices talk directly.
+  objectives:
+    - pt: Separar a parte de rede e a parte do aparelho em um endereço IP
+      en: Separate the network part and the device part of an IP address
+    - pt: Calcular rede, broadcast e quantidade de aparelhos de /24 a /27
+      en: Calculate the network, the broadcast and the number of devices from /24 to /27
+    - pt: Decidir se dois endereços estão na mesma rede
+      en: Decide whether two addresses are on the same network
+  intro:
+    pt: 'A impressora nova está ligada, com cabo bom e luz verde. O IP dela é `192.168.11.50`. O PC ao lado é `192.168.10.25`, e a impressão nunca sai. Os números são tão parecidos que ninguém desconfia deles. A resposta está na linha que quase todo mundo pula: a máscara.'
+    en: 'The new printer is on, with a good cable and a green light. Its IP is `192.168.11.50`. The PC next to it is `192.168.10.25`, and nothing ever prints. The numbers look so alike that nobody suspects them. The answer is in the line almost everyone skips: the mask.'
+  content:
+    - heading: { pt: Um endereço em duas partes, en: An address in two parts }
+    - text:
+        pt: 'Um endereço IPv4 tem quatro números, de 0 a 255. O começo diz **em que rede** o aparelho está, como o nome de uma rua. O resto diz **qual aparelho** é, como o número da casa. A **máscara** mostra onde termina a rua e começa o número.'
+        en: 'An IPv4 address has four numbers, from 0 to 255. The beginning says **which network** the device is on, like a street name. The rest says **which device** it is, like the house number. The **mask** shows where the street ends and the number begins.'
+    - code: |-
+        IP        192.168.10.25
+        Mask      255.255.255.0
+
+        Network   192.168.10
+        Device    25
+      lang: exemplo
+      caption:
+        pt: Onde a máscara tem 255, o número é da rede. Onde tem 0, é do aparelho.
+        en: Where the mask has 255, the number belongs to the network. Where it has 0, to the device.
+    - text:
+        pt: 'Agora a impressora: `192.168.11.50` com a mesma máscara. A rede dela é `192.168.11`, e a do PC é `192.168.10`. São ruas diferentes. O PC nem tenta falar direto: manda o pacote para o gateway. Se ninguém liga as duas redes, a impressão se perde.'
+        en: 'Now the printer: `192.168.11.50` with the same mask. Its network is `192.168.11`, and the one of the PC is `192.168.10`. They are different streets. The PC does not even try to talk directly: it sends the packet to the gateway. If nothing connects the two networks, the print job gets lost.'
+    - check:
+        id: redes-ip-mascara-vizinho
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Com a máscara `255.255.255.0`, qual destes está na mesma rede que `192.168.10.25`?'
+          en: 'With the mask `255.255.255.0`, which of these is on the same network as `192.168.10.25`?'
+        options:
+          - id: certo
+            correct: true
+            code: 192.168.10.200
+          - id: terceiro
+            code: 192.168.11.25
+            feedback:
+              pt: O último número igual não ajuda. A rede são os três primeiros, e aqui o terceiro mudou de 10 para 11.
+              en: The same last number does not help. The network is the first three, and here the third went from 10 to 11.
+          - id: segundo
+            code: 192.169.10.25
+            feedback:
+              pt: 'Olhe o segundo número: 169 no lugar de 168. É outra rede.'
+              en: 'Look at the second number: 169 instead of 168. It is another network.'
+        explanation:
+          pt: Com essa máscara, os três primeiros números precisam ser iguais. O último pode ser qualquer aparelho da rede.
+          en: With this mask, the first three numbers must be the same. The last one can be any device on the network.
+    - heading: { pt: 'O jeito curto de escrever: /24', en: 'The short way to write it: /24' }
+    - text:
+        pt: 'Por dentro, um IP tem 32 **bits** (zeros e uns), 8 em cada número. A máscara marca com 1 os bits da rede. Como `255` são oito uns seguidos, `255.255.255.0` tem 24 uns. Por isso se escreve `192.168.10.25/24`.'
+        en: 'Inside, an IP has 32 **bits** (zeros and ones), 8 in each number. The mask marks the network bits with 1. Since `255` is eight ones in a row, `255.255.255.0` has 24 ones. That is why people write `192.168.10.25/24`.'
+    - text:
+        pt: 'Os bits que sobram são dos aparelhos. No /24 sobram 8 bits, e 2 elevado a 8 dá 256 endereços. Dois deles são reservados: o primeiro é o **endereço da rede** e o último é o **broadcast**, que fala com todos de uma vez. Restam 254 para usar.'
+        en: 'The bits left over belong to the devices. In a /24 there are 8 left, and 2 to the power of 8 gives 256 addresses. Two of them are reserved: the first is the **network address** and the last is the **broadcast**, which talks to everyone at once. That leaves 254 to use.'
+    - table:
+        head:
+          - { pt: Curto, en: Short }
+          - { pt: Máscara, en: Mask }
+          - { pt: Endereços, en: Addresses }
+          - { pt: Dá para usar, en: Usable }
+        rows:
+          - [/24, 255.255.255.0, '256', '254']
+          - [/25, 255.255.255.128, '128', '126']
+          - [/26, 255.255.255.192, '64', '62']
+          - [/27, 255.255.255.224, '32', '30']
+    - text:
+        pt: 'Repare no padrão: a cada bit que passa para a rede, o tamanho cai pela metade. Número maior depois da barra quer dizer rede **menor**.'
+        en: 'Notice the pattern: each bit given to the network cuts the size in half. A bigger number after the slash means a **smaller** network.'
+    - check:
+        id: redes-ip-mascara-quantos
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Quantos aparelhos cabem em uma rede /26?
+          en: How many devices fit in a /26 network?
+        options:
+          - id: certo
+            correct: true
+            text: '62'
+          - id: total
+            text: '64'
+            feedback:
+              pt: 64 é o total de endereços. Tire o da rede e o de broadcast, que nenhum aparelho pode usar.
+              en: 64 is the total number of addresses. Take out the network one and the broadcast, which no device can use.
+          - id: bits
+            text: '26'
+            feedback:
+              pt: 26 é a quantidade de bits da rede, não de aparelhos.
+              en: 26 is the number of network bits, not of devices.
+          - id: vinte-quatro
+            text: '254'
+            feedback:
+              pt: 254 é o /24. O /26 tem dois bits a menos para aparelhos, então é bem menor.
+              en: 254 is a /24. A /26 has two fewer bits for devices, so it is much smaller.
+        explanation:
+          pt: Sobram 32 menos 26, ou seja, 6 bits. Dois elevado a 6 dá 64, menos os 2 reservados, 62.
+          en: 32 minus 26 leaves 6 bits. Two to the power of 6 is 64, minus the 2 reserved ones, 62.
+    - heading: { pt: Quando a divisão cai no meio, en: When the split falls in the middle }
+    - text:
+        pt: 'No /26 a máscara termina em `192`. O tamanho de cada rede é 256 menos 192, ou seja, **64**. Então o último número se divide em blocos de 64:'
+        en: 'In a /26 the mask ends in `192`. The size of each network is 256 minus 192, that is, **64**. So the last number splits into blocks of 64:'
+    - code: |-
+        192.168.10.0/26     .0   - .63
+        192.168.10.64/26    .64  - .127
+        192.168.10.128/26   .128 - .191
+        192.168.10.192/26   .192 - .255
+      lang: /26
+      caption:
+        pt: O primeiro de cada bloco é o endereço da rede. O último é o broadcast.
+        en: The first of each block is the network address. The last is the broadcast.
+    - text:
+        pt: 'Onde está `192.168.10.70/26`? O 70 fica entre 64 e 127. A rede é `192.168.10.64`, o broadcast é `192.168.10.127`, e os aparelhos vão de `.65` a `.126`.'
+        en: 'Where is `192.168.10.70/26`? 70 falls between 64 and 127. The network is `192.168.10.64`, the broadcast is `192.168.10.127`, and the devices go from `.65` to `.126`.'
+    - check:
+        id: redes-ip-mascara-vf-vinte-seis
+        type: true-false
+        difficulty: 3
+        prompt:
+          pt: 'Verdadeiro ou falso: `192.168.10.25/26` e `192.168.10.70/26` estão na mesma rede.'
+          en: 'True or false: `192.168.10.25/26` and `192.168.10.70/26` are on the same network.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Com /26, o último número também se divide, e os dois caem em blocos diferentes.
+          en: It is false. With /26 the last number is split too, and the two fall in different blocks.
+        justifications:
+          - id: blocos
+            correct: true
+            text:
+              pt: O 25 está no bloco de 0 a 63, e o 70 no de 64 a 127
+              en: 25 is in the block from 0 to 63, and 70 in the one from 64 to 127
+          - id: tres
+            text:
+              pt: Os três primeiros números são iguais, e isso basta
+              en: The first three numbers are the same, and that is enough
+            feedback:
+              pt: Isso só basta no /24. No /26 a rede ocupa também um pedaço do último número.
+              en: That is only enough in a /24. In a /26 the network also takes part of the last number.
+          - id: final
+            text:
+              pt: Os últimos números são diferentes, então a rede é outra
+              en: The last numbers are different, so the network is another one
+            feedback:
+              pt: Vizinhos sempre têm o último número diferente. O que conta é o bloco em que cada um cai.
+              en: Neighbors always have different last numbers. What counts is the block each one falls in.
+        explanation:
+          pt: Primeiro ache o tamanho do bloco, depois veja em qual bloco cada endereço cai.
+          en: First find the block size, then see which block each address falls in.
+    - warning:
+        pt: 'Máscara errada é uma falha silenciosa. O PC recebe IP, abre algumas coisas e outras não, porque erra a conta de quem é vizinho. Quando "uns aparelhos respondem e outros não", confira a máscara dos dois lados.'
+        en: 'A wrong mask is a silent failure. The PC has an IP, opens some things and not others, because it gets wrong who its neighbors are. When "some devices answer and others do not", check the mask on both sides.'
+    - tip:
+        pt: 'Três faixas são reservadas para redes internas: a que começa com `10`, a que vai de `172.16` a `172.31` e a que começa com `192.168`. Viu uma delas? É endereço de dentro, não da internet.'
+        en: 'Three ranges are reserved for internal networks: the one starting with `10`, the one from `172.16` to `172.31` and the one starting with `192.168`. See one of them? It is an inside address, not an internet one.'
+  practice:
+    - id: redes-ip-mascara-parte-rede
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: 'O PC tem o IP `10.20.5.77` e a máscara `255.255.0.0`. Qual é a parte da rede?'
+        en: 'The PC has the IP `10.20.5.77` and the mask `255.255.0.0`. Which is the network part?'
+      options:
+        - id: dois
+          correct: true
+          code: '10.20'
+        - id: um
+          code: '10'
+          feedback:
+            pt: Isso seria com a máscara 255.0.0.0. Aqui há dois 255, então são dois números.
+            en: That would be with the mask 255.0.0.0. Here there are two 255s, so it is two numbers.
+        - id: tres
+          code: 10.20.5
+          feedback:
+            pt: Isso seria com a máscara 255.255.255.0. Conte quantos 255 aparecem aqui.
+            en: That would be with the mask 255.255.255.0. Count how many 255s there are here.
+        - id: resto
+          code: '5.77'
+          feedback:
+            pt: Essa é a parte do aparelho, onde a máscara tem 0.
+            en: That is the device part, where the mask has 0.
+      explanation:
+        pt: Dois 255 na máscara marcam os dois primeiros números como rede. É um /16, com os outros dois números para os aparelhos.
+        en: Two 255s in the mask mark the first two numbers as the network. It is a /16, with the other two numbers left for the devices.
+    - id: redes-ip-mascara-mascaras-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue a forma curta à máscara completa.
+        en: Match the short form to the full mask.
+      pairs:
+        - id: dezesseis
+          left: { code: /16 }
+          right: { code: 255.255.0.0 }
+          feedback:
+            pt: Cada 255 vale 8 bits. Dois deles dão 16.
+            en: Each 255 is worth 8 bits. Two of them make 16.
+        - id: vinte-quatro
+          left: { code: /24 }
+          right: { code: 255.255.255.0 }
+          feedback:
+            pt: Três vezes 8 dá 24, e o último número fica todo para os aparelhos.
+            en: Three times 8 is 24, and the last number is all for the devices.
+        - id: vinte-cinco
+          left: { code: /25 }
+          right: { code: 255.255.255.128 }
+          feedback:
+            pt: É o 24 mais um bit. O primeiro bit do último número vale 128.
+            en: It is 24 plus one bit. The first bit of the last number is worth 128.
+        - id: vinte-seis
+          left: { code: /26 }
+          right: { code: 255.255.255.192 }
+          feedback:
+            pt: São dois bits no último número, 128 mais 64, que dá 192.
+            en: It is two bits in the last number, 128 plus 64, which makes 192.
+      explanation:
+        pt: 'Cada 255 vale 8 bits. Depois, o último número cresce de bit em bit: 128, 192, 224.'
+        en: 'Each 255 is worth 8 bits. After that, the last number grows bit by bit: 128, 192, 224.'
+    - id: redes-ip-mascara-ficha
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete a ficha deste PC: a máscara, o endereço da rede e o broadcast.'
+        en: 'Fill in the record of this PC: the mask, the network address and the broadcast.'
+      code: |-
+        IP          192.168.20.14/24
+        Mask        [[1]]
+        Network     [[2]]
+        Broadcast   [[3]]
+      blanks:
+        - id: '1'
+          accept: [255.255.255.0]
+          near:
+            - answer: '/24'
+              feedback:
+                pt: O /24 é a forma curta. Escreva a máscara completa, com quatro números.
+                en: /24 is the short form. Write the full mask, with four numbers.
+        - id: '2'
+          accept: [192.168.20.0, 192.168.20.0/24]
+          near:
+            - answer: 192.168.20.1
+              feedback:
+                pt: O .1 costuma ser o gateway, que é um aparelho. O endereço da rede é o primeiro do bloco, o .0.
+                en: .1 is usually the gateway, which is a device. The network address is the first of the block, .0.
+        - id: '3'
+          accept: [192.168.20.255]
+          near:
+            - answer: 192.168.20.254
+              feedback:
+                pt: O .254 é o último que um aparelho pode usar. O broadcast é o último de todos, o .255.
+                en: .254 is the last one a device can use. The broadcast is the very last one, .255.
+      wrongFeedback:
+        pt: No /24, o último número é todo dos aparelhos. O primeiro valor dele é a rede e o último é o broadcast.
+        en: In a /24, the last number is all for the devices. Its first value is the network and its last is the broadcast.
+      explanation:
+        pt: Com /24, a rede vai do .0 ao .255. As pontas são reservadas, e os aparelhos ficam do .1 ao .254.
+        en: With /24, the network goes from .0 to .255. The two ends are reserved, and the devices go from .1 to .254.
+    - id: redes-ip-mascara-vf-dezesseis
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: `10.20.5.77` e `10.20.99.4`, os dois com máscara `255.255.0.0`, se falam sem passar pelo gateway.'
+        en: 'True or false: `10.20.5.77` and `10.20.99.4`, both with the mask `255.255.0.0`, talk without going through the gateway.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Com essa máscara, só os dois primeiros números são da rede, e eles são iguais.
+        en: It is true. With this mask, only the first two numbers are the network, and they are the same.
+      justifications:
+        - id: iguais
+          correct: true
+          text:
+            pt: Os dois estão na rede 10.20, então são vizinhos
+            en: Both are on the 10.20 network, so they are neighbors
+        - id: terceiro
+          text:
+            pt: O terceiro número é diferente, então são redes separadas
+            en: The third number is different, so they are separate networks
+          feedback:
+            pt: Isso valeria com 255.255.255.0. Aqui o terceiro número já é parte do aparelho.
+            en: That would be true with 255.255.255.0. Here the third number is already part of the device.
+        - id: dez
+          text:
+            pt: Todo endereço que começa com 10 está na mesma rede
+            en: Every address starting with 10 is on the same network
+          feedback:
+            pt: Quem decide é a máscara. Com 255.255.0.0, a rede 10.20 e a rede 10.30 são diferentes.
+            en: The mask decides. With 255.255.0.0, the 10.20 network and the 10.30 network are different.
+      explanation:
+        pt: Sem olhar a máscara, não dá para dizer se dois endereços são vizinhos.
+        en: Without looking at the mask, there is no telling whether two addresses are neighbors.
+    - id: redes-ip-mascara-passos
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Ponha a conta em ordem para achar a rede de `192.168.40.100/26`. Comece pelo endereço dado.'
+        en: 'Put the calculation in order to find the network of `192.168.40.100/26`. Start with the given address.'
+      lines:
+        - 192.168.40.100/26
+        - 26 bits -> 255.255.255.192
+        - 256 - 192 = 64
+        - 0, 64, 128, 192
+        - 64 <= 100 < 128
+        - '-> 192.168.40.64'
+      wrongFeedback:
+        pt: 'Cada passo usa o anterior: a máscara dá o tamanho, o tamanho dá os blocos, e os blocos mostram onde o 100 cai.'
+        en: 'Each step uses the one before: the mask gives the size, the size gives the blocks, and the blocks show where 100 falls.'
+      explanation:
+        pt: Do /26 sai a máscara. Da máscara sai o tamanho 64. Contando de 64 em 64, o 100 cai no bloco que começa em 64.
+        en: The mask comes from the /26. The size 64 comes from the mask. Counting by 64s, 100 falls in the block that starts at 64.
+    - id: redes-ip-mascara-python
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O Python tem um módulo que faz essas contas. O programa pega o total de endereços da rede e tira os 2 reservados. O que ele mostra?'
+        en: 'Python has a module that does this math. The program takes the total number of addresses in the network and removes the 2 reserved ones. What does it show?'
+      code: |-
+        import ipaddress
+
+        rede = "10.0.8.64/27"
+        r = ipaddress.ip_network(rede)
+        print(r.num_addresses - 2)
+      options:
+        - id: certo
+          correct: true
+          code: '30'
+        - id: total
+          code: '32'
+          feedback:
+            pt: 32 é o total. A última linha ainda tira os 2 reservados.
+            en: 32 is the total. The last line still removes the 2 reserved ones.
+        - id: vinte-seis
+          code: '62'
+          feedback:
+            pt: 62 é o /26. O /27 tem a metade dos endereços.
+            en: 62 is a /26. A /27 has half as many addresses.
+        - id: menos
+          code: '25'
+          feedback:
+            pt: 25 é 27 menos 2, mas o 27 conta os bits da rede, não os endereços.
+            en: 25 is 27 minus 2, but 27 counts the network bits, not the addresses.
+      explanation:
+        pt: Sobram 5 bits para os aparelhos, porque 32 menos 27 é 5. Dois elevado a 5 dá 32, menos 2, 30.
+        en: 5 bits are left for the devices, because 32 minus 27 is 5. Two to the power of 5 is 32, minus 2, 30.
+    - id: redes-ip-mascara-ficha-errada
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: Esta ficha foi preenchida à mão. Uma linha não combina com as outras. Qual?
+        en: This record was filled in by hand. One line does not match the others. Which one?
+      code: |-
+        IP          192.168.30.77
+        Mask        255.255.255.240
+        Network     192.168.30.64
+        Broadcast   192.168.30.80
+        Gateway     192.168.30.65
+      bugLine: 4
+      fix: Broadcast   192.168.30.79
+      lineFeedback:
+        '3':
+          pt: Esta está certa. 256 menos 240 dá blocos de 16, e o 77 cai no bloco que começa em 64.
+          en: This one is right. 256 minus 240 gives blocks of 16, and 77 falls in the block starting at 64.
+        '5':
+          pt: Esta está certa. O .65 é o primeiro endereço que um aparelho pode usar nesse bloco.
+          en: This one is right. .65 is the first address a device can use in this block.
+      wrongFeedback:
+        pt: Esta linha combina com as outras. Calcule o tamanho do bloco com 256 menos 240 e veja onde ele começa e termina.
+        en: This line matches the others. Work out the block size with 256 minus 240 and see where it starts and ends.
+      explanation:
+        pt: O bloco tem 16 endereços e começa em 64, então termina em 79. O 80 já é o começo da rede seguinte.
+        en: The block has 16 addresses and starts at 64, so it ends at 79. 80 is already the start of the next network.
+    - id: redes-ip-mascara-escolher-endereco
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A rede das câmeras é `192.168.40.64/26`. Qual destes endereços você pode dar a uma câmera nova?'
+        en: 'The camera network is `192.168.40.64/26`. Which of these addresses can you give to a new camera?'
+      options:
+        - id: certo
+          correct: true
+          code: 192.168.40.120
+        - id: rede
+          code: 192.168.40.64
+          feedback:
+            pt: Esse é o endereço da própria rede. Nenhum aparelho pode usar.
+            en: That is the address of the network itself. No device can use it.
+        - id: broadcast
+          code: 192.168.40.127
+          feedback:
+            pt: Esse é o broadcast do bloco, o último de 64 a 127.
+            en: That is the broadcast of the block, the last one from 64 to 127.
+        - id: fora
+          code: 192.168.40.130
+          feedback:
+            pt: O 130 já está no bloco seguinte, que começa em 128.
+            en: 130 is already in the next block, which starts at 128.
+      explanation:
+        pt: O bloco vai de 64 a 127. Tirando as duas pontas, sobram de .65 a .126, e o .120 está no meio. Falta só conferir se ninguém já o usa.
+        en: The block goes from 64 to 127. Without the two ends, .65 to .126 are left, and .120 is among them. You only need to check that nobody is using it already.
+    - id: redes-ip-mascara-tamanho
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Uma sala nova vai ter 45 PCs, 4 impressoras e o gateway. Qual é a **menor** rede em que todos cabem?'
+        en: 'A new room will have 45 PCs, 4 printers and the gateway. Which is the **smallest** network where all of them fit?'
+      options:
+        - id: certo
+          correct: true
+          code: /26
+        - id: pequena
+          code: /27
+          feedback:
+            pt: O /27 só tem 30 endereços para aparelhos, e você precisa de 50.
+            en: A /27 only has 30 addresses for devices, and you need 50.
+        - id: grande
+          code: /24
+          feedback:
+            pt: Cabe, mas não é a menor. São 254 endereços para 50 aparelhos.
+            en: It fits, but it is not the smallest. That is 254 addresses for 50 devices.
+        - id: meio
+          code: /25
+          feedback:
+            pt: Cabe, com 126 endereços, mas há uma menor que também serve.
+            en: It fits, with 126 addresses, but there is a smaller one that also works.
+      explanation:
+        pt: São 45 mais 4 mais 1, ou seja, 50 endereços. O /26 oferece 62, e o /27 só 30. Na vida real, pense também em quanto a sala vai crescer.
+        en: It is 45 plus 4 plus 1, that is, 50 addresses. A /26 offers 62, and a /27 only 30. In real life, also think about how much the room will grow.
+    - id: redes-ip-mascara-explique
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'O coletor do estoque é `192.168.5.60/26` e o servidor dele é `192.168.5.70/26`. Um não acha o outro, e o colega insiste: "os três primeiros números são iguais, então é a mesma rede". Explique o que acontece e sugira uma saída.'
+        en: 'The stockroom scanner is `192.168.5.60/26` and its server is `192.168.5.70/26`. They cannot find each other, and your colleague insists: "the first three numbers are the same, so it is the same network". Explain what is going on and suggest a way out.'
+      modelAnswer:
+        pt: 'Olhar só os três primeiros números vale para o /24. No /26, as redes vão de 64 em 64. O .60 está no bloco de 0 a 63, e o .70 no de 64 a 127. São redes diferentes, então o pacote precisa de um gateway que ligue as duas. Saídas: dar ao coletor um IP livre no bloco do servidor, ou fazer o gateway ligar as duas redes, se a separação for de propósito. Antes de mudar, pergunto a quem cuida da rede.'
+        en: 'Looking only at the first three numbers works for a /24. In a /26, the networks go in steps of 64. .60 is in the block from 0 to 63, and .70 in the one from 64 to 127. They are different networks, so the packet needs a gateway that connects the two. Ways out: give the scanner a free IP in the block of the server, or have the gateway connect both networks, if the separation is on purpose. Before changing anything, I ask whoever runs the network.'
+      rubric:
+        - pt: Diz que a regra dos três primeiros números só vale para o /24
+          en: Says that the first-three-numbers rule only works for a /24
+        - pt: Mostra que os blocos do /26 têm 64 endereços e que .60 e .70 caem em blocos diferentes
+          en: Shows that /26 blocks have 64 addresses and that .60 and .70 fall in different blocks
+        - pt: 'Sugere uma saída que funciona: mudar o IP para o mesmo bloco ou ligar as redes pelo gateway'
+          en: 'Suggests a way out that works: moving the IP to the same block or connecting the networks through the gateway'
+      explanation:
+        pt: Dois números próximos podem estar em redes separadas, e dois distantes podem ser vizinhos. A máscara decide.
+        en: Two close numbers may be on separate networks, and two distant ones may be neighbors. The mask decides.
+  takeaways:
+    - pt: O IP diz a rede e o aparelho. A máscara mostra onde um termina e o outro começa.
+      en: The IP says the network and the device. The mask shows where one ends and the other begins.
+    - pt: De /24 em diante, o tamanho do bloco é 256 menos o último número da máscara.
+      en: From /24 on, the block size is 256 minus the last number of the mask.
+    - pt: O primeiro endereço é o da rede e o último é o broadcast. Nenhum aparelho usa esses dois.
+      en: The first address is the network and the last is the broadcast. No device uses those two.
+    - pt: Número maior depois da barra é rede menor.
+      en: A bigger number after the slash is a smaller network.
+
+- id: redes-dns
+  topic: networking
+  level: 2
+  group: { pt: Serviços da rede, en: Network services }
+  title:
+    pt: 'DNS: do nome ao endereço'
+    en: 'DNS: from the name to the address'
+  summary:
+    pt: Entenda como um nome vira IP e prove quando a falha é de nome, não de conexão.
+    en: Understand how a name becomes an IP and prove when the failure is the name, not the connection.
+  objectives:
+    - pt: Explicar o caminho de uma consulta DNS
+      en: Explain the path of a DNS lookup
+    - pt: Consultar um nome com nslookup e ler a resposta
+      en: Look up a name with nslookup and read the answer
+    - pt: Separar uma falha de nome de uma falha de conexão
+      en: Tell a name failure from a connection failure
+  intro:
+    pt: 'Segunda-feira, 8h. "Nada abre." O cabo está bom, o PC tem IP, e o `ping` para o número do servidor responde. Mesmo assim, nenhum sistema abre pelo nome. A rede está inteira: quem parou foi a lista telefônica dela, o DNS.'
+    en: 'Monday, 8 a.m. "Nothing opens." The cable is fine, the PC has an IP, and `ping` to the number of the server gets an answer. Even so, no system opens by its name. The network is in one piece: what stopped is its phone book, the DNS.'
+  content:
+    - heading:
+        {
+          pt: Pessoas usam nomes. A rede usa números,
+          en: People use names. The network uses numbers,
+        }
+    - text:
+        pt: 'Ninguém decora `198.51.100.20`. A gente digita `www.exemplo.com.br`, e o PC pergunta a um **servidor DNS** qual é o IP desse nome. Só depois da resposta ele se conecta. O comando `nslookup` faz a mesma pergunta e mostra o que voltou:'
+        en: 'Nobody memorizes `198.51.100.20`. We type `www.exemplo.com.br`, and the PC asks a **DNS server** what the IP of that name is. Only after the answer does it connect. The `nslookup` command asks the same question and shows what came back:'
+    - code: |-
+        > nslookup www.exemplo.com.br
+        Server:   dns01.exemplo.com.br
+        Address:  192.168.10.2
+
+        Non-authoritative answer:
+        Name:     www.exemplo.com.br
+        Address:  198.51.100.20
+      lang: PowerShell
+      caption:
+        pt: No Windows em português, aparecem Servidor e Nome no lugar de Server e Name.
+        en: On Windows in Portuguese, Servidor and Nome show up instead of Server and Name.
+    - text:
+        pt: 'São duas partes. As duas primeiras linhas dizem **quem respondeu**: o servidor DNS que o PC usa. As últimas dizem **a resposta**: o nome e o IP dele. "Non-authoritative" só avisa que a resposta veio de uma cópia guardada, não do dono do nome. É normal.'
+        en: 'There are two parts. The first two lines say **who answered**: the DNS server the PC uses. The last ones give **the answer**: the name and its IP. "Non-authoritative" only tells you that the answer came from a saved copy, not from the owner of the name. That is normal.'
+    - check:
+        id: redes-dns-ler-saida
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Na saída acima, qual é o endereço do **site**?'
+          en: 'In the output above, which one is the address of the **site**?'
+        options:
+          - id: site
+            correct: true
+            code: 198.51.100.20
+          - id: dns
+            code: 192.168.10.2
+            feedback:
+              pt: Esse é o servidor DNS que respondeu. Ele aparece primeiro, e por isso confunde.
+              en: That is the DNS server that answered. It shows up first, which is why it is confusing.
+        explanation:
+          pt: O primeiro Address é de quem respondeu. O endereço procurado vem depois do nome do site.
+          en: The first Address belongs to whoever answered. The address you want comes after the name of the site.
+    - heading: { pt: Quem sabe a resposta, en: Who knows the answer }
+    - text:
+        pt: 'O PC não pergunta à internet inteira. Ele segue uma fila e para assim que alguém souber:'
+        en: 'The PC does not ask the whole internet. It follows a line and stops as soon as someone knows:'
+    - list:
+        - pt: 'O próprio PC olha no **cache**, a memória das respostas recentes.'
+          en: 'The PC itself looks in its **cache**, the memory of recent answers.'
+        - pt: 'Se não achar, pergunta ao servidor DNS configurado nele, que também tem um cache.'
+          en: 'If it finds nothing, it asks the DNS server set up on it, which also has a cache.'
+        - pt: 'Se esse servidor não souber, ele pergunta à **raiz** quem cuida dos nomes terminados em `.com`.'
+          en: 'If that server does not know, it asks the **root** who looks after the names ending in `.com`.'
+        - pt: 'Os servidores do `.com` dizem quem cuida de `example.com`.'
+          en: 'The `.com` servers say who looks after `example.com`.'
+        - pt: 'O servidor de `example.com`, o dono do nome, dá o IP.'
+          en: 'The server of `example.com`, the owner of the name, gives the IP.'
+      ordered: true
+    - text:
+        pt: 'Cada resposta traz um prazo de validade, o **TTL**. Até ele vencer, os caches repetem a mesma resposta sem perguntar de novo. É rápido, mas tem um efeito: quando um site muda de IP, algumas pessoas continuam indo ao endereço antigo por um tempo.'
+        en: 'Each answer comes with an expiry time, the **TTL**. Until it runs out, the caches repeat the same answer without asking again. It is fast, but it has a side effect: when a site changes its IP, some people keep going to the old address for a while.'
+    - check:
+        id: redes-dns-vf-ttl
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: depois que o IP de um site muda no DNS, algumas pessoas ainda podem parar no endereço antigo.'
+          en: 'True or false: after the IP of a site changes in the DNS, some people may still end up at the old address.'
+        answer: true
+        wrongFeedback:
+          pt: É verdadeiro. Muitos PCs ainda guardam a resposta antiga e só perguntam de novo quando ela vence.
+          en: It is true. Many PCs still hold the old answer and only ask again when it expires.
+        justifications:
+          - id: cache
+            correct: true
+            text:
+              pt: A resposta antiga fica no cache até o TTL vencer
+              en: The old answer stays in the cache until the TTL runs out
+          - id: reiniciar
+            text:
+              pt: Os PCs só trocam de IP quando são reiniciados
+              en: PCs only change the IP when they are restarted
+            feedback:
+              pt: Não é preciso reiniciar. A resposta vence sozinha, no prazo do TTL.
+              en: No restart is needed. The answer expires by itself, when the TTL runs out.
+          - id: navegador
+            text:
+              pt: Cada pessoa precisa atualizar o navegador
+              en: Each person needs to update their browser
+            feedback:
+              pt: A versão do navegador não muda isso. Quem guarda a resposta é o cache.
+              en: The browser version does not change this. The cache is what holds the answer.
+        explanation:
+          pt: O cache deixa a internet rápida. O preço é que uma mudança demora até o TTL para chegar a todos.
+          en: The cache keeps the internet fast. The price is that a change takes up to the TTL to reach everyone.
+    - heading: { pt: Nem todo registro é um IP, en: Not every record is an IP }
+    - table:
+        head:
+          - { pt: Registro, en: Record }
+          - { pt: O que guarda, en: What it holds }
+        rows:
+          - - A
+            - { pt: O IPv4 de um nome, en: The IPv4 of a name }
+          - - AAAA
+            - { pt: O IPv6 de um nome, en: The IPv6 of a name }
+          - - CNAME
+            - {
+                pt: 'Um apelido: aponta para outro nome',
+                en: 'An alias: it points to another name',
+              }
+          - - MX
+            - {
+                pt: O servidor que recebe os e-mails do domínio,
+                en: The server that receives the email of the domain,
+              }
+          - - TXT
+            - {
+                pt: 'Texto livre, usado para provar quem é o dono',
+                en: 'Free text, used to prove who the owner is',
+              }
+    - heading: { pt: É o nome ou é a conexão?, en: Is it the name or the connection? }
+    - text:
+        pt: 'De volta à segunda-feira. Dois testes resolvem a dúvida: um pelo nome e outro pelo número.'
+        en: 'Back to Monday. Two tests settle it: one by name and one by number.'
+    - code: |-
+        > ping sistema.exemplo.com.br
+        Ping request could not find host
+        sistema.exemplo.com.br.
+
+        > ping 192.168.10.20
+        Reply from 192.168.10.20: bytes=32
+        time=1ms TTL=128
+      lang: PowerShell
+    - text:
+        pt: 'O número responde, então o caminho está bom. O nome não vira número, então a falha está no DNS. Agora você sabe o que investigar: o servidor DNS configurado no PC e se ele está respondendo.'
+        en: 'The number answers, so the path is good. The name does not turn into a number, so the failure is in the DNS. Now you know what to investigate: the DNS server set up on the PC and whether it is answering.'
+    - check:
+        id: redes-dns-proximo-teste
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Só o seu PC não acha `sistema.exemplo.com.br`. Os colegas abrem pelo nome sem problema, e pelo número você também abre. O que faz mais sentido testar?'
+          en: 'Only your PC cannot find `sistema.exemplo.com.br`. Your colleagues open it by name with no trouble, and you can open it by number too. What makes the most sense to test?'
+        options:
+          - id: config
+            correct: true
+            text:
+              pt: O servidor DNS e o cache do seu PC
+              en: The DNS server and the cache of your PC
+          - id: servidor
+            text:
+              pt: Se o servidor do sistema está ligado
+              en: Whether the server of the system is on
+            feedback:
+              pt: Está ligado, já que os colegas abrem e você abre pelo número.
+              en: It is on, since your colleagues open it and you open it by number.
+          - id: cabo
+            text:
+              pt: O cabo de rede do seu PC
+              en: The network cable of your PC
+            feedback:
+              pt: Com o cabo ruim, o número também não abriria.
+              en: With a bad cable, the number would not open either.
+        explanation:
+          pt: Se para os outros o nome funciona, o registro existe. A diferença está no seu PC, em quem ele pergunta ou no que guardou.
+          en: If the name works for the others, the record exists. The difference is in your PC, in who it asks or in what it saved.
+    - tip:
+        pt: '`ipconfig /flushdns` esvazia o cache do seu PC, e só dele. Use quando um endereço mudou e a sua máquina insiste no antigo. Para saber se o DNS da empresa é o problema, pergunte a ele direto: `nslookup nome 192.168.10.2`.'
+        en: '`ipconfig /flushdns` empties the cache of your PC, and only that one. Use it when an address changed and your machine insists on the old one. To find out whether the company DNS is the problem, ask it directly: `nslookup name 192.168.10.2`.'
+    - warning:
+        pt: 'Trocar o DNS do PC por um público parece resolver, porque os sites voltam. Mas os nomes internos da empresa só existem no DNS interno. A pessoa ganha a internet e perde o sistema, a impressora e as pastas.'
+        en: 'Changing the DNS of the PC to a public one looks like a fix, because websites come back. But the internal names of the company only exist in the internal DNS. The person gains the internet and loses the system, the printer and the folders.'
+  practice:
+    - id: redes-dns-registros
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada pergunta ao registro DNS que responde.
+        en: Match each question to the DNS record that answers it.
+      pairs:
+        - id: ipv4
+          left: { text: { pt: Qual é o IPv4 deste nome?, en: What is the IPv4 of this name? } }
+          right: { code: A }
+          feedback:
+            pt: O registro A guarda o IPv4. O AAAA guarda o IPv6.
+            en: The A record holds the IPv4. AAAA holds the IPv6.
+        - id: ipv6
+          left: { text: { pt: Qual é o IPv6 deste nome?, en: What is the IPv6 of this name? } }
+          right: { code: AAAA }
+          feedback:
+            pt: O IPv6 é maior que o IPv4, e o registro também ganhou mais letras, AAAA.
+            en: IPv6 is longer than IPv4, and its record got more letters too, AAAA.
+        - id: apelido
+          left:
+            {
+              text:
+                {
+                  pt: Este nome é apelido de qual outro?,
+                  en: Which other name is this one an alias of?,
+                },
+            }
+          right: { code: CNAME }
+          feedback:
+            pt: CNAME é o apelido, e sempre aponta para outro nome.
+            en: CNAME is the alias, and it always points to another name.
+        - id: email
+          left:
+            {
+              text:
+                {
+                  pt: Quem recebe os e-mails deste domínio?,
+                  en: Who receives the email of this domain?,
+                },
+            }
+          right: { code: MX }
+          feedback:
+            pt: 'MX vem de mail exchange: o servidor que recebe as mensagens.'
+            en: 'MX stands for mail exchange: the server that receives the messages.'
+      explanation:
+        pt: O nome é um só, mas cada tipo de registro responde a uma pergunta diferente sobre ele.
+        en: The name is just one, but each type of record answers a different question about it.
+    - id: redes-dns-consultar
+      type: type-command
+      difficulty: 1
+      prompt:
+        pt: 'Pergunte ao DNS qual é o IP de `portal.exemplo.com.br`.'
+        en: 'Ask the DNS what the IP of `portal.exemplo.com.br` is.'
+      shell: PowerShell
+      accept:
+        - nslookup portal.exemplo.com.br
+        - Nslookup portal.exemplo.com.br
+        - nslookup.exe portal.exemplo.com.br
+        - Resolve-DnsName portal.exemplo.com.br
+        - resolve-dnsname portal.exemplo.com.br
+        - Resolve-DnsName -Name portal.exemplo.com.br
+        - resolve-dnsname -name portal.exemplo.com.br
+        - nslookup portal.exemplo.com.br.
+      near:
+        - answer: ping portal.exemplo.com.br
+          feedback:
+            pt: O ping até mostra o IP, mas ele testa a conexão. Para perguntar só ao DNS, use nslookup.
+            en: Ping does show the IP, but it tests the connection. To ask only the DNS, use nslookup.
+        - answer: nslookup https://portal.exemplo.com.br
+          feedback:
+            pt: O DNS só conhece o nome. Tire o https:// da frente.
+            en: The DNS only knows the name. Remove the https:// at the front.
+        - answer: nslookup
+          feedback:
+            pt: Sozinho, ele abre um modo de perguntas. Coloque o nome na mesma linha.
+            en: By itself, it opens a question mode. Put the name on the same line.
+      wrongFeedback:
+        pt: É o comando de consulta ao DNS, seguido do nome, sem https:// e sem barra.
+        en: It is the DNS lookup command, followed by the name, with no https:// and no slash.
+      explanation:
+        pt: '`nslookup nome` pergunta ao servidor DNS configurado no PC. No PowerShell, `Resolve-DnsName` faz o mesmo e mostra também o tipo do registro e o TTL.'
+        en: '`nslookup name` asks the DNS server set up on the PC. In PowerShell, `Resolve-DnsName` does the same and also shows the record type and the TTL.'
+    - id: redes-dns-limpar-cache
+      type: type-command
+      difficulty: 2
+      prompt:
+        pt: Um sistema mudou de IP, e só o seu PC ainda vai ao endereço antigo. Esvazie o cache de DNS dele.
+        en: A system changed its IP, and only your PC still goes to the old address. Empty its DNS cache.
+      shell: PowerShell
+      accept:
+        - ipconfig /flushdns
+        - Ipconfig /flushdns
+        - ipconfig /flushDNS
+        - ipconfig /FlushDNS
+        - ipconfig -flushdns
+        - Clear-DnsClientCache
+        - clear-dnsclientcache
+      near:
+        - answer: ipconfig flushdns
+          feedback:
+            pt: 'Faltou a barra antes da opção: /flushdns.'
+            en: 'The slash before the option is missing: /flushdns.'
+        - answer: ipconfig /renew
+          feedback:
+            pt: Esse pede um IP novo para o PC. O cache de nomes continua igual.
+            en: That asks for a new IP for the PC. The name cache stays the same.
+        - answer: ipconfig /displaydns
+          feedback:
+            pt: Esse mostra o cache, mas não o esvazia.
+            en: That shows the cache, but does not empty it.
+      wrongFeedback:
+        pt: É uma opção do ipconfig que começa com barra. Em inglês, esvaziar é flush.
+        en: It is an ipconfig option that starts with a slash. The word for emptying it is flush.
+      explanation:
+        pt: Depois disso, a próxima vez que o PC precisar do nome, ele pergunta de novo ao servidor DNS e recebe o endereço atual.
+        en: After that, the next time the PC needs the name, it asks the DNS server again and gets the current address.
+    - id: redes-dns-fila
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Nenhum cache sabe o IP de `www.example.com`. Ponha em ordem quem é consultado, do primeiro ao último.'
+        en: 'No cache knows the IP of `www.example.com`. Put in order who gets asked, from first to last.'
+      lines:
+        - PC (cache)
+        - DNS 192.168.10.2 (cache)
+        - DNS root
+        - DNS .com
+        - DNS example.com
+      wrongFeedback:
+        pt: Comece perto da pessoa. Depois, leia o nome da direita para a esquerda, do mais geral ao dono do nome.
+        en: Start close to the person. Then read the name from right to left, from the most general to the owner of the name.
+      explanation:
+        pt: Os caches vêm primeiro porque são rápidos. Depois a busca vai da raiz (root) ao .com e, por fim, ao dono de example.com.
+        en: The caches come first because they are fast. Then the search goes from the root to .com and, at last, to the owner of example.com.
+    - id: redes-dns-prever-ping
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O `nslookup` acabou de responder isto, e o nome não está em nenhum cache do PC. O que o `ping` para o mesmo nome vai mostrar?'
+        en: '`nslookup` has just answered this, and the name is not in any cache on the PC. What will `ping` to the same name show?'
+      code: |-
+        > nslookup portl.exemplo.com.br
+        Server:   dns01.exemplo.com.br
+        Address:  192.168.10.2
+
+        *** dns01.exemplo.com.br can't find
+        portl.exemplo.com.br:
+        Non-existent domain
+
+        > ping portl.exemplo.com.br
+      options:
+        - id: nao-acha
+          correct: true
+          code: Ping request could not find host
+        - id: tempo
+          code: Request timed out.
+          feedback:
+            pt: Essa mensagem aparece quando o PC tem um IP, envia e ninguém responde. Aqui não há IP para onde enviar.
+            en: That message shows up when the PC has an IP, sends and nobody answers. Here there is no IP to send to.
+        - id: dns
+          code: 'Reply from 192.168.10.2: bytes=32'
+          feedback:
+            pt: Esse é o endereço do servidor DNS. Ele respondeu à pergunta, mas não é o destino do ping.
+            en: That is the address of the DNS server. It answered the question, but it is not the target of the ping.
+      explanation:
+        pt: '"Non-existent domain" quer dizer que o DNS funcionou e disse que o nome não existe. Repare no erro de digitação: faltou o "a" de portal.'
+        en: '"Non-existent domain" means the DNS worked and said that the name does not exist. Notice the typo: the "a" in portal is missing.'
+    - id: redes-dns-publico
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: Um colega trocou o DNS do PC de uma usuária por um servidor público. Os sites abrem, mas o sistema interno sumiu. Por quê?
+        en: A colleague changed the DNS on a user's PC to a public server. Websites open, but the internal system is gone. Why?
+      options:
+        - id: interno
+          correct: true
+          text:
+            pt: O DNS público não conhece os nomes internos da empresa
+            en: The public DNS does not know the internal names of the company
+        - id: bloqueio
+          text:
+            pt: O DNS público bloqueia a porta do sistema interno
+            en: The public DNS blocks the port of the internal system
+          feedback:
+            pt: O DNS só responde perguntas sobre nomes. Ele não fica no caminho da conexão nem fecha portas.
+            en: DNS only answers questions about names. It is not on the path of the connection and does not close ports.
+        - id: ip
+          text:
+            pt: O PC perdeu o IP que tinha na rede interna
+            en: The PC lost the IP it had on the internal network
+          feedback:
+            pt: Mudar o DNS não muda o IP. O PC continua na mesma rede.
+            en: Changing the DNS does not change the IP. The PC is still on the same network.
+      explanation:
+        pt: O nome interno só está registrado no DNS da empresa. Volte a configuração automática e trate a falha no servidor DNS certo.
+        en: The internal name is only registered in the company DNS. Go back to the automatic setting and deal with the failure on the right DNS server.
+    - id: redes-dns-vf-flush
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: se o nslookup diz "DNS request timed out", rodar `ipconfig /flushdns` resolve.'
+        en: 'True or false: if nslookup says "DNS request timed out", running `ipconfig /flushdns` fixes it.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O servidor DNS não respondeu, e limpar o cache do PC não muda isso.
+        en: It is false. The DNS server did not answer, and clearing the cache of the PC does not change that.
+      justifications:
+        - id: servidor
+          correct: true
+          text:
+            pt: Quem não respondeu foi o servidor, e o comando só limpa o PC
+            en: The server is what did not answer, and the command only clears the PC
+        - id: reiniciar
+          text:
+            pt: O comando só faz efeito depois de reiniciar o computador
+            en: The command only takes effect after restarting the computer
+          feedback:
+            pt: Ele faz efeito na hora. O problema é que ele mexe no lugar errado.
+            en: It takes effect right away. The problem is that it acts on the wrong place.
+        - id: admin
+          text:
+            pt: O comando precisa ser rodado no computador de cada usuário
+            en: The command has to be run on each user's computer
+          feedback:
+            pt: Mesmo em todos os PCs, o servidor continuaria sem responder.
+            en: Even on every PC, the server would still not answer.
+      explanation:
+        pt: Limpar o cache pode até piorar, porque apaga as respostas que ainda serviam. Veja se o servidor DNS está no ar e se o PC chega até ele.
+        en: Clearing the cache may even make it worse, because it deletes answers that were still useful. Check whether the DNS server is up and whether the PC reaches it.
+    - id: redes-dns-painel
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'Estes são os registros de `exemplo.com.br` no painel de DNS (o `@` quer dizer o próprio domínio). Um deles está preenchido de um jeito que não vale. Qual?'
+        en: 'These are the records of `exemplo.com.br` in the DNS panel (`@` means the domain itself). One of them is filled in in a way that is not valid. Which one?'
+      code: |-
+        @       A      198.51.100.20
+        www     CNAME  exemplo.com.br
+        mail    A      198.51.100.30
+        portal  CNAME  198.51.100.40
+        @       MX     mail.exemplo.com.br
+      bugLine: 4
+      fix: portal  A      198.51.100.40
+      lineFeedback:
+        '2':
+          pt: Esta está certa. O www é um apelido e aponta para outro nome.
+          en: This one is right. www is an alias and points to another name.
+        '5':
+          pt: Esta está certa. O MX aponta para o nome do servidor de e-mail, que tem um registro A na linha 3.
+          en: This one is right. MX points to the name of the mail server, which has an A record on line 3.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare o tipo do registro com o que vem depois dele, um nome ou um IP.
+        en: This line is right. Compare the record type with what comes after it, a name or an IP.
+      explanation:
+        pt: CNAME é apelido e só aponta para outro nome. Para apontar para um IPv4, o registro é o A.
+        en: CNAME is an alias and only points to another name. To point to an IPv4, the record is A.
+    - id: redes-dns-email
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A empresa trocou de serviço de e-mail ontem. O site abre e as mensagens enviadas saem, mas nada de fora chega. Qual registro você confere primeiro?'
+        en: 'The company changed its email service yesterday. The site opens and sent messages go out, but nothing from outside arrives. Which record do you check first?'
+      options:
+        - id: mx
+          correct: true
+          code: MX
+        - id: a
+          code: A
+          feedback:
+            pt: O registro A do domínio leva ao site, e o site abre.
+            en: The A record of the domain leads to the site, and the site opens.
+        - id: cname
+          code: CNAME
+          feedback:
+            pt: CNAME cria apelidos, como o www. Quem diz onde entregar e-mail é outro registro.
+            en: CNAME creates aliases, like www. Another record says where to deliver email.
+        - id: aaaa
+          code: AAAA
+          feedback:
+            pt: AAAA é o endereço IPv6 de um nome. Ele não diz quem recebe os e-mails.
+            en: AAAA is the IPv6 address of a name. It does not say who receives the email.
+      explanation:
+        pt: Quem envia de fora consulta o MX do domínio para saber onde entregar. Se ele ainda aponta para o serviço antigo, as mensagens vão para lá.
+        en: Whoever sends from outside looks up the MX of the domain to know where to deliver. If it still points to the old service, that is where the messages go.
+    - id: redes-dns-explique
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Uma pessoa diz: "no meu celular, com dados móveis, o site do fornecedor abre. No PC da empresa, aparece que o endereço não foi encontrado". Que testes você faz, em que ordem, e o que cada resultado diz?'
+        en: 'Someone says: "on my phone, with mobile data, the supplier site opens. On the company PC, it says the address was not found". Which tests do you run, in what order, and what does each result tell you?'
+      modelAnswer:
+        pt: 'O celular mostra que o site está no ar e que o nome existe. No PC, rodo `nslookup` com o nome do site. Se ele não achar, repito em outro PC da empresa. Se falhar nos dois, o problema está no DNS da empresa, e passo isso para quem cuida dele, com a saída do comando. Se só este PC falhar, vejo qual servidor DNS ele usa e limpo o cache com `ipconfig /flushdns`. Se o nome virar IP nos dois, o problema não é de nome, e parto para testar a conexão.'
+        en: 'The phone shows that the site is up and that the name exists. On the PC, I run `nslookup` with the name of the site. If it does not find it, I repeat on another company PC. If both fail, the problem is in the company DNS, and I pass that on to whoever runs it, with the output of the command. If only this PC fails, I check which DNS server it uses and clear the cache with `ipconfig /flushdns`. If the name turns into an IP on both, the problem is not the name, and I move on to testing the connection.'
+      rubric:
+        - pt: Conclui, pelo celular, que o site está no ar
+          en: Concludes, from the phone, that the site is up
+        - pt: Consulta o nome no PC com nslookup ou Resolve-DnsName
+          en: Looks up the name on the PC with nslookup or Resolve-DnsName
+        - pt: Compara com outro PC da empresa para saber se é um só ou todos
+          en: Compares with another company PC to know whether it is just one or all of them
+        - pt: Diz o que faz em cada resultado, sem trocar o DNS por um público como solução
+          en: Says what to do for each result, without changing to a public DNS as the solution
+      explanation:
+        pt: Um teste só vale a pena se cada resultado leva a um passo diferente. Pensar nisso antes evita testar por testar.
+        en: A test is only worth it if each result leads to a different step. Thinking about that first avoids testing for the sake of testing.
+  takeaways:
+    - pt: O DNS transforma nome em IP. Sem ele, a rede funciona, mas nada abre pelo nome.
+      en: DNS turns a name into an IP. Without it, the network works, but nothing opens by name.
+    - pt: Se o número responde e o nome não, a falha é de DNS.
+      en: If the number answers and the name does not, the failure is in the DNS.
+    - pt: Uma mudança no DNS demora até o TTL vencer para chegar a todos.
+      en: A DNS change takes until the TTL runs out to reach everyone.
+    - pt: Nome interno só existe no DNS interno. Não troque por um público.
+      en: Internal names only exist in the internal DNS. Do not switch to a public one.
+
+- id: redes-dhcp-gateway
+  topic: networking
+  level: 2
+  group: { pt: Serviços da rede, en: Network services }
+  title:
+    pt: 'DHCP e gateway: como o PC entra na rede'
+    en: 'DHCP and gateway: how a PC joins the network'
+  summary:
+    pt: Leia o ipconfig e descubra se o PC recebeu tudo de que precisa.
+    en: Read ipconfig and find out whether the PC received everything it needs.
+  objectives:
+    - pt: Listar o que o DHCP entrega a um PC e para que serve cada item
+      en: List what DHCP hands a PC and what each item is for
+    - pt: Reconhecer um endereço 169.254 e dizer o que ele significa
+      en: Recognize a 169.254 address and say what it means
+    - pt: Renovar o endereço e evitar conflitos de IP
+      en: Renew the address and avoid IP conflicts
+  intro:
+    pt: '8h10. Um PC do financeiro está "sem internet". O colega ao lado navega normalmente. Você roda um comando e lê `169.254.33.10`. Com esse número, quem conhece DHCP já sabe que não adianta reiniciar o navegador, nem o site, nem o roteador.'
+    en: '8:10 a.m. A PC in finance has "no internet". The person next to it is browsing normally. You run one command and read `169.254.33.10`. With that number, if you know DHCP, you can tell right away that restarting the browser, the site or the router will not help.'
+  content:
+    - heading: { pt: Quatro coisas que todo PC precisa, en: Four things every PC needs }
+    - text:
+        pt: 'Para usar a rede, um PC precisa de quatro informações. Digitar isso em cada máquina daria trabalho e erro. Por isso existe o **DHCP**: um servidor que entrega o pacote completo quando o aparelho se conecta. O `ipconfig /all` mostra o que chegou:'
+        en: 'To use the network, a PC needs four pieces of information. Typing them on each machine would mean work and mistakes. That is why **DHCP** exists: a server that hands over the full set when the device connects. `ipconfig /all` shows what arrived:'
+    - code: |-
+        > ipconfig /all
+        DHCP Enabled. . . . : Yes
+        IPv4 Address. . . . : 192.168.10.25
+        Subnet Mask . . . . : 255.255.255.0
+        Default Gateway . . : 192.168.10.1
+        DHCP Server . . . . : 192.168.10.2
+        DNS Servers . . . . : 192.168.10.2
+      lang: PowerShell
+      caption:
+        pt: 'Trecho da saída. Em português: Endereço IPv4, Máscara de Sub-rede, Gateway Padrão.'
+        en: Part of the output, with the lines that matter here.
+    - table:
+        head:
+          - { pt: Item, en: Item }
+          - { pt: Para que serve, en: What it is for }
+          - { pt: Se faltar ou estiver errado, en: If missing or wrong }
+        rows:
+          - - IP
+            - { pt: Identificar o PC, en: Identify the PC }
+            - { pt: 'Nada funciona, ou há conflito', en: 'Nothing works, or there is a conflict' }
+          - - { pt: Máscara, en: Mask }
+            - { pt: Saber quem é vizinho, en: Know who is a neighbor }
+            - { pt: Alguns aparelhos não respondem, en: Some devices do not answer }
+          - - Gateway
+            - { pt: Sair para outras redes, en: Get out to other networks }
+            - {
+                pt: 'O interno abre, a internet não',
+                en: 'Internal things open, the internet does not',
+              }
+          - - DNS
+            - { pt: Transformar nome em IP, en: Turn a name into an IP }
+            - { pt: 'Abre por número, não por nome', en: 'Opens by number, not by name' }
+    - check:
+        id: redes-dhcp-gateway-vf-sem-gateway
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: um PC com IP e máscara certos, mas sem gateway, ainda imprime em uma impressora da mesma rede.'
+          en: 'True or false: a PC with the right IP and mask, but no gateway, can still print to a printer on the same network.'
+        answer: true
+        wrongFeedback:
+          pt: É verdadeiro. Entre vizinhos, o gateway não participa.
+          en: It is true. Between neighbors, the gateway takes no part.
+        justifications:
+          - id: vizinhos
+            correct: true
+            text:
+              pt: O gateway só é usado para sair da rede local
+              en: The gateway is only used to leave the local network
+          - id: dns
+            text:
+              pt: O DNS assume o lugar do gateway quando ele falta
+              en: The DNS takes the place of the gateway when it is missing
+            feedback:
+              pt: O DNS só traduz nomes. Ele não leva pacotes para ninguém.
+              en: DNS only translates names. It does not carry packets for anyone.
+          - id: tudo
+            text:
+              pt: Sem gateway, o PC não fala com ninguém
+              en: Without a gateway, the PC talks to nobody
+            feedback:
+              pt: Ele não fala com quem está fora. Com os vizinhos, fala direto.
+              en: It does not talk to anyone outside. With its neighbors, it talks directly.
+        explanation:
+          pt: A máscara diz que a impressora é vizinha, então o PC entrega direto, pelo switch.
+          en: The mask says the printer is a neighbor, so the PC delivers directly, through the switch.
+    - heading: { pt: Uma conversa em quatro falas, en: A conversation in four lines }
+    - list:
+        - pt: '**Discover** (procurar): o PC grita para a rede toda "tem algum servidor DHCP aí?".'
+          en: '**Discover**: the PC shouts to the whole network "is there a DHCP server out there?".'
+        - pt: '**Offer** (oferecer): o servidor responde "posso te dar o 192.168.10.25".'
+          en: '**Offer**: the server answers "I can give you 192.168.10.25".'
+        - pt: '**Request** (pedir): o PC diz "quero esse".'
+          en: '**Request**: the PC says "I want that one".'
+        - pt: '**Acknowledge** (confirmar): o servidor anota e fecha o acordo.'
+          en: '**Acknowledge**: the server writes it down and closes the deal.'
+      ordered: true
+    - text:
+        pt: 'O endereço é emprestado por um prazo, a **concessão** (lease). Bem antes de vencer, o PC pede para renovar, e a pessoa nem percebe. Por isso, quando o servidor DHCP para, quem já tem IP continua trabalhando. Quem liga o PC depois é que fica sem.'
+        en: 'The address is lent for a period, the **lease**. Well before it runs out, the PC asks to renew it, and the person does not even notice. That is why, when the DHCP server stops, whoever already has an IP keeps working. The ones who turn on their PC later are left without.'
+    - check:
+        id: redes-dhcp-gateway-conversa
+        type: parsons
+        difficulty: 2
+        prompt:
+          pt: Ponha a conversa do DHCP em ordem. Quem fala primeiro é o PC.
+          en: Put the DHCP conversation in order. The PC speaks first.
+        lines: [Discover, Offer, Request, Acknowledge]
+        wrongFeedback:
+          pt: 'O PC procura e o servidor oferece. O PC aceita e o servidor confirma.'
+          en: 'The PC looks and the server offers. The PC accepts and the server confirms.'
+        explanation:
+          pt: As iniciais formam DORA, um jeito fácil de lembrar. O PC fala, o servidor responde, duas vezes.
+          en: The initials spell DORA, an easy way to remember. The PC speaks, the server answers, twice.
+    - heading: { pt: Quando ninguém responde, en: When nobody answers }
+    - text:
+        pt: 'Se o PC procura e nenhum servidor oferece nada, o Windows inventa um endereço que começa com `169.254` e segue sem gateway. Ler esse número é ler um recado: **"pedi um endereço e ninguém me respondeu"**.'
+        en: 'If the PC looks and no server offers anything, Windows makes up an address starting with `169.254` and carries on with no gateway. Reading that number is reading a message: **"I asked for an address and nobody answered me"**.'
+    - list:
+        - pt: 'Só um PC assim: cabo, tomada de rede, Wi-Fi ou placa desse PC.'
+          en: 'Only one PC like this: the cable, the wall socket, the Wi-Fi or the card of that PC.'
+        - pt: 'Um andar inteiro: o switch do andar ou a ligação dele com o servidor.'
+          en: 'A whole floor: the floor switch or its link to the server.'
+        - pt: 'Vários PCs, aos poucos, em todo lugar: o servidor DHCP parou ou acabaram os endereços da faixa.'
+          en: 'Several PCs, little by little, everywhere: the DHCP server stopped or the range ran out of addresses.'
+    - check:
+        id: redes-dhcp-gateway-um-pc
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O PC do financeiro mostra `169.254.33.10`. O do lado, ligado agora há pouco, recebeu `192.168.10.31` sem problema. Qual é a primeira suspeita?'
+          en: 'The PC in finance shows `169.254.33.10`. The one next to it, turned on just now, got `192.168.10.31` with no trouble. What is the first suspect?'
+        options:
+          - id: ligacao
+            correct: true
+            text:
+              {
+                pt: A ligação do PC do financeiro com a rede,
+                en: The network connection of the finance PC,
+              }
+          - id: dhcp
+            text:
+              {
+                pt: O servidor DHCP parou de responder para todos,
+                en: The DHCP server stopped answering everyone,
+              }
+            feedback:
+              pt: Ele acabou de entregar um endereço ao PC do lado, então está respondendo.
+              en: It has just handed an address to the PC next to it, so it is answering.
+          - id: provedor
+            text: { pt: O provedor de internet está fora do ar, en: The internet provider is down }
+            feedback:
+              pt: O endereço vem de dentro da empresa. O provedor não participa disso.
+              en: The address comes from inside the company. The provider has no part in it.
+        explanation:
+          pt: O PC do lado prova que o servidor funciona. O pedido do outro nem está chegando. Teste o cabo e a tomada de rede.
+          en: The PC next to it proves that the server works. The request of the other one is not even getting there. Test the cable and the wall socket.
+    - heading: { pt: Pedir o endereço de novo, en: Asking for the address again }
+    - code: |-
+        ipconfig /release
+        ipconfig /renew
+      lang: PowerShell
+      caption:
+        pt: O primeiro devolve o endereço. O segundo pede outro ao DHCP.
+        en: The first gives the address back. The second asks DHCP for another.
+    - warning:
+        pt: 'Não rode `ipconfig /release` em um PC que você está acessando de longe. Ele perde o endereço na hora, a sua conexão cai e alguém vai ter que ir até lá. De longe, use só o `/renew`.'
+        en: 'Do not run `ipconfig /release` on a PC you are accessing remotely. It loses its address on the spot, your connection drops and someone will have to walk over there. Remotely, use only `/renew`.'
+    - tip:
+        pt: 'Impressora e servidor precisam de IP que não muda. Em vez de digitar o número no aparelho, faça uma **reserva** no DHCP: o servidor guarda aquele IP para aquele MAC. O endereço fica fixo, e o DHCP não o entrega a mais ninguém.'
+        en: 'Printers and servers need an IP that does not change. Instead of typing the number on the device, make a **reservation** in DHCP: the server keeps that IP for that MAC. The address stays fixed, and DHCP does not hand it to anyone else.'
+  practice:
+    - id: redes-dhcp-gateway-sintomas
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada sintoma ao item que você confere primeiro.
+        en: Match each symptom to the item you check first.
+      pairs:
+        - id: gateway
+          left:
+            {
+              text:
+                {
+                  pt: 'Pastas internas abrem, nenhum site abre',
+                  en: 'Internal folders open, no website does',
+                },
+            }
+          right: { text: Gateway }
+          feedback:
+            pt: Se o interno funciona e o externo não, olhe a porta de saída, o gateway.
+            en: If internal things work and external ones do not, look at the way out, the gateway.
+        - id: dns
+          left:
+            {
+              text:
+                { pt: 'Abre pelo número, não abre pelo nome', en: 'Opens by number, not by name' },
+            }
+          right: { text: DNS }
+          feedback:
+            pt: Quem transforma nome em número é o DNS.
+            en: DNS is what turns a name into a number.
+        - id: mascara
+          left:
+            {
+              text:
+                {
+                  pt: 'Alguns vizinhos respondem, outros não',
+                  en: 'Some neighbors answer, others do not',
+                },
+            }
+          right: { text: { pt: Máscara, en: Mask } }
+          feedback:
+            pt: Com a máscara errada, o PC erra a conta de quem está na mesma rede.
+            en: With the wrong mask, the PC gets wrong who is on the same network.
+        - id: ip
+          left: { text: { pt: O endereço começa com 169.254, en: The address starts with 169.254 } }
+          right: { text: { pt: Resposta do DHCP, en: DHCP answer } }
+          feedback:
+            pt: O 169.254 aparece quando o PC pediu um endereço e ninguém respondeu.
+            en: 169.254 shows up when the PC asked for an address and nobody answered.
+      explanation:
+        pt: Cada item tem um sintoma próprio. Ouvir com atenção o que funciona e o que não funciona já escolhe onde olhar.
+        en: Each item has its own symptom. Listening closely to what works and what does not already picks where to look.
+    - id: redes-dhcp-gateway-prever
+      type: predict-output
+      difficulty: 1
+      prompt:
+        pt: 'O servidor DHCP está desligado. Alguém liga um PC configurado para receber o endereço sozinho. Qual endereço o `ipconfig` deve mostrar no lugar das interrogações?'
+        en: 'The DHCP server is off. Someone turns on a PC set to get its address by itself. Which address should `ipconfig` show in place of the question marks?'
+      code: |-
+        > ipconfig
+        IPv4 Address. . . . : ????
+        Subnet Mask . . . . : 255.255.0.0
+        Default Gateway . . :
+      options:
+        - id: apipa
+          correct: true
+          code: 169.254.87.12
+        - id: loopback
+          code: 127.0.0.1
+          feedback:
+            pt: Esse é o endereço que todo PC usa para falar consigo mesmo. Ele não aparece como endereço da placa.
+            en: That is the address every PC uses to talk to itself. It does not show up as the address of the card.
+        - id: gateway
+          code: 192.168.10.1
+          feedback:
+            pt: Esse costuma ser o gateway. Um PC sem resposta do DHCP não recebe nada dessa rede.
+            en: That is usually the gateway. A PC with no answer from DHCP gets nothing from that network.
+        - id: rede
+          code: 192.168.10.25
+          feedback:
+            pt: Um endereço da rede da empresa só viria do DHCP, que está desligado. E veja que o gateway está vazio.
+            en: An address on the company network would only come from DHCP, which is off. And notice the gateway is empty.
+      explanation:
+        pt: Sem resposta, o Windows escolhe um 169.254, com máscara 255.255.0.0 e gateway vazio. Os três sinais costumam aparecer juntos.
+        en: With no answer, Windows picks a 169.254 address, with the mask 255.255.0.0 and an empty gateway. The three signs usually show up together.
+    - id: redes-dhcp-gateway-renovar
+      type: type-command
+      difficulty: 2
+      prompt:
+        pt: O cabo estava solto e você já encaixou. Digite o comando que pede um endereço novo ao DHCP.
+        en: The cable was loose and you have already plugged it in. Type the command that asks DHCP for a new address.
+      shell: PowerShell
+      accept:
+        - ipconfig /renew
+        - Ipconfig /renew
+        - ipconfig /Renew
+        - ipconfig.exe /renew
+        - ipconfig -renew
+        - IPCONFIG /RENEW
+      near:
+        - answer: ipconfig renew
+          feedback:
+            pt: 'Faltou a barra antes da opção: /renew.'
+            en: 'The slash before the option is missing: /renew.'
+        - answer: ipconfig /release
+          feedback:
+            pt: Esse devolve o endereço e deixa o PC sem nenhum. Falta pedir outro.
+            en: That gives the address back and leaves the PC with none. You still need to ask for another.
+        - answer: ipconfig /flushdns
+          feedback:
+            pt: Esse limpa os nomes guardados. O endereço do PC continua o mesmo.
+            en: That clears the saved names. The address of the PC stays the same.
+        - answer: ipconfig /all
+          feedback:
+            pt: Esse só mostra a configuração. Ele não pede nada ao DHCP.
+            en: That only shows the settings. It does not ask DHCP for anything.
+      wrongFeedback:
+        pt: É uma opção do ipconfig que começa com barra. Em inglês, renovar é renew.
+        en: It is an ipconfig option that starts with a slash, and the word means to extend a loan.
+      explanation:
+        pt: '`ipconfig /renew` refaz a conversa com o servidor DHCP. Depois, rode `ipconfig` e confira se o 169.254 sumiu.'
+        en: '`ipconfig /renew` has the conversation with the DHCP server again. Then run `ipconfig` and check that the 169.254 is gone.'
+    - id: redes-dhcp-gateway-config-errada
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'Alguém digitou esta configuração à mão. O PC abre a impressora da mesma rede, mas nenhum site. Qual linha está errada?'
+        en: 'Someone typed this configuration by hand. The PC reaches the printer on the same network, but no website. Which line is wrong?'
+      code: |-
+        DHCP Enabled. . . . : No
+        IPv4 Address. . . . : 192.168.10.25
+        Subnet Mask . . . . : 255.255.255.0
+        Default Gateway . . : 192.168.20.1
+        DNS Servers . . . . : 192.168.10.2
+      bugLine: 4
+      fix: 'Default Gateway . . : 192.168.10.1'
+      lineFeedback:
+        '1':
+          pt: 'Isso só diz que a configuração é manual. Dá para funcionar assim, se os números estiverem certos.'
+          en: 'That only says the settings are manual. It can work that way, as long as the numbers are right.'
+        '5':
+          pt: O servidor DNS está na mesma rede do PC. Esta linha está certa.
+          en: The DNS server is on the same network as the PC. This line is right.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare cada endereço com a rede do PC, que é 192.168.10.
+        en: This line is right. Compare each address with the network of the PC, which is 192.168.10.
+      explanation:
+        pt: O gateway precisa estar na mesma rede do PC, porque é um vizinho que leva para fora. O 192.168.20.1 está em outra rede, e o PC não chega até ele.
+        en: The gateway must be on the same network as the PC, because it is a neighbor that leads outside. 192.168.20.1 is on another network, and the PC cannot reach it.
+    - id: redes-dhcp-gateway-vf-concessao
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: se o servidor DHCP parar agora, quem já recebeu um endereço continua na rede por um tempo.'
+        en: 'True or false: if the DHCP server stops now, whoever already has an address stays on the network for a while.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. O endereço continua valendo até a concessão vencer.
+        en: It is true. The address stays valid until the lease runs out.
+      justifications:
+        - id: concessao
+          correct: true
+          text:
+            pt: O endereço foi emprestado por um prazo
+            en: The address was lent for a period of time
+        - id: caminho
+          text:
+            pt: O DHCP só cuida de impressoras e servidores
+            en: DHCP only looks after printers and servers
+          feedback:
+            pt: Ele atende qualquer aparelho que peça endereço, e os PCs são a maioria.
+            en: It serves any device that asks for an address, and most of them are PCs.
+        - id: gateway
+          text:
+            pt: O gateway passa a entregar os endereços
+            en: The gateway starts handing out the addresses
+          feedback:
+            pt: Isso só aconteceria se ele também fosse um servidor DHCP. Não é automático.
+            en: That would only happen if it were a DHCP server too. It is not automatic.
+      explanation:
+        pt: A falha aparece aos poucos, em quem liga o PC ou precisa renovar. Se vários chamados parecidos vão chegando ao longo do dia, desconfie do DHCP.
+        en: The failure shows up little by little, for those who turn on a PC or need to renew. If similar tickets keep arriving through the day, suspect the DHCP.
+    - id: redes-dhcp-gateway-faixa
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'O DHCP entrega endereços desta faixa, incluindo o primeiro e o último. Quantos são no total, e quantos ainda estão livres?'
+        en: 'DHCP hands out addresses from this range, including the first and the last. How many are there in total, and how many are still free?'
+      code: |-
+        first    192.168.10.100
+        last     192.168.10.199
+        total    [[1]]
+        in use   95
+        free     [[2]]
+      blanks:
+        - id: '1'
+          accept: ['100']
+          near:
+            - answer: '99'
+              feedback:
+                pt: 199 menos 100 dá 99, mas o primeiro também conta. Some 1.
+                en: 199 minus 100 is 99, but the first one counts too. Add 1.
+        - id: '2'
+          accept: ['5']
+          near:
+            - answer: '4'
+              feedback:
+                pt: A conta partiu de 99. A faixa inclui o .100, então o total é 100.
+                en: The calculation started from 99. The range includes .100, so the total is 100.
+      wrongFeedback:
+        pt: Conte do .100 ao .199, com os dois dentro, e depois tire os que estão em uso.
+        en: Count from .100 to .199, both included, and then take away the ones in use.
+      explanation:
+        pt: São 100 endereços e restam 5. O sexto aparelho novo de hoje já vai ficar com 169.254. É hora de falar com quem cuida da rede.
+        en: There are 100 addresses and 5 are left. The sixth new device today will end up with a 169.254. It is time to talk to whoever runs the network.
+    - id: redes-dhcp-gateway-conflito
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Alguém digitou `192.168.10.120` direto na impressora. O DHCP entrega de `.100` a `.199`. Dias depois, um PC avisa que há conflito de IP e a impressora some. O que resolve de vez?'
+        en: 'Someone typed `192.168.10.120` straight into the printer. DHCP hands out `.100` to `.199`. Days later, a PC warns about an IP conflict and the printer disappears. What fixes it for good?'
+      options:
+        - id: reserva
+          correct: true
+          text:
+            pt: Reservar um IP para a impressora no DHCP
+            en: Reserve an IP for the printer in DHCP
+        - id: reiniciar
+          text:
+            pt: Reiniciar a impressora sempre que ela sumir
+            en: Restart the printer whenever it disappears
+          feedback:
+            pt: Pode voltar por um tempo, mas o DHCP continua livre para entregar o mesmo número a outro PC.
+            en: It may come back for a while, but DHCP is still free to hand the same number to another PC.
+        - id: manual
+          text:
+            pt: Digitar outro IP à mão no PC que deu o aviso
+            en: Type another IP by hand on the PC that gave the warning
+          feedback:
+            pt: Isso cria um segundo aparelho fora do controle do DHCP, e o conflito volta em outro lugar.
+            en: That creates a second device outside the control of DHCP, and the conflict comes back somewhere else.
+      explanation:
+        pt: O DHCP não sabia que o .120 estava em uso e o entregou. Com a reserva, a impressora tem sempre o mesmo IP e o DHCP não o dá a mais ninguém.
+        en: DHCP did not know that .120 was in use and handed it out. With the reservation, the printer always has the same IP and DHCP does not give it to anyone else.
+    - id: redes-dhcp-gateway-evento
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A sala de eventos tem uma faixa de 50 endereços, com concessão de 8 dias. Ontem vieram 45 visitantes. Hoje vieram outros 30: os primeiros se conectam ao Wi-Fi, e os demais ficam com `169.254`. O que aconteceu?'
+        en: 'The event room has a range of 50 addresses, with an 8-day lease. Yesterday 45 visitors came. Today another 30 came: the first ones connect to the Wi-Fi, and the rest get `169.254`. What happened?'
+      options:
+        - id: acabou
+          correct: true
+          text:
+            pt: Os endereços de ontem ainda estão emprestados
+            en: Yesterday's addresses are still on loan
+        - id: sinal
+          text:
+            pt: O sinal do Wi-Fi não aguenta mais de 5 pessoas
+            en: The Wi-Fi signal cannot handle more than 5 people
+          feedback:
+            pt: Ontem a mesma sala atendeu 45. O que mudou foi a quantidade de endereços livres.
+            en: Yesterday the same room served 45. What changed is the number of free addresses.
+        - id: dhcp-parado
+          text:
+            pt: O servidor DHCP parou durante a noite
+            en: The DHCP server stopped during the night
+          feedback:
+            pt: Se tivesse parado, nem os primeiros de hoje receberiam endereço.
+            en: If it had stopped, not even the first ones today would get an address.
+        - id: dns
+          text:
+            pt: O DNS não reconhece os aparelhos novos
+            en: The DNS does not recognize the new devices
+          feedback:
+            pt: O DNS não entrega endereços. O 169.254 aponta para o DHCP.
+            en: DNS does not hand out addresses. 169.254 points to DHCP.
+      explanation:
+        pt: Foram 45 presos por 8 dias, e sobraram 5 para 30 pessoas. Onde o público muda todo dia, use uma concessão de poucas horas ou uma faixa maior.
+        en: 45 were held for 8 days, leaving 5 for 30 people. Where the crowd changes every day, use a lease of a few hours or a bigger range.
+    - id: redes-dhcp-gateway-intruso
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'Na filial, a rede é `192.168.10.x` e o servidor DHCP é o `192.168.10.2`. Desde ontem, alguns PCs recebem `192.168.0.x`, com "DHCP Server: 192.168.0.1", e ficam sem o sistema interno. Alguém comenta que trouxe um roteador de casa para melhorar o Wi-Fi. Escreva o que está acontecendo e o que você faria.'
+        en: 'At the branch, the network is `192.168.10.x` and the DHCP server is `192.168.10.2`. Since yesterday, some PCs get `192.168.0.x`, with "DHCP Server: 192.168.0.1", and lose the internal system. Someone mentions they brought a router from home to improve the Wi-Fi. Write down what is going on and what you would do.'
+      modelAnswer:
+        pt: 'O roteador trazido de casa também é um servidor DHCP e está respondendo na rede da empresa. Quem recebe a resposta dele primeiro ganha um endereço da rede errada, com o gateway errado. A prova é a linha DHCP Server, que mostra 192.168.0.1 em vez de 192.168.10.2. Eu aviso a equipe de redes, combino com a pessoa a retirada do roteador e rodo `ipconfig /renew` nos PCs afetados, conferindo se voltaram para 192.168.10.x. Depois registro o pedido de Wi-Fi melhor, porque a necessidade é real.'
+        en: 'The router brought from home is also a DHCP server and is answering on the company network. Whoever gets its answer first receives an address from the wrong network, with the wrong gateway. The proof is the DHCP Server line, which shows 192.168.0.1 instead of 192.168.10.2. I tell the network team, arrange with the person to remove the router and run `ipconfig /renew` on the affected PCs, checking that they went back to 192.168.10.x. Then I log the request for better Wi-Fi, because the need is real.'
+      rubric:
+        - pt: Explica que há dois servidores DHCP respondendo na mesma rede
+          en: Explains that two DHCP servers are answering on the same network
+        - pt: Usa a linha DHCP Server da saída como prova
+          en: Uses the DHCP Server line of the output as proof
+        - pt: Retira o roteador e renova o endereço dos PCs afetados
+          en: Removes the router and renews the address of the affected PCs
+        - pt: Avisa a equipe de redes e trata a pessoa sem acusação
+          en: Tells the network team and treats the person without blame
+      explanation:
+        pt: Nem todo endereço errado vem de um servidor parado. Às vezes ele vem de um servidor a mais. O ipconfig /all diz quem respondeu.
+        en: Not every wrong address comes from a server that stopped. Sometimes it comes from one server too many. ipconfig /all says who answered.
+  takeaways:
+    - pt: O DHCP entrega IP, máscara, gateway e DNS por um prazo.
+      en: DHCP hands out the IP, mask, gateway and DNS for a period of time.
+    - pt: Endereço 169.254 quer dizer que o PC pediu e ninguém respondeu.
+      en: A 169.254 address means the PC asked and nobody answered.
+    - pt: O gateway precisa estar na mesma rede do PC.
+      en: The gateway must be on the same network as the PC.
+    - pt: Para um IP que não muda, faça uma reserva no DHCP.
+      en: For an IP that does not change, make a reservation in DHCP.
+
+- id: redes-diagnostico
+  topic: networking
+  level: 3
+  group: { pt: Resolver problemas, en: Troubleshooting }
+  title:
+    pt: '"Caiu a internet": um método, de perto para longe'
+    en: '"The internet is down": a method, from near to far'
+  summary:
+    pt: Cinco testes em ordem fixa que mostram em que trecho a conexão para.
+    en: Five tests in a fixed order that show at which stretch the connection stops.
+  objectives:
+    - pt: Executar uma sequência de testes do PC até o serviço
+      en: Run a sequence of tests from the PC to the service
+    - pt: Interpretar as saídas de ping, nslookup, Test-NetConnection e tracert
+      en: Interpret the output of ping, nslookup, Test-NetConnection and tracert
+    - pt: Registrar um chamado com provas que outra equipe consegue usar
+      en: Write a ticket with evidence another team can use
+  intro:
+    pt: 'O telefone toca: "caiu a internet". Você reinicia o PC, depois o roteador, troca o cabo, e em algum momento volta. Voltou por quê? Ninguém sabe, e amanhã acontece de novo. Com cinco comandos em ordem, você aponta o trecho que falhou e ainda tem a prova para mostrar.'
+    en: 'The phone rings: "the internet is down". You restart the PC, then the router, swap the cable, and at some point it comes back. Why did it come back? Nobody knows, and tomorrow it happens again. With five commands in order, you point to the stretch that failed and have the proof to show for it.'
+  content:
+    - heading: { pt: Antes de digitar, en: Before you type }
+    - text:
+        pt: 'Duas perguntas medem o tamanho do problema. **Quem?** Uma pessoa, um andar ou todos. **O quê?** Um site, todos os sites ou também o sistema interno. Se são todos, em tudo, não comece pelo PC de uma pessoa: olhe o que elas têm em comum.'
+        en: "Two questions measure the size of the problem. **Who?** One person, one floor or everyone. **What?** One site, all sites or the internal system too. If it is everyone, with everything, do not start with one person's PC: look at what they have in common."
+    - heading:
+        {
+          pt: 'Cinco testes, do mais perto ao mais longe',
+          en: 'Five tests, from nearest to farthest',
+        }
+    - table:
+        head:
+          - { pt: Teste, en: Test }
+          - { pt: Pergunta, en: Question }
+          - { pt: Se falhar, en: If it fails }
+        rows:
+          - - 1. ipconfig
+            - { pt: O PC tem endereço?, en: Does the PC have an address? }
+            - { pt: 'Cabo, Wi-Fi ou DHCP', en: 'Cable, Wi-Fi or DHCP' }
+          - - { pt: 2. ping no gateway, en: 2. ping the gateway }
+            - { pt: A rede local funciona?, en: Does the local network work? }
+            - { pt: 'Cabo, switch ou gateway', en: 'Cable, switch or gateway' }
+          - - { pt: 3. ping em um IP de fora, en: 3. ping an outside IP }
+            - { pt: Dá para sair?, en: Can it get out? }
+            - { pt: 'Gateway, firewall ou provedor', en: 'Gateway, firewall or provider' }
+          - - 4. nslookup
+            - { pt: O nome vira IP?, en: Does the name turn into an IP? }
+            - DNS
+          - - 5. Test-NetConnection
+            - { pt: O serviço atende na porta?, en: Does the service answer on its port? }
+            - { pt: O firewall ou o próprio serviço, en: The firewall or the service itself }
+    - text:
+        pt: 'A ordem importa porque cada teste depende do anterior. Se a rede local está ruim, o nslookup também pode falhar, e você culparia o DNS à toa. **Pare no primeiro que falhar** e investigue ali.'
+        en: 'The order matters because each test depends on the one before. If the local network is bad, nslookup may fail too, and you would blame the DNS for nothing. **Stop at the first one that fails** and investigate there.'
+    - heading: { pt: Um caso do começo ao fim, en: One case from start to finish }
+    - code: |-
+        > ipconfig
+        IPv4 Address. . . : 192.168.10.25
+        Default Gateway . : 192.168.10.1
+
+        > ping 192.168.10.1
+        Reply from 192.168.10.1: time=1ms
+
+        > ping 198.51.100.20
+        Reply from 198.51.100.20: time=12ms
+
+        > nslookup www.exemplo.com.br
+        DNS request timed out.
+            timeout was 2 seconds.
+      lang: PowerShell
+      caption:
+        pt: Saídas resumidas. O 198.51.100.20 faz o papel do IP de fora que a sua equipe usa em testes.
+        en: Shortened output. 198.51.100.20 stands for the outside IP your team uses for tests.
+    - text:
+        pt: 'O endereço não começa com 169.254 e há gateway: teste 1 passou. O gateway responde: 2 passou. O IP de fora responde: 3 passou. O nome não vira IP: **parou no 4**. O problema é o DNS, e reiniciar o roteador não ajudaria em nada.'
+        en: 'The address does not start with 169.254 and there is a gateway: test 1 passed. The gateway answers: 2 passed. The outside IP answers: 3 passed. The name does not turn into an IP: **it stopped at 4**. The problem is the DNS, and restarting the router would not help at all.'
+    - check:
+        id: redes-diagnostico-parou-dois
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Em outro PC, o `ipconfig` mostra `192.168.10.31` e o gateway `192.168.10.1`. O `ping` no gateway falha só nesse PC. O que fazer agora?'
+          en: 'On another PC, `ipconfig` shows `192.168.10.31` and the gateway `192.168.10.1`. The `ping` to the gateway fails only on that PC. What now?'
+        options:
+          - id: local
+            correct: true
+            text:
+              pt: Conferir o cabo e a placa de rede do PC
+              en: Check the cable and the network card of the PC
+          - id: dns
+            text:
+              pt: Rodar o nslookup para ver se o DNS responde
+              en: Run nslookup to see whether the DNS answers
+            feedback:
+              pt: O nome é um passo mais adiante. Se nem o gateway responde, resolva primeiro o trecho mais perto.
+              en: The name is a later step. If not even the gateway answers, fix the nearest stretch first.
+          - id: provedor
+            text:
+              pt: Abrir um chamado com o provedor de internet
+              en: Open a ticket with the internet provider
+            feedback:
+              pt: O pacote nem saiu da rede local, e os outros PCs estão normais. O provedor não tem relação com isso.
+              en: The packet did not even leave the local network, and the other PCs are fine. The provider has nothing to do with it.
+        explanation:
+          pt: Parou no teste 2, e só nesse PC. O trecho suspeito é curto, do PC até o switch.
+          en: It stopped at test 2, and only on that PC. The suspect stretch is short, from the PC to the switch.
+    - heading: { pt: O que o ping responde, en: What ping answers }
+    - table:
+        head:
+          - { pt: Mensagem, en: Message }
+          - { pt: O que quer dizer, en: What it means }
+        rows:
+          - - Reply from … time=1ms
+            - { pt: Foi e voltou, en: It went there and back }
+          - - Request timed out
+            - {
+                pt: 'Enviou e ninguém respondeu: caminho cortado ou ping bloqueado',
+                en: 'It was sent and nobody answered: path cut or ping blocked',
+              }
+          - - Destination host unreachable
+            - {
+                pt: 'Não achou caminho até o destino, mesmo que a linha comece com Reply',
+                en: 'No path to the destination was found, even if the line starts with Reply',
+              }
+          - - Could not find host
+            - {
+                pt: 'O nome não virou IP: olhe o DNS',
+                en: 'The name did not turn into an IP: look at the DNS',
+              }
+    - text:
+        pt: 'O ping pode estar bloqueado de propósito, às vezes até no gateway. Na dúvida, compare com um PC que funciona. Para um site ou sistema, o teste que decide é o da porta. O `Test-NetConnection` tenta abrir uma conexão de verdade com o serviço:'
+        en: 'Ping may be blocked on purpose, sometimes even at the gateway. When in doubt, compare with a PC that works. For a site or system, the test that decides is the port one. `Test-NetConnection` tries to open a real connection to the service:'
+    - code: |-
+        > ping www.exemplo.com.br
+        Request timed out.
+
+        > Test-NetConnection `
+            www.exemplo.com.br -Port 443
+        RemotePort       : 443
+        TcpTestSucceeded : True
+      lang: PowerShell
+      caption:
+        pt: O acento grave no fim da linha só continua o comando na linha de baixo.
+        en: The backtick at the end of the line only continues the command on the next one.
+    - check:
+        id: redes-diagnostico-ping-bloqueado
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: O que as duas saídas acima, juntas, dizem sobre o site?
+          en: What do the two outputs above, together, say about the site?
+        options:
+          - id: no-ar
+            correct: true
+            text:
+              pt: A porta 443 atende, e o ping está bloqueado
+              en: Port 443 answers, and ping is blocked
+          - id: fora
+            text:
+              pt: O site está fora do ar, porque o ping falhou
+              en: The site is down, because ping failed
+            feedback:
+              pt: A conexão na porta 443 deu certo. Um site fora do ar não aceitaria.
+              en: The connection to port 443 worked. A site that is down would not accept it.
+          - id: dns
+            text:
+              pt: O nome não foi encontrado pelo DNS
+              en: The name was not found by the DNS
+            feedback:
+              pt: Se fosse o DNS, o ping diria que não encontrou o host, e o teste da porta falharia.
+              en: If it were the DNS, ping would say it could not find the host, and the port test would fail.
+        explanation:
+          pt: TcpTestSucceeded True quer dizer que alguém atendeu naquela porta. Se mesmo assim a página não abre, olhe o navegador ou o próprio site.
+          en: TcpTestSucceeded True means that someone answered on that port. If the page still does not open, look at the browser or the site itself.
+    - heading: { pt: Onde o caminho para, en: Where the path stops }
+    - text:
+        pt: 'Quando o teste 3 ou o 5 falha, o `tracert` mostra as paradas uma a uma. O `-d` evita procurar nomes e deixa tudo mais rápido.'
+        en: 'When test 3 or 5 fails, `tracert` shows the stops one by one. `-d` skips looking up names and makes it faster.'
+    - code: |-
+        > tracert -d 198.51.100.20
+          1    1 ms    1 ms    1 ms  192.168.10.1
+          2    9 ms    8 ms    9 ms  192.0.2.1
+          3     *       *       *    Request
+                                     timed out.
+          4   12 ms   11 ms   12 ms  198.51.100.20
+      lang: PowerShell
+    - warning:
+        pt: 'Asteriscos no meio não são o defeito. A parada 3 só não responde ao teste, mas passou o pacote adiante, tanto que a 4 respondeu. Desconfie quando os asteriscos começam e **vão até o fim**: o problema costuma estar logo depois da última parada que respondeu.'
+        en: 'Asterisks in the middle are not the fault. Stop 3 just does not answer the test, but it did pass the packet on, since stop 4 answered. Be suspicious when the asterisks start and **go on to the end**: the problem is usually right after the last stop that answered.'
+    - tip:
+        pt: 'Copie as saídas para o chamado **antes** de mexer em qualquer coisa. Depois mude uma coisa por vez e repita o teste que falhou. É assim que você descobre o que resolveu.'
+        en: 'Copy the output into the ticket **before** touching anything. Then change one thing at a time and repeat the test that failed. That is how you find out what fixed it.'
+  practice:
+    - id: redes-diagnostico-ordem
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: Ponha os cinco testes na ordem do método, do mais perto ao mais longe.
+        en: Put the five tests in the order of the method, from nearest to farthest.
+      lines:
+        - ipconfig
+        - ping 192.168.10.1
+        - ping 198.51.100.20
+        - nslookup www.exemplo.com.br
+        - Test-NetConnection www.exemplo.com.br -Port 443
+      wrongFeedback:
+        pt: 'Pense no que cada teste precisa para funcionar: endereço, vizinho, saída, nome e, por fim, serviço.'
+        en: 'Think of what each test needs to work: address, neighbor, way out, name and, finally, service.'
+      explanation:
+        pt: Primeiro o próprio PC, depois o gateway, a saída por número, o nome e o serviço. Cada passo só faz sentido se o anterior passou.
+        en: First the PC itself, then the gateway, the way out by number, the name and the service. Each step only makes sense if the one before passed.
+    - id: redes-diagnostico-mensagens
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada mensagem do ping ao que você conclui.
+        en: Match each ping message to what you conclude.
+      pairs:
+        - id: reply
+          left: { code: 'Reply from 192.168.10.1' }
+          right: { text: { pt: O pacote foi e voltou, en: The packet went there and back } }
+          feedback:
+            pt: Reply é resposta. O destino recebeu e devolveu.
+            en: Reply means answer. The destination received it and sent it back.
+        - id: timeout
+          left: { code: Request timed out. }
+          right:
+            {
+              text:
+                {
+                  pt: 'Foi enviado, mas ninguém respondeu',
+                  en: 'It was sent, but nobody answered',
+                },
+            }
+          feedback:
+            pt: O tempo de espera acabou. Pode ser caminho cortado ou ping bloqueado.
+            en: The waiting time ran out. It may be a cut path or a blocked ping.
+        - id: unreachable
+          left: { code: Destination host unreachable. }
+          right:
+            { text: { pt: Não há caminho até o destino, en: There is no path to the destination } }
+          feedback:
+            pt: Unreachable quer dizer que não dá para alcançar.
+            en: Unreachable means it cannot be reached.
+        - id: host
+          left: { code: Could not find host }
+          right: { text: { pt: O nome não virou IP, en: The name did not turn into an IP } }
+          feedback:
+            pt: Sem achar o host, o ping nem chega a enviar. A falha é de nome.
+            en: Without finding the host, ping does not even send anything. It is a name failure.
+      explanation:
+        pt: Todas são "não funcionou" para quem ligou. Para você, cada uma aponta um lugar diferente.
+        en: To the caller, most of these just mean "it does not work". To you, each one points to a different place.
+    - id: redes-diagnostico-comandos
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: Complete os comandos deste atendimento. Use as saídas como pista.
+        en: Fill in the commands of this support session. Use the output as a clue.
+      code: |-
+        > ipconfig /[[1]]
+        DHCP Server . . . : 192.168.10.2
+        Default Gateway . : 192.168.10.1
+
+        > ping [[2]]
+        (testing the gateway)
+
+        > [[3]] -d 198.51.100.20
+          1    1 ms    1 ms    1 ms  192.168.10.1
+          2    9 ms    8 ms    9 ms  192.0.2.1
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [all]
+          near:
+            - answer: renew
+              feedback:
+                pt: O renew pede um endereço novo. Para ver tudo, inclusive o servidor DHCP, é outra opção.
+                en: renew asks for a new address. To see everything, including the DHCP server, it is another option.
+        - id: '2'
+          accept: [192.168.10.1]
+          near:
+            - answer: 192.168.10.2
+              feedback:
+                pt: Esse é o servidor DHCP. O gateway está na linha Default Gateway.
+                en: That is the DHCP server. The gateway is on the Default Gateway line.
+        - id: '3'
+          accept: [tracert, tracert.exe]
+          near:
+            - answer: traceroute
+              feedback:
+                pt: Esse é o nome no Linux e no macOS. No Windows é tracert.
+                en: That is the name on Linux and macOS. On Windows it is tracert.
+            - answer: ping
+              feedback:
+                pt: O ping mostra só o destino. Aqui aparecem as paradas do caminho.
+                en: ping only shows the destination. Here the stops of the path show up.
+      wrongFeedback:
+        pt: Compare a saída com o que cada comando mostra. A lista numerada é de paradas do caminho.
+        en: Compare the output with what each command shows. The numbered list is the stops of the path.
+      explanation:
+        pt: '`ipconfig /all` mostra a configuração completa, o ping testa um destino e o `tracert` mostra cada parada.'
+        en: '`ipconfig /all` shows the full settings, ping tests one destination and `tracert` shows each stop.'
+    - id: redes-diagnostico-testar-porta
+      type: type-command
+      difficulty: 3
+      prompt:
+        pt: 'No PowerShell, teste se `portal.exemplo.com.br` atende na porta 443.'
+        en: 'In PowerShell, test whether `portal.exemplo.com.br` answers on port 443.'
+      shell: PowerShell
+      accept:
+        - Test-NetConnection portal.exemplo.com.br -Port 443
+        - test-netconnection portal.exemplo.com.br -port 443
+        - Test-NetConnection -ComputerName portal.exemplo.com.br -Port 443
+        - test-netconnection -computername portal.exemplo.com.br -port 443
+        - Test-NetConnection -Port 443 portal.exemplo.com.br
+        - Test-NetConnection -Port 443 -ComputerName portal.exemplo.com.br
+        - tnc portal.exemplo.com.br -Port 443
+        - tnc portal.exemplo.com.br -port 443
+      near:
+        - answer: Test-NetConnection portal.exemplo.com.br
+          feedback:
+            pt: Sem a porta, ele só faz um ping. Acrescente -Port 443.
+            en: Without the port, it only does a ping. Add -Port 443.
+        - answer: Test-NetConnection portal.exemplo.com.br:443
+          feedback:
+            pt: Os dois-pontos são do navegador. Aqui a porta vai no parâmetro -Port.
+            en: The colon belongs to the browser. Here the port goes in the -Port parameter.
+        - answer: Test-NetConnection portal.exemplo.com.br 443
+          feedback:
+            pt: 'Falta o nome do parâmetro antes do número: -Port 443.'
+            en: 'The name of the parameter is missing before the number: -Port 443.'
+        - answer: ping portal.exemplo.com.br
+          feedback:
+            pt: O ping não testa portas. Use o Test-NetConnection.
+            en: ping does not test ports. Use Test-NetConnection.
+      wrongFeedback:
+        pt: 'A forma é: Test-NetConnection, o nome do servidor, e depois -Port com o número.'
+        en: 'The form is: Test-NetConnection, the server name, and then -Port with the number.'
+      explanation:
+        pt: 'Procure a linha `TcpTestSucceeded`. True quer dizer que o serviço atendeu. False, que algo no caminho ou o próprio serviço recusou.'
+        en: 'Look for the `TcpTestSucceeded` line. True means the service answered. False means that something on the way, or the service itself, refused.'
+    - id: redes-diagnostico-vf-asteriscos
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: no `tracert`, a parada 3 mostra só asteriscos, e as paradas 4 e 5 respondem. A falha está na parada 3.'
+        en: 'True or false: in `tracert`, stop 3 shows only asterisks, and stops 4 and 5 answer. The failure is at stop 3.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Para chegar às paradas 4 e 5, o pacote passou pela 3.
+        en: It is false. To reach stops 4 and 5, the packet went through stop 3.
+      justifications:
+        - id: passou
+          correct: true
+          text:
+            pt: A parada 3 repassou o pacote sem responder
+            en: Stop 3 passed the packet on without answering
+        - id: lenta
+          text:
+            pt: A parada 3 está lenta e vai responder se você esperar
+            en: Stop 3 is slow and will answer if you wait
+          feedback:
+            pt: Lentidão apareceria como um tempo alto. Muitos roteadores estão configurados para não responder.
+            en: Slowness would show up as a high time. Many routers are set up not to answer.
+        - id: pulou
+          text:
+            pt: O pacote pulou a parada 3 e foi por outro caminho
+            en: The packet skipped stop 3 and took another path
+          feedback:
+            pt: A numeração mostra que a parada existe no caminho. Ela só ficou calada.
+            en: The numbering shows that the stop is on the path. It just stayed silent.
+      explanation:
+        pt: O que interessa é a última linha. Se o destino responde, o caminho está inteiro.
+        en: What matters is the last line. If the destination answers, the path is in one piece.
+    - id: redes-diagnostico-prever-porta
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O servidor está ligado e responde ao ping, mas o serviço de Área de Trabalho Remota dele está parado. O que aparece no lugar de `[1]` e `[2]`?'
+        en: 'The server is on and answers ping, but its Remote Desktop service is stopped. What shows up in place of `[1]` and `[2]`?'
+      code: |-
+        > Test-NetConnection 192.168.10.30 `
+            -Port 3389
+        RemotePort       : 3389
+        PingSucceeded    : [1]
+        TcpTestSucceeded : [2]
+      options:
+        - id: true-false
+          correct: true
+          code: '[1] True   [2] False'
+        - id: true-true
+          code: '[1] True   [2] True'
+          feedback:
+            pt: Com o serviço parado, ninguém atende na porta 3389. O teste da porta falha.
+            en: With the service stopped, nobody answers on port 3389. The port test fails.
+        - id: false-false
+          code: '[1] False  [2] False'
+          feedback:
+            pt: A máquina está ligada e responde ao ping. Só o serviço está parado.
+            en: The machine is on and answers ping. Only the service is stopped.
+        - id: false-true
+          code: '[1] False  [2] True'
+          feedback:
+            pt: É o contrário. Esse seria um servidor que bloqueia o ping e atende na porta.
+            en: It is the other way round. That would be a server that blocks ping and answers on the port.
+      explanation:
+        pt: Máquina no ar e porta fechada é um resultado comum. Ele manda você olhar o serviço ou o firewall, não o cabo.
+        en: Machine up and port closed is a common result. It sends you to look at the service or the firewall, not the cable.
+    - id: redes-diagnostico-script-ia
+      type: find-bug
+      difficulty: 3
+      aiGenerated: true
+      prompt:
+        pt: 'Você pediu a uma IA um script que siga o método e termine testando se o **site seguro** (HTTPS) atende. Uma linha não testa o que deveria. Qual?'
+        en: 'You asked an AI for a script that follows the method and ends by testing whether the **secure site** (HTTPS) answers. One line does not test what it should. Which one?'
+      code: |-
+        $gw   = "192.168.10.1"
+        $fora = "198.51.100.20"
+        $site = "www.exemplo.com.br"
+        ipconfig /all
+        Test-Connection $gw -Count 2
+        Test-Connection $fora -Count 2
+        Resolve-DnsName $site
+        Test-NetConnection $site -Port 53
+      bugLine: 8
+      fix: Test-NetConnection $site -Port 443
+      lineFeedback:
+        '5':
+          pt: Esta está certa. Test-Connection é o ping do PowerShell, e o gateway é o segundo teste.
+          en: This one is right. Test-Connection is the ping of PowerShell, and the gateway is the second test.
+        '7':
+          pt: Esta está certa. Resolve-DnsName faz o papel do nslookup.
+          en: This one is right. Resolve-DnsName does the job of nslookup.
+      wrongFeedback:
+        pt: Esta linha faz a parte dela. Compare cada comando com a pergunta que ele deveria responder.
+        en: This line does its part. Compare each command with the question it should answer.
+      explanation:
+        pt: A 53 é a porta do DNS. O teste daria False em um site perfeito, e você procuraria um defeito que não existe. HTTPS é 443.
+        en: 53 is the DNS port. The test would give False on a perfectly good site, and you would hunt for a fault that does not exist. HTTPS is 443.
+    - id: redes-diagnostico-vpn
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Uma pessoa trabalha de casa com a VPN conectada. Os sites abrem. O sistema interno não abre por `erp.exemplo.com.br`, mas abre por `https://10.20.5.8`. Qual é a causa mais provável?'
+        en: 'Someone works from home with the VPN connected. Websites open. The internal system does not open at `erp.exemplo.com.br`, but opens at `https://10.20.5.8`. What is the most likely cause?'
+      options:
+        - id: dns
+          correct: true
+          text:
+            pt: O PC não está usando o DNS interno
+            en: The PC is not using the internal DNS
+        - id: vpn
+          text:
+            pt: A VPN caiu, apesar de aparecer conectada
+            en: The VPN dropped, even though it shows as connected
+          feedback:
+            pt: Se tivesse caído, o 10.20.5.8 não abriria, porque esse endereço só existe dentro da empresa.
+            en: If it had dropped, 10.20.5.8 would not open, because that address only exists inside the company.
+        - id: firewall
+          text:
+            pt: O firewall da empresa bloqueia a porta 443 do sistema
+            en: The company firewall blocks port 443 of the system
+          feedback:
+            pt: O acesso pelo número usa a mesma porta 443 e funciona.
+            en: Access by number uses the same port 443 and works.
+        - id: servidor
+          text:
+            pt: O servidor do sistema está desligado
+            en: The server of the system is off
+          feedback:
+            pt: Ele abriu pelo número, então está ligado e atendendo.
+            en: It opened by number, so it is on and answering.
+      explanation:
+        pt: Número funciona e nome não, de novo é DNS. Em casa, o PC pode continuar perguntando ao DNS do provedor, que não conhece os nomes internos. Quem cuida da VPN ajusta isso.
+        en: The number works and the name does not, so it is DNS again. At home, the PC may keep asking the DNS of the internet provider, which does not know the internal names. Whoever runs the VPN sets that up.
+    - id: redes-diagnostico-fornecedor
+      type: multiple-choice
+      difficulty: 5
+      prompt:
+        pt: 'O portal de um fornecedor não abre em nenhum PC da empresa. O nome vira IP, a porta 443 dele dá `False`, e outros sites dão `True` na 443. Pelo celular, com dados móveis, o portal abre. Qual conclusão cabe nessas provas?'
+        en: 'A supplier portal does not open on any PC in the company. The name turns into an IP, its port 443 gives `False`, and other sites give `True` on 443. On a phone, with mobile data, the portal opens. Which conclusion fits this evidence?'
+      options:
+        - id: bloqueio
+          correct: true
+          text:
+            pt: Há um bloqueio só entre a empresa e esse portal
+            en: There is a block only between the company and this portal
+        - id: fora
+          text:
+            pt: O portal está fora do ar, e resta esperar o fornecedor
+            en: The portal is down, and all you can do is wait for the supplier
+          feedback:
+            pt: O celular abriu o portal, então ele está no ar.
+            en: The phone opened the portal, so it is up.
+        - id: dns
+          text:
+            pt: O DNS da empresa parou de traduzir nomes de sites
+            en: The company DNS stopped translating site names
+          feedback:
+            pt: O nome virou IP, e outros sites abrem. O DNS está fazendo a parte dele.
+            en: The name turned into an IP, and other sites open. The DNS is doing its part.
+        - id: https
+          text:
+            pt: O firewall da empresa bloqueia a porta 443 para todos os sites
+            en: The company firewall blocks port 443 for all sites
+          feedback:
+            pt: Outros sites deram True na mesma porta, então ela não está fechada para tudo.
+            en: Other sites gave True on the same port, so it is not closed for everything.
+      explanation:
+        pt: Sobra um bloqueio específico. Pode ser uma regra no firewall daqui, ou o fornecedor recusando o endereço público da empresa. As duas equipes precisam das suas provas.
+        en: What is left is a specific block. It may be a rule on the firewall here, or the supplier refusing the public address of the company. Both teams need your evidence.
+    - id: redes-diagnostico-chamado
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'No 2º andar, desde as 14h, ninguém abre sites nem o sistema interno. Os outros andares estão normais. Em dois PCs de lá, o `ipconfig` mostra IP e gateway certos, e o `ping` no gateway dá "Request timed out". Escreva o chamado para a equipe de redes.'
+        en: 'On the 2nd floor, since 2 p.m., nobody can open websites or the internal system. The other floors are fine. On two PCs there, `ipconfig` shows the right IP and gateway, and `ping` to the gateway gives "Request timed out". Write the ticket for the network team.'
+      modelAnswer:
+        pt: 'Título: 2º andar sem rede desde as 14h. Alcance: todos do 2º andar, sem sites e sem sistema interno; outros andares normais. Testes em dois PCs do andar: ipconfig com IP e gateway corretos (192.168.10.1); ping no gateway com "Request timed out". Conclusão: a falha está entre os PCs do andar e o gateway, e a suspeita é o switch do 2º andar ou a ligação dele com o switch central. Pedido: verificar o switch. Estou no local e posso olhar as luzes e os cabos. Saídas em anexo.'
+        en: 'Title: 2nd floor without network since 2 p.m. Scope: everyone on the 2nd floor, no websites and no internal system; other floors fine. Tests on two PCs on the floor: ipconfig with the right IP and gateway (192.168.10.1); ping to the gateway with "Request timed out". Conclusion: the failure is between the PCs of the floor and the gateway, and the suspect is the 2nd floor switch or its link to the central switch. Request: check the switch. I am on site and can look at the lights and cables. Output attached.'
+      rubric:
+        - pt: Diz quem é afetado, o que não funciona e desde quando
+          en: Says who is affected, what does not work and since when
+        - pt: Traz os testes feitos e os resultados, não só a opinião
+          en: Brings the tests that were run and their results, not just an opinion
+        - pt: Aponta o trecho entre os PCs do andar e o gateway, com o switch como suspeito
+          en: Points to the stretch between the PCs of the floor and the gateway, with the switch as the suspect
+        - pt: Informa que os outros andares estão normais
+          en: States that the other floors are fine
+      explanation:
+        pt: Um chamado com provas pula a parte do "já reiniciou?". Quem recebe começa de onde você parou.
+        en: A ticket with evidence skips the "have you restarted it?" part. Whoever receives it starts from where you stopped.
+  takeaways:
+    - pt: Primeiro pergunte se atinge uma pessoa, um andar ou todos.
+      en: First ask whether it affects one person, one floor or everyone.
+    - pt: Teste do mais perto ao mais longe e pare no primeiro que falhar.
+      en: Test from nearest to farthest and stop at the first one that fails.
+    - pt: Quem decide se o serviço está no ar é o teste da porta, não o ping.
+      en: The port test, not ping, decides whether the service is up.
+    - pt: Guarde as saídas antes de mexer e mude uma coisa por vez.
+      en: Save the output before touching anything and change one thing at a time.

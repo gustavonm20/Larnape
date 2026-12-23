@@ -10,7 +10,7 @@
  * - The level found is the highest difficulty answered right that is not above a
  *   difficulty answered wrong: right at 3 and wrong at 2 says level 2, not 3.
  *   Nothing right says level 0.
- * - Episodes below that level can be skipped. The app suggests; the person decides.
+ * - Lessons below that level can be skipped. The app suggests; the person decides.
  *
  * Deterministic: the same answers always pick the same next question.
  */
@@ -85,11 +85,11 @@ export function canPlace(bank: readonly PlacementItem[]): boolean {
   return bank.length >= PLACEMENT_MIN && new Set(bank.map((i) => i.difficulty)).size >= 3;
 }
 
-/** Episodes of the topic below the level found: the ones the person may skip. */
-export function skippableEpisodes<T extends { id: string; topic: string; level: number }>(
-  episodes: readonly T[],
+/** Lessons of the topic below the level found: the ones the person may skip. */
+export function skippableLessons<T extends { id: string; topic: string; level: number }>(
+  lessons: readonly T[],
   topic: string,
   level: number,
 ): T[] {
-  return episodes.filter((e) => e.topic === topic && e.level < level);
+  return lessons.filter((l) => l.topic === topic && l.level < level);
 }

@@ -1,0 +1,2384 @@
+# Lições de testes e lógica (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Os exemplos em Python foram executados (as saídas do pytest seguem a documentação dele).
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: testes-por-que
+  topic: testing
+  level: 1
+  group: { pt: Testar o código, en: Testing code }
+  title:
+    pt: Por que escrever testes
+    en: Why write tests
+  summary:
+    pt: Transforme "acho que funciona" em uma conferência que roda em um segundo.
+    en: Turn "I think it works" into a check that runs in a second.
+  objectives:
+    - pt: Escrever uma conferência simples com assert
+      en: Write a simple check with assert
+    - pt: Explicar o que é uma regressão e como um teste a pega
+      en: Explain what a regression is and how a test catches it
+    - pt: Escolher entre teste de unidade, de integração e de ponta a ponta
+      en: Choose between a unit, an integration and an end-to-end test
+  intro:
+    pt: 'O script que calcula o prazo dos chamados funcionava. Na sexta, alguém acrescentou uma prioridade nova. Na segunda, os chamados de prioridade média apareceram com 24 horas em vez de 8, e ninguém sabe desde quando. Três linhas de teste teriam mostrado isso na sexta, antes de qualquer usuário.'
+    en: 'The script that calculates ticket deadlines used to work. On Friday, someone added a new priority. On Monday, the medium priority tickets showed 24 hours instead of 8, and no one knows since when. Three lines of testing would have shown it on Friday, before any user.'
+  content:
+    - heading:
+        {
+          pt: Um teste é uma pergunta com resposta certa,
+          en: A test is a question with a known answer,
+        }
+    - text:
+        pt: 'Você já testa quando roda um script e olha o resultado. O problema é que o olho cansa e a conferência não se repete. Um **teste automático** guarda a pergunta e a resposta esperada, e o computador confere toda vez.'
+        en: 'You already test when you run a script and look at the result. The trouble is that eyes get tired and the check is not repeated. An **automated test** stores the question and the expected answer, and the computer checks it every time.'
+    - code: |-
+        def prazo_em_horas(prioridade):
+            if prioridade == "alta":
+                return 4
+            if prioridade == "media":
+                return 8
+            return 24
+
+        assert prazo_em_horas("alta") == 4
+        assert prazo_em_horas("media") == 8
+        assert prazo_em_horas("baixa") == 24
+        print("tudo certo")
+      lang: Python
+      caption:
+        pt: As três linhas com assert são os testes.
+        en: The three lines with assert are the tests (the function returns the deadline in hours for each priority).
+    - text:
+        pt: 'O `assert` diz "isto tem que ser verdade". Se for, o programa segue calado. Se não for, ele para ali com um `AssertionError` e mostra a linha. Por isso, ver `tudo certo` na tela quer dizer que as três perguntas passaram.'
+        en: '`assert` says "this must be true". If it is, the program goes on silently. If it is not, it stops right there with an `AssertionError` and shows the line. So seeing `tudo certo` (all good) on the screen means that the three questions passed.'
+    - check:
+        id: testes-por-que-assert-para
+        type: predict-output
+        difficulty: 1
+        prompt:
+          pt: O que este código faz?
+          en: What does this code do?
+        code: |-
+          def dobro(n):
+              return n + 2
+
+          assert dobro(5) == 10
+          print("tudo certo")
+        options:
+          - id: para
+            correct: true
+            text:
+              {
+                pt: 'Para com AssertionError, sem mostrar "tudo certo"',
+                en: 'Stops with AssertionError, without showing "tudo certo"',
+              }
+          - id: segue
+            text:
+              {
+                pt: 'Mostra um aviso e depois "tudo certo"',
+                en: 'Shows a warning and then "tudo certo"',
+              }
+            feedback:
+              pt: O assert não é um aviso. Quando falha, ele interrompe o programa.
+              en: An assert is not a warning. When it fails, it stops the program.
+          - id: certo
+            code: tudo certo
+            feedback:
+              pt: Isso só apareceria se dobro(5) fosse 10. A função soma 2, então dá 7.
+              en: That would only show if dobro(5) were 10. The function adds 2, so it gives 7.
+        explanation:
+          pt: A função devia multiplicar por 2 e está somando 2. O teste pegou a diferença entre o que ela faz e o que devia fazer.
+          en: The function should multiply by 2 and it is adding 2. The test caught the difference between what it does and what it should do.
+    - heading: { pt: O maior ganho vem depois, en: The biggest gain comes later }
+    - text:
+        pt: 'Quando algo que funcionava para de funcionar depois de uma mudança, o nome é **regressão**. É para isso que os testes ficam guardados: a cada mudança, você roda todos e descobre na hora o que quebrou, mesmo numa parte em que nem tinha pensado.'
+        en: 'When something that used to work stops working after a change, that is a **regression**. This is why tests are kept: at every change, you run them all and find out right away what broke, even in a part you were not thinking about.'
+    - heading: { pt: Três tamanhos de teste, en: Three sizes of test }
+    - table:
+        head:
+          [
+            { pt: Tipo, en: Type },
+            { pt: O que confere, en: What it checks },
+            { pt: Exemplo, en: Example },
+          ]
+        rows:
+          - [
+              { pt: Unidade, en: Unit },
+              {
+                pt: 'Uma função sozinha. Rápido, e aponta o lugar do erro',
+                en: 'One function alone. Fast, and it points to the error',
+              },
+              { pt: 'O prazo da prioridade alta é 4', en: 'The deadline for high priority is 4' },
+            ]
+          - [
+              { pt: Integração, en: Integration },
+              { pt: Duas ou mais partes juntas, en: Two or more parts together },
+              {
+                pt: 'O chamado salvo volta igual do banco de dados',
+                en: 'The saved ticket comes back the same from the database',
+              },
+            ]
+          - [
+              { pt: Ponta a ponta, en: End to end },
+              {
+                pt: 'O caminho inteiro do usuário. Mais lento e mais frágil',
+                en: 'The whole path of the user. Slower and more fragile',
+              },
+              {
+                pt: 'Abrir um chamado pela tela e vê-lo na lista',
+                en: 'Open a ticket on the screen and see it in the list',
+              },
+            ]
+    - check:
+        id: testes-por-que-qual-tamanho
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Uma função transforma "ana silva" em "Ana Silva". Qual teste confere isso com menos esforço?'
+          en: 'A function turns "ana silva" into "Ana Silva". Which test checks this with the least effort?'
+        options:
+          - id: unidade
+            correct: true
+            text:
+              {
+                pt: 'De unidade, chamando a função direto',
+                en: 'A unit test, calling the function directly',
+              }
+          - id: ponta
+            text:
+              {
+                pt: 'De ponta a ponta, digitando o nome na tela do sistema',
+                en: 'An end-to-end test, typing the name on the system screen',
+              }
+            feedback:
+              pt: Funciona, mas depende da tela, do login e da rede para conferir uma conta de texto.
+              en: It works, but it depends on the screen, the login and the network to check a piece of text.
+          - id: integracao
+            text:
+              {
+                pt: 'De integração, salvando o nome no banco e lendo de volta',
+                en: 'An integration test, saving the name in the database and reading it back',
+              }
+            feedback:
+              pt: O banco não participa dessa regra. Ele só deixaria o teste mais lento.
+              en: The database has no part in this rule. It would only make the test slower.
+        explanation:
+          pt: Escolha o menor teste capaz de falhar pelo motivo que você quer conferir. Se ele falhar, o culpado é um só.
+          en: Choose the smallest test that can fail for the reason you want to check. If it fails, there is a single suspect.
+    - warning:
+        pt: 'Teste passando não prova que não há defeito. Prova que as perguntas feitas têm a resposta esperada. Se ninguém perguntou sobre a prioridade média, ela pode estar errada com tudo verde.'
+        en: 'Passing tests do not prove that there are no defects. They prove that the questions asked have the expected answer. If no one asked about medium priority, it can be wrong while everything is green.'
+    - tip:
+        pt: 'Veja cada teste **falhar uma vez**: mude o valor esperado, rode, confira a mensagem e desfaça. Um teste que nunca falha pode não estar testando nada.'
+        en: 'See each test **fail once**: change the expected value, run it, check the message and undo. A test that never fails may not be testing anything.'
+  practice:
+    - id: testes-por-que-montar
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: Monte uma função que calcula o dobro, guarde o resultado de uma chamada e confira.
+        en: Build a function that calculates the double, store the result of one call and check it.
+      lines:
+        - 'def dobro(n):'
+        - '    return n * 2'
+        - 'resultado = dobro(4)'
+        - 'assert resultado == 8'
+      wrongFeedback:
+        pt: Primeiro a função existe, depois é chamada, e só então há o que conferir.
+        en: First the function exists, then it is called, and only then is there something to check.
+      explanation:
+        pt: Todo teste tem essa forma. Você chama o código com um valor conhecido e compara com a resposta que já sabe.
+        en: Every test has this shape. You call the code with a known value and compare it with the answer you already know.
+    - id: testes-por-que-regressao
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: Qual destas situações é uma regressão?
+        en: Which of these situations is a regression?
+      options:
+        - id: parou
+          correct: true
+          text:
+            {
+              pt: 'O filtro por setor funcionava e parou depois da atualização',
+              en: 'The filter by department used to work and stopped after the update',
+            }
+        - id: novo
+          text:
+            {
+              pt: 'O relatório novo nunca funcionou com nomes acentuados',
+              en: 'The new report never worked with accented names',
+            }
+          feedback:
+            pt: É um defeito, mas nunca funcionou. Regressão é perder algo que já ia bem.
+            en: It is a defect, but it never worked. A regression is losing something that was fine.
+        - id: pedido
+          text:
+            {
+              pt: 'O usuário pediu um filtro por andar, que ainda não existe',
+              en: 'The user asked for a filter by floor, which does not exist yet',
+            }
+          feedback:
+            pt: Isso é um pedido de melhoria. Nada quebrou.
+            en: That is a request for an improvement. Nothing broke.
+      explanation:
+        pt: Regredir é voltar para trás. Guardar um teste para cada coisa que funciona é o que avisa quando ela deixa de funcionar.
+        en: To regress is to go backwards. Keeping a test for each thing that works is what warns you when it stops working.
+    - id: testes-por-que-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: Complete o teste que confere se o prazo da prioridade alta é 4.
+        en: Fill in the test that checks that the deadline for high priority (alta) is 4.
+      code: '[[1]] prazo_em_horas("alta") [[2]] 4'
+      blanks:
+        - id: '1'
+          accept: [assert]
+          near:
+            - answer: test
+              feedback:
+                pt: A ideia é testar, mas a palavra do Python para "tem que ser verdade" é outra.
+                en: The idea is to test, but the Python word for "this must be true" is another one.
+            - answer: if
+              feedback:
+                pt: O if escolhe um caminho e não reclama quando a condição é falsa.
+                en: An if chooses a path and does not complain when the condition is false.
+            - answer: print
+              feedback:
+                pt: O print só mostra o valor. Quem confere ainda seria você.
+                en: The print call only shows the value. You would still be the one checking.
+        - id: '2'
+          accept: ['==']
+          near:
+            - answer: '='
+              feedback:
+                pt: Um sinal só guarda um valor. Para comparar, são dois.
+                en: A single sign stores a value. To compare, use two.
+            - answer: is
+              feedback:
+                pt: O is pergunta se é o mesmo objeto. Para comparar valores, use dois sinais de igual.
+                en: The word is asks whether it is the same object. To compare values, use two equals signs.
+      wrongFeedback:
+        pt: Falta a palavra que exige que algo seja verdade ou o sinal que compara.
+        en: The word that demands something to be true or the sign that compares is missing.
+      explanation:
+        pt: 'Leia em voz alta: "garanta que o prazo da alta é igual a 4".'
+        en: 'Read it out loud: "make sure that the deadline for high is equal to 4".'
+    - id: testes-por-que-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O que aparece na tela?
+        en: What shows on the screen?
+      code: |-
+        def prazo_em_horas(prioridade):
+            if prioridade == "alta":
+                return 4
+            return 24
+
+        assert prazo_em_horas("alta") == 4
+        print("alta ok")
+        assert prazo_em_horas("baixa") == 24
+        print("baixa ok")
+      options:
+        - id: ambos
+          correct: true
+          code: |-
+            alta ok
+            baixa ok
+        - id: nada
+          text:
+            {
+              pt: 'Nada, porque assert não mostra texto',
+              en: 'Nothing, because assert does not show text',
+            }
+          feedback:
+            pt: O assert que passa fica mesmo calado, mas os print rodam em seguida.
+            en: A passing assert does stay silent, but the print calls run right after.
+        - id: um
+          code: alta ok
+          feedback:
+            pt: Seria assim se o segundo assert falhasse. A prioridade baixa devolve 24, como esperado.
+            en: That would happen if the second assert failed. Low priority returns 24, as expected.
+        - id: valores
+          code: |-
+            4
+            24
+          feedback:
+            pt: Os valores são comparados, mas ninguém mandou mostrá-los.
+            en: The values are compared, but nothing told Python to show them.
+      explanation:
+        pt: Os dois testes passam, então o programa segue até o fim e os dois textos aparecem.
+        en: Both tests pass, so the program goes on to the end and both texts show up.
+    - id: testes-por-que-tamanhos
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada teste ao tamanho dele.
+        en: Match each test with its size.
+      pairs:
+        - id: unidade
+          left:
+            {
+              text:
+                {
+                  pt: 'Chamar a função de prazo com "alta" e esperar 4',
+                  en: 'Call the deadline function with "alta" (high) and expect 4',
+                },
+            }
+          right: { text: { pt: Unidade, en: Unit } }
+          feedback:
+            {
+              pt: 'Uma função, chamada direto, é um teste de unidade.',
+              en: 'One function, called directly, is a unit test.',
+            }
+        - id: integracao
+          left:
+            {
+              text:
+                {
+                  pt: 'Gravar um chamado e ler de volta do banco de dados',
+                  en: 'Write a ticket and read it back from the database',
+                },
+            }
+          right: { text: { pt: Integração, en: Integration } }
+          feedback:
+            {
+              pt: O programa e o banco são duas partes trabalhando juntas.,
+              en: The program and the database are two parts working together.,
+            }
+        - id: ponta
+          left:
+            {
+              text:
+                {
+                  pt: 'Entrar no site, abrir um chamado e receber a confirmação',
+                  en: 'Sign in to the site, open a ticket and get the confirmation',
+                },
+            }
+          right: { text: { pt: Ponta a ponta, en: End to end } }
+          feedback: { pt: É o caminho inteiro de um usuário., en: It is the whole path of a user. }
+      explanation:
+        pt: 'Quanto mais partes, mais perto da vida real e mais difícil saber quem falhou. O comum é ter muitos testes pequenos e poucos grandes.'
+        en: 'The more parts, the closer to real life and the harder it is to know what failed. It is common to have many small tests and few large ones.'
+    - id: testes-por-que-vf-verde
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: se todos os testes passam, o programa não tem defeitos.'
+        en: 'True or false: if all tests pass, the program has no defects.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Pode haver um caso que ninguém testou.
+        en: It is false. There may be a case that no one tested.
+      justifications:
+        - id: perguntas
+          correct: true
+          text:
+            {
+              pt: Os testes só respondem às perguntas que foram feitas,
+              en: Tests only answer the questions that were asked,
+            }
+        - id: erram
+          text:
+            {
+              pt: 'Testes automáticos erram com frequência na comparação',
+              en: 'Automated tests often get the comparison wrong',
+            }
+          feedback:
+            pt: A comparação é confiável. O limite está no que se escolheu comparar.
+            en: The comparison is reliable. The limit is in what someone chose to compare.
+        - id: velho
+          text:
+            {
+              pt: 'Um teste perde a validade depois de alguns dias',
+              en: 'A test expires after a few days',
+            }
+          feedback:
+            pt: Um teste vale enquanto a regra que ele confere valer.
+            en: A test is valid as long as the rule it checks is valid.
+      explanation:
+        pt: Por isso, cada defeito encontrado vira um teste novo. A lista de perguntas cresce com a experiência.
+        en: That is why each defect found becomes a new test. The list of questions grows with experience.
+    - id: testes-por-que-bug-sempre-passa
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: Um destes testes passa mesmo se a função devolver o prazo errado. Qual linha é?
+        en: One of these tests passes even if the function returns the wrong deadline. Which line is it?
+      code: |-
+        def prazo_em_horas(prioridade):
+            if prioridade == "alta":
+                return 4
+            return 24
+
+        assert prazo_em_horas("alta")
+        assert prazo_em_horas("baixa") == 24
+      bugLine: 6
+      fix: assert prazo_em_horas("alta") == 4
+      lineFeedback:
+        '7':
+          pt: Esta compara com 24. Se a função mudar, ela reclama.
+          en: This one compares with 24. If the function changes, it complains.
+        '3':
+          pt: O valor está certo para a prioridade alta. Olhe quem confere.
+          en: The value is right for high priority. Look at what does the checking.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure um assert sem a resposta esperada.
+        en: This line is right. Look for an assert without the expected answer.
+      explanation:
+        pt: Em Python, qualquer número diferente de zero conta como verdadeiro. Sem o `== 4`, o teste aceitaria 4, 40 ou 400.
+        en: In Python, any number other than zero counts as true. Without the `== 4`, the test would accept 4, 40 or 400.
+    - id: testes-por-que-primeiro-teste
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Você herdou um script de 400 linhas sem testes, que calcula horas extras. Precisa mudar a regra do sábado amanhã. Qual teste escrever primeiro?'
+        en: 'You inherited a 400-line script with no tests, which calculates overtime. You must change the Saturday rule tomorrow. Which test do you write first?'
+      options:
+        - id: atual
+          correct: true
+          text:
+            {
+              pt: 'Um que registra o que ele calcula hoje para os dias que não vão mudar',
+              en: 'One that records what it calculates today for the days that will not change',
+            }
+        - id: todos
+          text:
+            {
+              pt: 'Um para cada função do script, da primeira linha até a última, antes de mexer',
+              en: 'One for each function of the script, from the first line to the last, before touching it',
+            }
+          feedback:
+            pt: Seria ótimo ter, mas não cabe até amanhã. Comece pelo que a mudança pode quebrar.
+            en: It would be great to have, but it does not fit before tomorrow. Start with what the change can break.
+        - id: depois
+          text:
+            {
+              pt: 'Nenhum por enquanto. Testes se escrevem depois que a mudança está pronta',
+              en: 'None for now. Tests are written after the change is ready',
+            }
+          feedback:
+            pt: Depois da mudança, você já não sabe o que o script fazia antes nos outros dias.
+            en: After the change, you no longer know what the script used to do on the other days.
+      explanation:
+        pt: Com os outros dias protegidos, você muda o sábado e vê na hora se algo mais mudou junto. Depois acrescenta o teste da regra nova.
+        en: With the other days protected, you change Saturday and see right away if anything else changed along. Then you add the test for the new rule.
+    - id: testes-por-que-convencer
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega diz: "testei na mão, funcionou, não preciso de teste automático". A mudança é numa função usada por três relatórios. O que você responde, sem dar sermão?'
+        en: 'A colleague says: "I tested by hand, it worked, I do not need an automated test". The change is in a function used by three reports. What do you answer, without lecturing?'
+      modelAnswer:
+        pt: '"Boa, o teste na mão já mostra que o seu caso funciona. O que me preocupa são os outros dois relatórios e a próxima pessoa que mexer aqui. Se a gente guardar esse mesmo teste em três linhas de `assert`, ele roda sozinho a cada mudança e avisa se algo quebrar. Quer que eu escreva o primeiro com você?"'
+        en: '"Nice, the manual test already shows that your case works. What worries me are the other two reports and the next person who touches this. If we keep that same test in three lines of `assert`, it runs by itself at every change and warns us if something breaks. Shall I write the first one with you?"'
+      rubric:
+        - {
+            pt: Reconhece o valor do teste feito na mão,
+            en: Acknowledges the value of the manual test,
+          }
+        - {
+            pt: Aponta que ele não se repete nas próximas mudanças,
+            en: Points out that it is not repeated at the next changes,
+          }
+        - {
+            pt: 'Fala do risco para os outros relatórios',
+            en: 'Mentions the risk for the other reports',
+          }
+      explanation:
+        pt: O argumento mais forte não é sobre hoje. É sobre a mudança que alguém vai fazer daqui a seis meses, sem se lembrar deste caso.
+        en: The strongest argument is not about today. It is about the change someone will make six months from now, without remembering this case.
+  takeaways:
+    - pt: Um teste guarda uma pergunta e a resposta esperada, para o computador conferir sempre.
+      en: A test stores a question and the expected answer, for the computer to check every time.
+    - pt: Regressão é quando algo que funcionava quebra depois de uma mudança.
+      en: A regression is when something that used to work breaks after a change.
+    - pt: 'Tudo verde só vale para o que foi perguntado.'
+      en: 'All green only covers what was asked.'
+
+- id: testes-unitario
+  topic: testing
+  level: 2
+  group: { pt: Testar o código, en: Testing code }
+  title:
+    pt: Testes de unidade com pytest
+    en: Unit tests with pytest
+  summary:
+    pt: Escreva, rode e leia testes que apontam o lugar exato do erro.
+    en: Write, run and read tests that point to the exact place of the error.
+  objectives:
+    - pt: Escrever um teste em três partes, com um nome que diz a regra
+      en: Write a test in three parts, with a name that states the rule
+    - pt: Executar os testes e interpretar uma falha
+      en: Run the tests and interpret a failure
+    - pt: Deixar o teste independente do relógio e dos outros testes
+      en: Keep the test independent from the clock and from other tests
+  intro:
+    pt: 'Seus testes com `assert` estão no fim do script. Um falhou, o programa parou, e os outros nem rodaram. Quantos estão quebrados, um ou dez? Com uma ferramenta de testes, todos rodam, e a lista de falhas chega com nome, linha e valor.'
+    en: 'Your tests with `assert` are at the end of the script. One failed, the program stopped, and the others did not even run. How many are broken, one or ten? With a testing tool, they all run, and the list of failures comes with name, line and value.'
+  content:
+    - heading:
+        {
+          pt: Um arquivo para o código e outro para os testes,
+          en: One file for the code and another for the tests,
+        }
+    - text:
+        pt: 'Um **teste de unidade** confere uma peça pequena sozinha, em geral uma função. A ferramenta mais usada em Python é o `pytest`, que se instala com `pip install pytest`. Ele procura arquivos `test_*.py` e, dentro deles, funções que começam com `test`.'
+        en: 'A **unit test** checks one small piece alone, usually a function. The most used tool in Python is `pytest`, installed with `pip install pytest`. It looks for files named `test_*.py` and, inside them, functions that start with `test`.'
+    - code: |-
+        # prazo.py
+        def prazo_em_horas(prioridade):
+            if prioridade == "alta":
+                return 4
+            return 24
+      lang: Python
+    - code: |-
+        # test_prazo.py
+        from prazo import prazo_em_horas
+
+        def test_prioridade_alta_vence_em_4_horas():
+            prioridade = "alta"                     # preparar
+            resultado = prazo_em_horas(prioridade)  # agir
+            assert resultado == 4                   # conferir
+      lang: Python
+      caption:
+        pt: O nome do teste é uma frase que diz a regra.
+        en: 'The name of the test is a sentence that states the rule (here: high priority is due in 4 hours). The comments say arrange, act and assert.'
+    - text:
+        pt: 'As três partes têm nome: **preparar** os dados, **agir** (chamar a função uma vez) e **conferir** o resultado. Em inglês, você vai ver Arrange, Act, Assert. Num teste curto, elas podem caber em uma linha só.'
+        en: 'The three parts have names: **arrange** the data, **act** (call the function once) and **assert** the result. In a short test, they can fit in a single line.'
+    - check:
+        id: testes-unitario-qual-acha
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: No arquivo `test_prazo.py`, qual destas funções o pytest executa como teste?
+          en: In the file `test_prazo.py`, which of these functions does pytest run as a test?
+        options:
+          - id: comeca
+            correct: true
+            code: def test_prazo_baixa()
+          - id: termina
+            code: def prazo_baixa_test()
+            feedback:
+              pt: Para funções, o que conta é o começo do nome. Esta fica de fora, sem aviso.
+              en: For functions, what counts is the start of the name. This one is left out, with no warning.
+          - id: conferir
+            code: def conferir_prazo_baixa()
+            feedback:
+              pt: É um bom nome, mas o pytest só reconhece as que começam com test.
+              en: It is a good name, but pytest only recognizes the ones that start with test.
+        explanation:
+          pt: O pytest acha os testes pelo nome. Se a contagem de testes não subiu depois que você escreveu um, confira o nome da função e o do arquivo.
+          en: Pytest finds tests by name. If the number of tests did not go up after you wrote one, check the name of the function and of the file.
+    - heading: { pt: Ler uma falha, en: Reading a failure }
+    - code: |-
+        $ pytest
+
+            def test_prioridade_media_vence_em_8_horas():
+        >       assert prazo_em_horas("media") == 8
+        E       AssertionError: assert 24 == 8
+        E        +  where 24 = prazo_em_horas('media')
+
+        FAILED test_prazo.py::test_prioridade_media_vence_em_8_horas
+      lang: bash
+      caption:
+        pt: Um trecho do que o pytest mostra.
+        en: Part of what pytest shows.
+    - text:
+        pt: 'O sinal `>` marca a linha que falhou. Em `24 == 8`, a esquerda é o que o código **deu** e a direita é o que você **esperava**. A linha `where` diz de onde veio o 24. Conclusão: a função não conhece "media" e caiu no valor padrão.'
+        en: 'The `>` sign marks the line that failed. In `24 == 8`, the left is what the code **gave** and the right is what you **expected**. The `where` line says where the 24 came from. Conclusion: the function does not know "media" and fell to the default value.'
+    - check:
+        id: testes-unitario-ler-falha
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O teste diz `assert contar_abertos(lista) == 12` e a falha mostra `assert 10 == 12`. O que aconteceu?'
+          en: 'The test says `assert contar_abertos(lista) == 12` and the failure shows `assert 10 == 12`. What happened?'
+        options:
+          - id: devolveu10
+            correct: true
+            text:
+              {
+                pt: A função devolveu 10 e o teste esperava 12,
+                en: The function returned 10 and the test expected 12,
+              }
+          - id: devolveu12
+            text:
+              {
+                pt: A função devolveu 12 e o teste esperava 10,
+                en: The function returned 12 and the test expected 10,
+              }
+            feedback:
+              pt: Siga a ordem do assert. A chamada da função está à esquerda, no lugar do 10.
+              en: Follow the order of the assert. The function call is on the left, where the 10 is.
+          - id: linhas
+            text:
+              {
+                pt: A falha está entre as linhas 10 e 12 do arquivo,
+                en: The failure is between lines 10 and 12 of the file,
+              }
+            feedback:
+              pt: Os números vêm da comparação, não do arquivo.
+              en: The numbers come from the comparison, not from the file.
+        explanation:
+          pt: O pytest troca a chamada pelo valor que ela devolveu e mantém a ordem. Agora a dúvida é outra, se o errado é o código ou a expectativa.
+          en: Pytest replaces the call with the value it returned and keeps the order. Now the question is another one, whether the code or the expectation is wrong.
+    - heading: { pt: O mesmo resultado em qualquer dia, en: The same result on any day }
+    - code: |-
+        def esta_atrasado(vencimento, agora):
+            return agora > vencimento
+
+        def test_atrasado_uma_hora_depois():
+            assert esta_atrasado(vencimento=14, agora=15) is True
+      lang: Python
+      caption:
+        pt: A hora entra como parâmetro, então o teste escolhe qual é.
+        en: The time comes in as a parameter, so the test chooses it (vencimento is the due time, agora is now).
+    - text:
+        pt: 'Se a função consultasse o relógio por conta própria, o teste passaria de manhã e falharia à noite. Receber a hora de fora resolve. A mesma ideia vale para arquivo, rede e número sorteado.'
+        en: 'If the function checked the clock by itself, the test would pass in the morning and fail at night. Receiving the time from outside solves it. The same idea applies to files, the network and random numbers.'
+    - warning:
+        pt: 'Um teste que confere cinco regras para na primeira que falha e esconde as outras quatro. Prefira um teste por regra. O nome fica claro, e a lista de falhas vira uma lista de problemas.'
+        en: 'A test that checks five rules stops at the first one that fails and hides the other four. Prefer one test per rule. The name becomes clear, and the list of failures becomes a list of problems.'
+    - tip:
+        pt: '`pytest -x` para na primeira falha. `pytest -k media` roda só os testes que têm "media" no nome. Os dois ajudam quando você está corrigindo uma coisa de cada vez.'
+        en: '`pytest -x` stops at the first failure. `pytest -k media` runs only the tests with "media" in the name. Both help when you are fixing one thing at a time.'
+  practice:
+    - id: testes-unitario-partes
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada linha do teste à parte que ela representa.
+        en: Match each line of the test with the part it represents.
+      pairs:
+        - id: preparar
+          left: { code: 'itens = [3, 4]' }
+          right: { text: { pt: Preparar, en: Arrange } }
+          feedback:
+            { pt: Esta linha só deixa os dados prontos., en: This line only gets the data ready. }
+        - id: agir
+          left: { code: 'total = somar(itens)' }
+          right: { text: { pt: Agir, en: Act } }
+          feedback:
+            { pt: É aqui que a função testada roda., en: This is where the tested function runs. }
+        - id: conferir
+          left: { code: 'assert total == 7' }
+          right: { text: { pt: Conferir, en: Assert } }
+          feedback:
+            {
+              pt: O assert compara com a resposta esperada.,
+              en: The assert compares with the expected answer.,
+            }
+      explanation:
+        pt: Quando as três partes estão separadas, quem lê entende o caso sem abrir o código testado.
+        en: When the three parts are separate, whoever reads it understands the case without opening the tested code.
+    - id: testes-unitario-rodar
+      type: type-command
+      difficulty: 1
+      prompt:
+        pt: Escreva o comando que roda só os testes do arquivo `test_prazo.py`, que está na pasta atual.
+        en: Write the command that runs only the tests in the file `test_prazo.py`, in the current folder.
+      shell: terminal
+      accept:
+        - pytest test_prazo.py
+        - pytest ./test_prazo.py
+        - pytest .\test_prazo.py
+        - python -m pytest test_prazo.py
+        - python3 -m pytest test_prazo.py
+        - py -m pytest test_prazo.py
+        - pytest -v test_prazo.py
+        - pytest test_prazo.py -v
+      near:
+        - answer: pytest
+          feedback:
+            pt: Este roda todos os testes da pasta. Falta dizer o arquivo.
+            en: This one runs every test in the folder. You still need to name the file.
+        - answer: python test_prazo.py
+          feedback:
+            pt: Isso só define as funções de teste e termina. Ninguém as chama, então nada é conferido.
+            en: This only defines the test functions and ends. No one calls them, so nothing is checked.
+        - answer: pytest test_prazo
+          feedback:
+            pt: Falta a extensão .py.
+            en: The .py extension is missing.
+        - answer: pytest prazo.py
+          feedback:
+            pt: Esse é o arquivo do código. Os testes estão no outro.
+            en: That is the code file. The tests are in the other one.
+      wrongFeedback:
+        pt: Comece pelo nome da ferramenta e depois diga o arquivo de testes.
+        en: Start with the name of the tool and then the test file.
+      explanation:
+        pt: Rodar um arquivo só dá uma resposta rápida enquanto você trabalha nele. Antes de entregar, rode `pytest` sem nada, para conferir tudo.
+        en: Running a single file gives a quick answer while you work on it. Before delivering, run plain `pytest`, to check everything.
+    - id: testes-unitario-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte o teste que confere se os espaços em volta do nome são removidos.
+        en: Build the test that checks that the spaces around the name are removed.
+      lines:
+        - 'def test_remove_espacos_do_nome():'
+        - '    nome = "  ana "'
+        - '    limpo = nome.strip()'
+        - '    assert limpo == "ana"'
+      wrongFeedback:
+        pt: 'A ordem é preparar, agir e conferir, tudo dentro da função.'
+        en: 'The order is arrange, act and assert, all inside the function.'
+      explanation:
+        pt: Cada linha usa o que a anterior criou. O `assert` vem por último porque precisa do resultado pronto.
+        en: Each line uses what the previous one created. The `assert` comes last because it needs the finished result.
+    - id: testes-unitario-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete o teste: 0 chamados abertos deve dar a mensagem "Fila vazia".'
+        en: 'Fill in the test: 0 open tickets should give the message "Fila vazia" (empty queue).'
+      code: |-
+        def [[1]]_fila_vazia_mostra_mensagem():
+            texto = mensagem_da_fila(0)
+            assert texto [[2]] "Fila vazia"
+      blanks:
+        - id: '1'
+          accept: [test]
+          near:
+            - answer: teste
+              feedback:
+                pt: O pytest até aceitaria, porque começa com test. O costume é usar só test, e é isso que quem lê espera.
+                en: Pytest would accept it, because it starts with test. The custom is plain test, and that is what readers expect.
+            - answer: Test
+              feedback:
+                pt: Com maiúscula, o pytest não reconhece a função. Maiúscula é para classes.
+                en: With a capital letter, pytest does not recognize the function. Capitals are for classes.
+        - id: '2'
+          accept: ['==']
+          near:
+            - answer: '='
+              feedback:
+                pt: Um sinal só guarda valor e aqui dá erro de sintaxe. Para comparar, são dois.
+                en: A single sign stores a value and here it is a syntax error. To compare, use two.
+            - answer: in
+              feedback:
+                pt: Com in, um texto cortado como "Fila" também passaria. O teste deve exigir a mensagem inteira.
+                en: With in, a cut text such as "Fila" would pass too. The test should demand the whole message.
+      wrongFeedback:
+        pt: Falta o começo que o pytest procura no nome ou o sinal que compara dois valores.
+        en: The start that pytest looks for in the name or the sign that compares two values is missing.
+      explanation:
+        pt: 'O nome lido em sequência diz a regra: fila vazia mostra mensagem. Quando ele aparecer numa lista de falhas, ninguém precisa abrir o arquivo para entender.'
+        en: 'The name read in sequence states the rule: empty queue shows message. When it shows up in a list of failures, no one needs to open the file to understand.'
+    - id: testes-unitario-bug-proprio
+      type: find-bug
+      difficulty: 2
+      prompt:
+        pt: Este teste passaria mesmo com a função `media` quebrada. Qual linha tem o problema?
+        en: This test would pass even with the `media` (average) function broken. Which line has the problem?
+      code: |-
+        def media(valores):
+            return sum(valores) / len(valores)
+
+        def test_media_de_tres_valores():
+            valores = [2, 4, 6]
+            resultado = media(valores)
+            assert resultado == media(valores)
+      bugLine: 7
+      fix: '    assert resultado == 4'
+      aiGenerated: true
+      lineFeedback:
+        '2':
+          pt: A conta está certa. O problema é que o teste não perceberia se ela mudasse.
+          en: The math is right. The problem is that the test would not notice if it changed.
+        '6':
+          pt: Chamar a função uma vez está certo. Olhe com o que o resultado é comparado.
+          en: Calling the function once is right. Look at what the result is compared with.
+      wrongFeedback:
+        pt: Esta linha está certa. Pergunte de onde vem a resposta esperada.
+        en: This line is right. Ask where the expected answer comes from.
+      explanation:
+        pt: O teste compara a função com ela mesma, então os dois lados erram juntos. O valor esperado vem da regra, calculado fora do código. A média de 2, 4 e 6 é 4.
+        en: The test compares the function with itself, so both sides are wrong together. The expected value comes from the rule, calculated outside the code. The average of 2, 4 and 6 is 4.
+    - id: testes-unitario-vf-python
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: `python test_prazo.py` terminou sem mostrar nada, então todos os testes do arquivo passaram.'
+        en: 'True or false: `python test_prazo.py` finished without showing anything, so every test in the file passed.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Nenhum teste rodou.
+        en: It is false. No test ran.
+      justifications:
+        - id: definiu
+          correct: true
+          text:
+            {
+              pt: 'O Python só definiu as funções, e ninguém as chamou',
+              en: 'Python only defined the functions, and no one called them',
+            }
+        - id: calado
+          text:
+            { pt: 'Testes que passam sempre ficam calados', en: 'Passing tests always stay silent' }
+          feedback:
+            pt: O pytest mostra a contagem, como "2 passed". Silêncio total é sinal de que nada rodou.
+            en: Pytest shows the count, such as "2 passed". Total silence is a sign that nothing ran.
+        - id: arquivo
+          text:
+            {
+              pt: 'O Python não consegue abrir arquivos que começam com test',
+              en: 'Python cannot open files that start with test',
+            }
+          feedback:
+            pt: Ele abre e executa normalmente. Só que o arquivo só tem definições.
+            en: It opens and runs them as usual. The file only has definitions, though.
+      explanation:
+        pt: Definir uma função não é executá-la. Quem procura e chama as funções de teste é o `pytest`.
+        en: Defining a function is not running it. The one that finds and calls the test functions is `pytest`.
+    - id: testes-unitario-prever-decimal
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: Dois números com casas decimais. O que este código mostra?
+        en: Two numbers with decimal places. What does this code print?
+      code: print(0.1 + 0.2 == 0.3)
+      options:
+        - id: falso
+          correct: true
+          code: 'False'
+        - id: verdadeiro
+          code: 'True'
+          feedback:
+            pt: Na matemática, sim. No computador, 0.1 e 0.2 são guardados com uma diferença minúscula.
+            en: In math, yes. In the computer, 0.1 and 0.2 are stored with a tiny difference.
+        - id: soma
+          code: '0.3'
+          feedback:
+            pt: O == faz uma pergunta, então a resposta é True ou False.
+            en: The == sign asks a question, so the answer is True or False.
+      explanation:
+        pt: 'A soma dá 0.30000000000000004. Em testes com decimais, compare com folga: `assert total == pytest.approx(0.3)`. Para dinheiro, muita gente conta em centavos, com números inteiros.'
+        en: 'The sum gives 0.30000000000000004. In tests with decimals, compare with some slack: `assert total == pytest.approx(0.3)`. For money, many people count in cents, with whole numbers.'
+    - id: testes-unitario-depende-hora
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O teste da função `saudacao()`, que devolve "Bom dia" ou "Boa noite", passa às 9h e falha às 20h. Ninguém mexeu no código. Qual é a melhor correção?'
+        en: 'The test of the function `saudacao()`, which returns "Bom dia" (good morning) or "Boa noite" (good evening), passes at 9 a.m. and fails at 8 p.m. No one touched the code. What is the best fix?'
+      options:
+        - id: parametro
+          correct: true
+          text:
+            {
+              pt: 'Passar a hora para a função e testar os dois casos',
+              en: 'Pass the time to the function and test both cases',
+            }
+        - id: aceitar
+          text:
+            {
+              pt: 'Mudar o teste para aceitar qualquer uma das duas saudações',
+              en: 'Change the test to accept either of the two greetings',
+            }
+          feedback:
+            pt: Assim ele passaria até se a função desse "Boa noite" às 9h.
+            en: Then it would pass even if the function gave "Boa noite" at 9 a.m.
+        - id: manha
+          text:
+            {
+              pt: 'Combinar com a equipe de rodar os testes só de manhã',
+              en: 'Agree with the team to run the tests only in the morning',
+            }
+          feedback:
+            pt: O pipeline não segue o combinado, e o caso da noite ficaria sem teste.
+            en: The pipeline does not follow the agreement, and the evening case would have no test.
+      explanation:
+        pt: Com `saudacao(hora=9)` e `saudacao(hora=20)`, os dois ramos são conferidos a qualquer momento. O teste fica repetível e a função, mais fácil de usar.
+        en: With `saudacao(hora=9)` and `saudacao(hora=20)`, both branches are checked at any time. The test becomes repeatable and the function easier to use.
+    - id: testes-unitario-escreva
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'A função `formatar_ramal(numero)` devolve o ramal com quatro algarismos: 42 vira `"0042"` e 1234 continua `"1234"`. Escreva dois testes em Python e diga o que cada um protege.'
+        en: 'The function `formatar_ramal(numero)` returns the phone extension with four digits: 42 becomes `"0042"` and 1234 stays `"1234"`. Write two tests in Python and say what each one protects.'
+      modelAnswer:
+        pt: '`def test_ramal_curto_ganha_zeros(): assert formatar_ramal(42) == "0042"` protege a regra principal, completar com zeros à esquerda. `def test_ramal_completo_nao_muda(): assert formatar_ramal(1234) == "1234"` protege quem já tem quatro algarismos. O resultado é texto, por isso as aspas. Um terceiro teste útil seria o 0, que deve virar `"0000"`.'
+        en: '`def test_ramal_curto_ganha_zeros(): assert formatar_ramal(42) == "0042"` protects the main rule, filling with zeros on the left. `def test_ramal_completo_nao_muda(): assert formatar_ramal(1234) == "1234"` protects the ones that already have four digits. The result is text, hence the quotes. A useful third test would be 0, which should become `"0000"`.'
+      rubric:
+        - {
+            pt: Os dois nomes começam com test e dizem a regra,
+            en: Both names start with test and state the rule,
+          }
+        - {
+            pt: 'Cada teste chama a função uma vez e compara com ==',
+            en: 'Each test calls the function once and compares with ==',
+          }
+        - {
+            pt: 'O valor esperado é um texto, entre aspas',
+            en: 'The expected value is a text, in quotes',
+          }
+        - {
+            pt: Os dois casos falhariam por motivos diferentes,
+            en: The two cases would fail for different reasons,
+          }
+      explanation:
+        pt: Dois casos bem escolhidos valem mais que dez parecidos. Um mostra a regra agindo, o outro mostra a regra não atrapalhando.
+        en: Two well-chosen cases are worth more than ten similar ones. One shows the rule acting, the other shows the rule staying out of the way.
+  takeaways:
+    - pt: 'Um teste tem três partes: preparar, agir e conferir.'
+      en: 'A test has three parts: arrange, act and assert.'
+    - pt: Na falha, a esquerda é o que o código deu e a direita é o que você esperava.
+      en: In a failure, the left is what the code gave and the right is what you expected.
+    - pt: O valor esperado vem da regra, nunca do próprio código.
+      en: The expected value comes from the rule, never from the code itself.
+    - pt: Hora, rede e sorteio entram como parâmetro. Assim o teste dá o mesmo resultado sempre.
+      en: Time, network and randomness come in as parameters. That way the test always gives the same result.
+
+- id: testes-casos-borda
+  topic: testing
+  level: 3
+  group: { pt: Testar o código, en: Testing code }
+  title:
+    pt: 'Casos de borda: teste onde o erro mora'
+    en: 'Edge cases: test where the error lives'
+  summary:
+    pt: Encontre os valores de limite, os vazios e os inesperados antes do usuário.
+    en: Find the limit values, the empty ones and the unexpected ones before the user does.
+  objectives:
+    - pt: Traduzir "até", "mais de" e "pelo menos" para a comparação certa
+      en: Translate "up to", "more than" and "at least" into the right comparison
+    - pt: Escolher poucos valores que separam o código certo do errado
+      en: Choose a few values that separate right code from wrong code
+    - pt: Identificar bordas que não são números, como lista vazia e texto em branco
+      en: Identify edges that are not numbers, such as an empty list and a blank text
+  intro:
+    pt: 'A regra diz: "anexos de até 10 MB". Os testes usaram um arquivo de 5 MB e outro de 20 MB, e passaram. No primeiro dia, uma usuária envia um arquivo de exatamente 10 MB e o sistema recusa. O defeito estava no único valor que ninguém testou.'
+    en: 'The rule says: "attachments up to 10 MB". The tests used a 5 MB file and a 20 MB file, and they passed. On the first day, a user sends a file of exactly 10 MB and the system refuses it. The defect was in the only value no one tested.'
+  content:
+    - heading: { pt: Um sinal de diferença, en: One sign of difference }
+    - code: |-
+        def pode_anexar(tamanho_mb):
+            return tamanho_mb < 10
+
+        print(pode_anexar(5))    # True
+        print(pode_anexar(20))   # False
+        print(pode_anexar(10))   # False, mas devia ser True
+      lang: Python
+      caption:
+        pt: Era este o código. Só a última linha mostra o defeito.
+        en: This was the code (pode_anexar means can attach). Only the last line, which should be True, shows the defect.
+    - text:
+        pt: 'Com `<` ou com `<=`, o 5 passa e o 20 é recusado. Esses dois testes **não conseguem** separar o código certo do errado. O 10 consegue. Um valor assim, bem no limite de uma regra, se chama **caso de borda**.'
+        en: 'With `<` or with `<=`, 5 passes and 20 is refused. Those two tests **cannot** separate the right code from the wrong one. 10 can. A value like that, right at the limit of a rule, is called an **edge case**.'
+    - text:
+        pt: 'Para cada limite, teste três valores: um pouco **antes**, **no** limite e um pouco **depois**. Aqui, 9, 10 e 11. Longe do limite, um valor basta: 3, 5 e 7 fazem a mesma pergunta.'
+        en: 'For each limit, test three values: just **before**, **at** the limit and just **after**. Here, 9, 10 and 11. Far from the limit, one value is enough: 3, 5 and 7 ask the same question.'
+    - check:
+        id: testes-borda-senha
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'A senha deve ter de 8 a 64 caracteres, incluindo os dois. Qual conjunto de tamanhos testa melhor essa regra?'
+          en: 'The password must have from 8 to 64 characters, both included. Which set of lengths tests this rule best?'
+        options:
+          - id: limites
+            correct: true
+            text: { pt: '7, 8, 64 e 65', en: '7, 8, 64 and 65' }
+          - id: meio
+            text: { pt: '10, 20, 30, 40, 50 e 60', en: '10, 20, 30, 40, 50 and 60' }
+            feedback:
+              pt: São seis valores do mesmo grupo. Nenhum mostra se 8 e 64 são aceitos.
+              en: They are six values from the same group. None shows whether 8 and 64 are accepted.
+          - id: extremos
+            text: { pt: '1, 30 e 1000', en: '1, 30 and 1000' }
+            feedback:
+              pt: Estes estão longe dos limites. Um código que recusa o 8 passaria nos três.
+              en: These are far from the limits. Code that refuses 8 would pass all three.
+        explanation:
+          pt: Os quatro valores cercam os dois limites. Se alguém trocar um sinal de comparação, pelo menos um deles falha.
+          en: The four values surround both limits. If someone changes a comparison sign, at least one of them fails.
+    - heading: { pt: As bordas que não são números, en: The edges that are not numbers }
+    - table:
+        head: [{ pt: Entrada, en: Input }, { pt: O que tentar, en: What to try }]
+        rows:
+          - [
+              { pt: Lista, en: List },
+              {
+                pt: 'Vazia, com um item só, com itens repetidos',
+                en: 'Empty, with a single item, with repeated items',
+              },
+            ]
+          - [
+              { pt: Texto, en: Text },
+              {
+                pt: 'Vazio, só com espaços, com acento, muito longo',
+                en: 'Empty, only spaces, with accents, very long',
+              },
+            ]
+          - [
+              { pt: Número, en: Number },
+              {
+                pt: 'Zero, negativo, com casas decimais',
+                en: 'Zero, negative, with decimal places',
+              },
+            ]
+          - [
+              { pt: Data, en: Date },
+              {
+                pt: '29 de fevereiro, dia 31, virada do ano',
+                en: 'February 29, the 31st, New Year',
+              },
+            ]
+          - [
+              { pt: Valor que falta, en: Missing value },
+              {
+                pt: '`None`, ou um campo que não veio',
+                en: '`None`, or a field that did not come',
+              },
+            ]
+    - code: |-
+        def media(valores):
+            return sum(valores) / len(valores)
+
+        print(media([]))
+        # ZeroDivisionError: division by zero
+      lang: Python
+      caption:
+        pt: Num mês sem chamados, a lista vem vazia e o relatório quebra.
+        en: In a month with no tickets, the list is empty and the report crashes (media means average).
+    - text:
+        pt: 'O que a média de nada deveria ser: zero, um traço, um erro claro? O código não sabe. É uma **decisão da regra**, e quem pede o relatório precisa responder. O caso de borda serve também para isso: levar a pergunta certa antes de escrever.'
+        en: 'What should the average of nothing be: zero, a dash, a clear error? The code does not know. It is a **decision about the rule**, and whoever asked for the report must answer. Edge cases are also for that: bringing up the right question before writing.'
+    - warning:
+        pt: 'Não rode o código para descobrir o resultado e copiar no teste. Se o código está errado, você acaba de registrar o erro como certo. O valor esperado vem da **regra**, calculado na mão.'
+        en: 'Do not run the code to find the result and copy it into the test. If the code is wrong, you have just recorded the error as right. The expected value comes from the **rule**, worked out by hand.'
+    - check:
+        id: testes-borda-vermelho
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: 'Regra: "chamado parado há **mais de** 3 dias fica vermelho". Os testes atuais usam 1 e 10 dias. Qual valor falta para pegar um sinal trocado?'
+          en: 'Rule: "a ticket idle for **more than** 3 days turns red". The current tests use 1 and 10 days. Which value is missing to catch a wrong sign?'
+        options:
+          - id: tres
+            correct: true
+            text: { pt: '3 dias', en: '3 days' }
+          - id: dois
+            text: { pt: '2 dias', en: '2 days' }
+            feedback:
+              pt: Com `> 3` ou `>= 3`, o 2 fica fora do mesmo jeito. Ele não separa os dois.
+              en: With `> 3` or `>= 3`, 2 stays out either way. It does not separate the two.
+          - id: trinta
+            text: { pt: '30 dias', en: '30 days' }
+            feedback:
+              pt: O 30 faz a mesma pergunta que o 10, que já está testado.
+              en: 30 asks the same question as 10, which is already tested.
+        explanation:
+          pt: 'Só no 3 as duas versões discordam: `> 3` diz não e `>= 3` diz sim. Pela regra, 3 dias ainda não é vermelho.'
+          en: 'Only at 3 do the two versions disagree: `> 3` says no and `>= 3` says yes. By the rule, 3 days is not red yet.'
+    - heading: { pt: 'Muitos valores, um teste', en: 'Many values, one test' }
+    - code: |-
+        import pytest
+        from anexos import pode_anexar
+
+        @pytest.mark.parametrize("tamanho, esperado", [
+            (9, True),
+            (10, True),
+            (11, False),
+        ])
+        def test_limite_de_10_mb(tamanho, esperado):
+            assert pode_anexar(tamanho) == esperado
+      lang: Python
+      caption:
+        pt: O pytest roda a função três vezes, uma para cada par.
+        en: Pytest runs the function three times, once for each pair (esperado means expected).
+    - tip:
+        pt: 'Ao ler uma regra, sublinhe as palavras de limite: **até**, **mais de**, **menos de**, **pelo menos**, **entre**. Cada uma é um caso de borda. Se não ficar claro se o limite entra, pergunte a quem escreveu.'
+        en: 'When you read a rule, underline the limit words: **up to**, **more than**, **less than**, **at least**, **between**. Each one is an edge case. If it is not clear whether the limit is included, ask whoever wrote it.'
+  practice:
+    - id: testes-borda-palavras
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada frase à comparação que diz o mesmo.
+        en: Match each phrase with the comparison that says the same.
+      pairs:
+        - id: ate
+          left: { text: { pt: até 10, en: up to 10 } }
+          right: { code: n <= 10 }
+          feedback: { pt: '"Até 10" inclui o próprio 10.', en: '"Up to 10" includes 10 itself.' }
+        - id: menos
+          left: { text: { pt: menos de 10, en: less than 10 } }
+          right: { code: n < 10 }
+          feedback: { pt: '"Menos de 10" deixa o 10 de fora.', en: '"Less than 10" leaves 10 out.' }
+        - id: pelo-menos
+          left: { text: { pt: pelo menos 10, en: at least 10 } }
+          right: { code: n >= 10 }
+          feedback:
+            {
+              pt: '"Pelo menos 10" aceita o 10 e tudo acima.',
+              en: '"At least 10" accepts 10 and everything above.',
+            }
+        - id: mais
+          left: { text: { pt: mais de 10, en: more than 10 } }
+          right: { code: n > 10 }
+          feedback:
+            { pt: '"Mais de 10" começa depois do 10.', en: '"More than 10" starts after 10.' }
+      explanation:
+        pt: A pergunta que resolve é sempre a mesma. O 10 entra ou não entra?
+        en: The question that settles it is always the same. Is 10 in or out?
+    - id: testes-borda-range
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: Alguém quis listar os andares de 1 a 5. O que aparece?
+        en: Someone wanted to list floors 1 to 5. What shows up?
+      code: |-
+        andares = list(range(1, 5))
+        print(andares)
+      options:
+        - id: ate4
+          correct: true
+          code: '[1, 2, 3, 4]'
+        - id: ate5
+          code: '[1, 2, 3, 4, 5]'
+          feedback:
+            pt: Era a intenção, mas em range o segundo número fica de fora.
+            en: That was the intention, but in range the second number is left out.
+        - id: zero
+          code: '[0, 1, 2, 3, 4]'
+          feedback:
+            pt: Seria assim com range(5). Aqui o começo foi dado, e é 1.
+            en: That would be with range(5). Here the start was given, and it is 1.
+      explanation:
+        pt: 'O fim de `range` não entra. Para ir até o 5, use `range(1, 6)`. É o engano de borda mais comum em laços: falta um ou sobra um.'
+        en: 'The end of `range` is not included. To reach 5, use `range(1, 6)`. It is the most common edge mistake in loops: one missing or one extra.'
+    - id: testes-borda-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete a regra: a senha vale se tiver **de 8 a 64** caracteres, incluindo os dois limites.'
+        en: 'Fill in the rule: the password is valid if it has **from 8 to 64** characters, including both limits.'
+      code: |-
+        def senha_valida(senha):
+            tamanho = len(senha)
+            return tamanho [[1]] 8 and tamanho [[2]] 64
+      blanks:
+        - id: '1'
+          accept: ['>=']
+          near:
+            - answer: '>'
+              feedback:
+                pt: Assim uma senha de 8 caracteres seria recusada, e a regra a aceita.
+                en: Then a password with 8 characters would be refused, and the rule accepts it.
+            - answer: '=>'
+              feedback:
+                pt: Os sinais estão invertidos. Em Python, o igual vem depois.
+                en: The signs are swapped. In Python, the equals sign comes last.
+        - id: '2'
+          accept: ['<=']
+          near:
+            - answer: '<'
+              feedback:
+                pt: Assim uma senha de 64 caracteres seria recusada, e a regra a aceita.
+                en: Then a password with 64 characters would be refused, and the rule accepts it.
+            - answer: '=<'
+              feedback:
+                pt: Os sinais estão invertidos. Em Python, o igual vem depois.
+                en: The signs are swapped. In Python, the equals sign comes last.
+      wrongFeedback:
+        pt: Teste na cabeça com 8 e com 64. Os dois precisam dar verdadeiro.
+        en: Try 8 and 64 in your head. Both must come out true.
+      explanation:
+        pt: Os dois limites entram, então os dois sinais levam o igual. Em Python também dá para escrever `8 <= tamanho <= 64`.
+        en: Both limits are included, so both signs take the equals. In Python you can also write `8 <= tamanho <= 64`.
+    - id: testes-borda-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte a média que não quebra com a lista vazia. Nesse caso, ela devolve None.
+        en: Build the average that does not crash with an empty list. In that case, it returns None.
+      lines:
+        - 'def media(valores):'
+        - '    if len(valores) == 0:'
+        - '        return None'
+        - '    return sum(valores) / len(valores)'
+      wrongFeedback:
+        pt: A proteção precisa vir antes da divisão. Depois dela já seria tarde.
+        en: The guard must come before the division. After it would be too late.
+      explanation:
+        pt: Tratar o caso especial no começo deixa o caminho comum limpo. Quem chama a função decide como mostrar o None.
+        en: Handling the special case at the start keeps the common path clean. Whoever calls the function decides how to show None.
+    - id: testes-borda-espaco
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O usuário apertou só a barra de espaço no campo nome. O que aparece?
+        en: The user only pressed the space bar in the name field. What shows up?
+      code: |-
+        nome = " "
+        if nome:
+            print("aceito")
+        else:
+            print("vazio")
+      options:
+        - id: aceito
+          correct: true
+          code: aceito
+        - id: vazio
+          code: vazio
+          feedback:
+            pt: Só um texto sem nenhum caractere conta como vazio. O espaço é um caractere.
+            en: Only a text with no characters at all counts as empty. A space is a character.
+        - id: erro
+          text:
+            {
+              pt: 'Um erro, porque texto não é verdadeiro nem falso',
+              en: 'An error, because text is neither true nor false',
+            }
+          feedback:
+            pt: O Python aceita. Texto vazio conta como falso, e qualquer outro conta como verdadeiro.
+            en: Python accepts it. An empty text counts as false, and any other counts as true.
+      explanation:
+        pt: Para tratar espaços como vazio, use `if nome.strip():`. É uma borda que ninguém lembra até ver um cadastro sem nome.
+        en: To treat spaces as empty, use `if nome.strip():`. It is an edge no one remembers until they see a record with no name.
+    - id: testes-borda-vf-linhas
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: se os testes executam 100% das linhas do código, os casos de borda estão cobertos.'
+        en: 'True or false: if the tests run 100% of the lines of code, the edge cases are covered.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Passar por uma linha não é o mesmo que testar os limites dela.
+        en: It is false. Going through a line is not the same as testing its limits.
+      justifications:
+        - id: valor
+          correct: true
+          text:
+            {
+              pt: A mesma linha pode acertar com 5 e errar com 10,
+              en: The same line can be right with 5 and wrong with 10,
+            }
+        - id: impossivel
+          text:
+            {
+              pt: É impossível executar todas as linhas com testes,
+              en: It is impossible to run every line with tests,
+            }
+          feedback:
+            pt: Em programas pequenos dá, sim. O ponto é que isso não basta.
+            en: In small programs it is possible. The point is that it is not enough.
+        - id: funcoes
+          text:
+            {
+              pt: A porcentagem só conta funções e não linhas,
+              en: The percentage only counts functions and not lines,
+            }
+          feedback:
+            pt: A medida mais comum conta linhas mesmo. O que ela não vê são os valores usados.
+            en: The most common measure does count lines. What it does not see is the values used.
+      explanation:
+        pt: 'Uma função de uma linha, como `return tamanho < 10`, fica 100% coberta por um teste com 5. Se a regra era "até 10", o defeito continua lá.'
+        en: 'A one-line function, such as `return tamanho < 10`, is 100% covered by one test with 5. If the rule was "up to 10", the defect is still there.'
+    - id: testes-borda-dia-31
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um script de fechamento roda "todo dia 31". Foi testado em janeiro e funcionou. Qual é o problema?'
+        en: 'A closing script runs "every 31st". It was tested in January and worked. What is the problem?'
+      options:
+        - id: meses
+          correct: true
+          text:
+            { pt: 'Há meses em que ele não vai rodar', en: 'There are months when it will not run' }
+        - id: janeiro
+          text:
+            {
+              pt: 'Janeiro foi um mês ruim para testar, porque há muito movimento',
+              en: 'January was a bad month to test, because it is a busy one',
+            }
+          feedback:
+            pt: O movimento não importa aqui. O que falta são os meses mais curtos.
+            en: How busy it is does not matter here. What is missing are the shorter months.
+        - id: noite
+          text:
+            { pt: 'Ele pode rodar duas vezes no mesmo dia', en: 'It may run twice on the same day' }
+          feedback:
+            pt: Nada na regra leva a isso. O dia 31 acontece no máximo uma vez por mês.
+            en: Nothing in the rule leads to that. The 31st happens at most once a month.
+      explanation:
+        pt: Fevereiro, abril, junho, setembro e novembro não têm dia 31. A regra que a equipe queria era "último dia do mês", e vale testar 28 e 29 de fevereiro também.
+        en: February, April, June, September and November have no 31st. The rule the team wanted was "last day of the month", and February 28 and 29 are worth testing too.
+    - id: testes-borda-bug-paginas
+      type: find-bug
+      difficulty: 5
+      prompt:
+        pt: 'A função diz quantas páginas uma lista ocupa. Com 95 itens e 10 por página dá 10, certo. Com 100 itens dá 11, e devia dar 10. Qual linha corrigir?'
+        en: 'The function says how many pages a list takes. With 95 items and 10 per page it gives 10, which is right. With 100 items it gives 11, and it should give 10. Which line do you fix?'
+      code: |-
+        def total_de_paginas(itens, por_pagina):
+            paginas = itens // por_pagina
+            paginas = paginas + 1
+            return paginas
+
+        print(total_de_paginas(95, 10))
+        print(total_de_paginas(100, 10))
+      bugLine: 3
+      fix: '    paginas = paginas + (1 if itens % por_pagina > 0 else 0)'
+      aiGenerated: true
+      lineFeedback:
+        '2':
+          pt: A divisão inteira conta as páginas cheias, e isso está certo. 95 dá 9 e 100 dá 10.
+          en: The whole division counts the full pages, and that is right. 95 gives 9 and 100 gives 10.
+        '7':
+          pt: A chamada está certa. É ela que mostra o defeito.
+          en: The call is right. It is the one that shows the defect.
+      wrongFeedback:
+        pt: Esta linha está certa. Refaça a conta com 100 e veja onde aparece a página a mais.
+        en: This line is right. Redo the math with 100 and see where the extra page appears.
+      explanation:
+        pt: O código soma uma página sempre, mesmo quando não sobra nenhum item. Só se soma quando a divisão deixa resto. A borda aqui é o múltiplo exato, e zero itens é outra.
+        en: The code always adds a page, even when no item is left over. You only add one when the division leaves a remainder. The edge here is the exact multiple, and zero items is another one.
+    - id: testes-borda-extrator
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Uma função pega o domínio de um e-mail: de `ana@example.com`, devolve `example.com`. Você só pode acrescentar um teste. Qual tem mais chance de achar um defeito?'
+        en: 'A function takes the domain of an email: from `ana@example.com`, it returns `example.com`. You can only add one test. Which one is most likely to find a defect?'
+      options:
+        - id: sem-arroba
+          correct: true
+          text: { pt: 'Um texto sem @', en: 'A text without @' }
+        - id: outro
+          text:
+            {
+              pt: 'O e-mail de outra pessoa do mesmo domínio',
+              en: 'The email of another person in the same domain',
+            }
+          feedback:
+            pt: Muda só o nome antes do @. É a mesma pergunta que já foi feita.
+            en: Only the name before the @ changes. It is the same question that was already asked.
+        - id: org
+          text:
+            {
+              pt: 'Um e-mail comum que termina em example.org',
+              en: 'An ordinary email that ends in example.org',
+            }
+          feedback:
+            pt: Outro domínio normal passa pelo mesmo caminho do código. A chance de surpresa é pequena.
+            en: Another normal domain goes through the same path in the code. The chance of a surprise is small.
+      explanation:
+        pt: 'O código conta com o @ para cortar o texto. Quando ele falta, a função pode quebrar ou devolver lixo. Procure a entrada que contraria aquilo que o código supõe.'
+        en: 'The code counts on the @ to cut the text. When it is missing, the function may crash or return garbage. Look for the input that goes against what the code assumes.'
+    - id: testes-borda-prazo
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Regra nova: "chamado de prioridade alta deve ser respondido em até 4 horas, contando só o expediente, das 8h às 18h, de segunda a sexta". Liste quatro casos de borda e o prazo esperado de cada um.'
+        en: 'New rule: "a high priority ticket must be answered within 4 hours, counting only working hours, 8:00 to 18:00, Monday to Friday". List four edge cases and the expected deadline of each one.'
+      modelAnswer:
+        pt: '1) Aberto às 14h de terça: vence às 18h em ponto, no fim do expediente. 2) Aberto às 16h de terça: usa 2 horas hoje e vence às 10h de quarta. 3) Aberto às 17h de sexta: usa 1 hora e vence às 11h de segunda. 4) Aberto às 22h ou no domingo: conta a partir das 8h do próximo dia útil e vence às 12h. Dúvida para levar: feriado conta como dia útil?'
+        en: '1) Opened at 14:00 on Tuesday: due at exactly 18:00, at the end of the day. 2) Opened at 16:00 on Tuesday: uses 2 hours today and is due at 10:00 on Wednesday. 3) Opened at 17:00 on Friday: uses 1 hour and is due at 11:00 on Monday. 4) Opened at 22:00 or on Sunday: counts from 8:00 on the next working day and is due at 12:00. A question to raise: does a holiday count as a working day?'
+      rubric:
+        - {
+            pt: Um caso que passa do fim do expediente,
+            en: One case that goes past the end of the day,
+          }
+        - { pt: Um caso que atravessa o fim de semana, en: One case that crosses the weekend }
+        - { pt: Um caso aberto fora do expediente, en: One case opened outside working hours }
+        - {
+            pt: 'O prazo esperado de cada um, calculado pela regra',
+            en: 'The expected deadline of each one, worked out from the rule',
+          }
+        - {
+            pt: 'Uma pergunta sobre algo que a regra não diz',
+            en: 'One question about something the rule does not say',
+          }
+      explanation:
+        pt: Você acabou de escrever metade dos testes sem abrir o editor. A outra metade é passar cada linha para um `assert`.
+        en: You have just written half of the tests without opening the editor. The other half is turning each line into an `assert`.
+  takeaways:
+    - pt: 'Em cada limite, teste antes, no ponto e depois.'
+      en: 'At each limit, test before, at the point and after.'
+    - pt: 'Até inclui o número. Mais de deixa o número de fora.'
+      en: 'Up to includes the number. More than leaves it out.'
+    - pt: 'Lista vazia, texto só com espaços e valor que falta também são bordas.'
+      en: 'An empty list, a text with only spaces and a missing value are edges too.'
+    - pt: Quando a regra não diz o que fazer na borda, pergunte antes de programar.
+      en: When the rule does not say what to do at the edge, ask before coding.
+
+- id: testes-logica-passo-a-passo
+  topic: testing
+  level: 2
+  group: { pt: Pensar no código, en: Thinking through code }
+  title:
+    pt: 'Lógica: execute o código no papel'
+    en: 'Logic: run the code on paper'
+  summary:
+    pt: Siga cada variável linha por linha e ache o erro que a leitura rápida não mostra.
+    en: Follow each variable line by line and find the error that a quick read does not show.
+  objectives:
+    - pt: Executar um laço no papel com um teste de mesa
+      en: Run a loop on paper with a trace table
+    - pt: Prever qual ramo de um if e elif será escolhido
+      en: Predict which branch of an if and elif will be chosen
+    - pt: Reescrever condições com and, or e not sem mudar o sentido
+      en: Rewrite conditions with and, or and not without changing the meaning
+  intro:
+    pt: 'O script marca como "atenção" chamados que deviam ser "crítico". Você lê o código três vezes e ele parece certo. O olho completa o que a gente queria escrever. No papel, uma linha por vez, com um valor de verdade, o erro aparece em dois minutos.'
+    en: 'The script marks as "attention" tickets that should be "critical". You read the code three times and it looks right. Our eyes fill in what we meant to write. On paper, one line at a time, with a real value, the error shows up in two minutes.'
+  content:
+    - heading: { pt: Seja o computador, en: Be the computer }
+    - text:
+        pt: 'O computador faz uma linha por vez e só lembra o valor **atual** de cada variável. Um **teste de mesa** é fazer isso no papel: uma coluna para cada variável e uma linha para cada passo.'
+        en: 'The computer does one line at a time and only remembers the **current** value of each variable. A **trace table** is doing that on paper: one column for each variable and one row for each step.'
+    - code: |-
+        abertos = 0
+        for status in ["aberto", "fechado", "aberto"]:
+            if status == "aberto":
+                abertos = abertos + 1
+        print(abertos)
+      lang: Python
+    - table:
+        head: [{ pt: Passo, en: Step }, status, abertos]
+        rows:
+          - [{ pt: Antes do laço, en: Before the loop }, '-', '0']
+          - [{ pt: 1ª volta, en: 1st pass }, aberto, '1']
+          - [{ pt: 2ª volta, en: 2nd pass }, fechado, '1']
+          - [{ pt: 3ª volta, en: 3rd pass }, aberto, '2']
+    - text:
+        pt: 'Em `abertos = abertos + 1`, a direita é calculada **primeiro**, com o valor velho, e só depois o resultado é guardado. Na 2ª volta a condição é falsa, então `abertos` não muda.'
+        en: 'In `abertos = abertos + 1`, the right side is worked out **first**, with the old value, and only then is the result stored. In the 2nd pass the condition is false, so `abertos` (open) does not change.'
+    - check:
+        id: testes-logica-troca
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: 'Faça o teste de mesa: uma coluna para `a`, outra para `b`. O que aparece?'
+          en: 'Make the trace table: one column for `a`, another for `b`. What shows up?'
+        code: |-
+          a = 3
+          b = 5
+          a = b
+          b = a
+          print(a, b)
+        options:
+          - id: cinco
+            correct: true
+            code: 5 5
+          - id: trocado
+            code: 5 3
+            feedback:
+              pt: Era a intenção, trocar os dois. Mas quando b = a roda, a já vale 5.
+              en: Swapping both was the intention. But when b = a runs, a is already 5.
+          - id: igual
+            code: 3 5
+            feedback:
+              pt: As linhas 3 e 4 mudam os valores. O print mostra os últimos.
+              en: Lines 3 and 4 change the values. The print shows the latest ones.
+        explanation:
+          pt: 'Na linha 3, o valor 3 se perde, porque ninguém o guardou. Em Python, a troca se escreve `a, b = b, a`.'
+          en: 'On line 3, the value 3 is lost, because nothing kept it. In Python, a swap is written `a, b = b, a`.'
+    - heading:
+        {
+          pt: 'Num if e elif, a primeira que der certo ganha',
+          en: 'In an if and elif, the first match wins',
+        }
+    - code: |-
+        def nivel(horas):
+            if horas > 4:
+                return "atencao"
+            elif horas > 24:
+                return "critico"
+            return "normal"
+      lang: Python
+      caption:
+        pt: 'A regra pedida: acima de 24 horas, crítico. Acima de 4, atenção.'
+        en: 'The rule requested: above 24 hours, critical (critico). Above 4, attention (atencao).'
+    - text:
+        pt: 'Teste com 30. A primeira pergunta é "30 é maior que 4?". Sim, então a função devolve `atencao` e acaba. A segunda pergunta nem é feita. O conserto é perguntar primeiro pelo caso **mais exigente**: `horas > 24` antes de `horas > 4`.'
+        en: 'Try it with 30. The first question is "is 30 greater than 4?". Yes, so the function returns `atencao` and ends. The second question is never asked. The fix is to ask first about the **strictest** case: `horas > 24` before `horas > 4`.'
+    - check:
+        id: testes-logica-nunca-critico
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Do jeito que está acima, com `horas > 4` primeiro, qual valor faz a função devolver `critico`?'
+          en: 'As written above, with `horas > 4` first, which value makes the function return `critico`?'
+        options:
+          - id: nenhum
+            correct: true
+            text: { pt: Nenhum, en: None }
+          - id: trinta
+            text: { pt: 'Qualquer um acima de 24', en: 'Any value above 24' }
+            feedback:
+              pt: Todo número acima de 24 também está acima de 4, e é pego antes.
+              en: Every number above 24 is also above 4, and it gets caught earlier.
+          - id: vinte
+            text: { pt: 'Só o 24', en: 'Only 24' }
+            feedback:
+              pt: O 24 também é maior que 4. Ele sai no primeiro return.
+              en: 24 is also greater than 4. It leaves at the first return.
+        explanation:
+          pt: O segundo ramo é código morto. Nada chega até ele, e nenhum erro avisa.
+          en: The second branch is dead code. Nothing reaches it, and no error warns you.
+    - heading: { pt: 'E, ou, não', en: 'And, or, not' }
+    - table:
+        head: [a, b, a and b, a or b]
+        rows:
+          - ['True', 'True', 'True', 'True']
+          - ['True', 'False', 'False', 'True']
+          - ['False', 'True', 'False', 'True']
+          - ['False', 'False', 'False', 'False']
+    - text:
+        pt: 'O `not` inverte. Ao passar por um grupo, ele inverte cada parte **e troca** `and` com `or`: `not (feriado or domingo)` é o mesmo que `not feriado and not domingo`. Como em português: "não é feriado nem domingo".'
+        en: '`not` flips the value. When it goes through a group, it flips each part **and swaps** `and` with `or`: `not (feriado or domingo)` is the same as `not feriado and not domingo`. As in plain speech: "it is neither a holiday nor a Sunday".'
+    - warning:
+        pt: '`if dia == "sab" or "dom":` é sempre verdadeiro. O Python lê duas partes: `dia == "sab"` e `"dom"`. Um texto que não está vazio conta como verdadeiro. Escreva `dia == "sab" or dia == "dom"`, ou `dia in ("sab", "dom")`.'
+        en: '`if dia == "sab" or "dom":` is always true. Python reads two parts: `dia == "sab"` and `"dom"`. A text that is not empty counts as true. Write `dia == "sab" or dia == "dom"`, or `dia in ("sab", "dom")`.'
+    - tip:
+        pt: 'Não teste no papel com valores bonitos. Use o caso que falhou de verdade, tirado do chamado. Ele já percorre o caminho errado para você.'
+        en: 'Do not trace with pretty values. Use the case that really failed, taken from the ticket. It already walks the wrong path for you.'
+  practice:
+    - id: testes-logica-soma
+      type: predict-output
+      difficulty: 1
+      prompt:
+        pt: Siga o total a cada volta. O que aparece?
+        en: Follow the total at each pass. What shows up?
+      code: |-
+        total = 0
+        for minutos in [10, 5, 20]:
+            total = total + minutos
+        print(total)
+      options:
+        - id: soma
+          correct: true
+          code: '35'
+        - id: ultimo
+          code: '20'
+          feedback:
+            pt: Seria assim com total = minutos. Aqui cada volta soma ao que já havia.
+            en: That would be with total = minutos. Here each pass adds to what was there.
+        - id: lista
+          code: |-
+            10
+            15
+            35
+          feedback:
+            pt: O print está fora do laço, sem recuo. Ele roda uma vez, no fim.
+            en: The print is outside the loop, with no indentation. It runs once, at the end.
+        - id: tres
+          code: '3'
+          feedback:
+            pt: 3 é a quantidade de itens. O código soma os minutos.
+            en: 3 is the number of items. The code adds up the minutes.
+      explanation:
+        pt: 'No papel, o total passa por 0, 10, 15 e 35. O recuo diz o que se repete e o que acontece só depois.'
+        en: 'On paper, the total goes through 0, 10, 15 and 35. Indentation says what repeats and what happens only afterwards.'
+    - id: testes-logica-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete os limites: acima de 24 horas é crítico, acima de 4 é atenção.'
+        en: 'Fill in the limits: above 24 hours is critical (critico), above 4 is attention (atencao).'
+      code: |-
+        def nivel(horas):
+            if horas > [[1]]:
+                return "critico"
+            elif horas > [[2]]:
+                return "atencao"
+            return "normal"
+      blanks:
+        - id: '1'
+          accept: ['24']
+          near:
+            - answer: '4'
+              feedback:
+                pt: Com 4 aqui, um chamado de 5 horas já seria crítico.
+                en: With 4 here, a 5-hour ticket would already be critical.
+        - id: '2'
+          accept: ['4']
+          near:
+            - answer: '24'
+              feedback:
+                pt: Quem passa de 24 já saiu no primeiro ramo. Este pega os que sobraram.
+                en: Anything above 24 already left at the first branch. This one catches the rest.
+      wrongFeedback:
+        pt: Olhe o que cada ramo devolve e use o limite dessa palavra.
+        en: Look at what each branch returns and use the limit of that word.
+      explanation:
+        pt: 'Ao chegar no `elif`, você já sabe que não passa de 24. Por isso não é preciso escrever "maior que 4 e até 24".'
+        en: 'When you reach the `elif`, you already know it is not above 24. So there is no need to write "greater than 4 and up to 24".'
+    - id: testes-logica-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Monte a função que devolve o desconto: a partir de 100 licenças, 20. A partir de 10, 5. Menos que isso, 0.'
+        en: 'Build the function that returns the discount: from 100 licenses, 20. From 10, 5. Below that, 0.'
+      lines:
+        - 'def desconto(licencas):'
+        - '    if licencas >= 100:'
+        - '        return 20'
+        - '    elif licencas >= 10:'
+        - '        return 5'
+        - '    return 0'
+      wrongFeedback:
+        pt: Teste a sua ordem com 150. Se ele cair no desconto de 5, a pergunta mais exigente está tarde demais.
+        en: Try your order with 150. If it falls into the discount of 5, the strictest question comes too late.
+      explanation:
+        pt: Do mais exigente para o menos exigente. O `return 0` final fica para quem não passou em nenhuma pergunta.
+        en: From the strictest to the least strict. The final `return 0` is for whatever passed no question.
+    - id: testes-logica-equivalentes
+      type: match-pairs
+      difficulty: 3
+      prompt:
+        pt: Ligue cada condição a outra que diz a mesma coisa.
+        en: Match each condition with another one that says the same.
+      pairs:
+        - id: nao-ou
+          left: { code: 'not (a or b)' }
+          right: { code: 'not a and not b' }
+          feedback:
+            {
+              pt: '"Nem um nem outro": os dois precisam ser falsos.',
+              en: '"Neither one": both must be false.',
+            }
+        - id: nao-e
+          left: { code: 'not (a and b)' }
+          right: { code: 'not a or not b' }
+          feedback:
+            {
+              pt: '"Não os dois juntos": basta que um seja falso.',
+              en: '"Not both together": it is enough for one to be false.',
+            }
+        - id: nao-maior
+          left: { code: 'not (n > 5)' }
+          right: { code: 'n <= 5' }
+          feedback:
+            {
+              pt: 'O contrário de maior que 5 inclui o próprio 5.',
+              en: 'The opposite of greater than 5 includes 5 itself.',
+            }
+        - id: nao-igual
+          left: { code: 'not (n == 5)' }
+          right: { code: 'n != 5' }
+          feedback:
+            { pt: 'O contrário de igual é diferente.', en: 'The opposite of equal is not equal.' }
+      explanation:
+        pt: Na dúvida, escolha dois valores e calcule os dois lados. Se derem diferente uma vez, as condições não são iguais.
+        en: When in doubt, pick two values and work out both sides. If they differ once, the conditions are not the same.
+    - id: testes-logica-vf-dia
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com `dia = "seg"`, a condição `dia == "sab" or "dom"` é falsa.'
+        en: 'True or false: with `dia = "seg"` (Monday), the condition `dia == "sab" or "dom"` is false.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A condição conta como verdadeira para qualquer dia.
+        en: It is false. The condition counts as true for any day.
+      justifications:
+        - id: texto
+          correct: true
+          text:
+            {
+              pt: 'A parte "dom" sozinha já conta como verdadeira',
+              en: 'The "dom" part alone already counts as true',
+            }
+        - id: compara
+          text:
+            {
+              pt: 'O Python compara dia com os dois textos',
+              en: 'Python compares dia with both texts',
+            }
+          feedback:
+            pt: É o que parece, e se fosse assim a condição seria falsa. A comparação vale só para "sab".
+            en: That is how it looks, and if so the condition would be false. The comparison only covers "sab".
+        - id: erro
+          text:
+            {
+              pt: 'O Python para com um erro nessa linha',
+              en: 'Python stops with an error on that line',
+            }
+          feedback:
+            pt: A linha é válida. O programa segue, com a decisão errada.
+            en: The line is valid. The program goes on, with the wrong decision.
+      explanation:
+        pt: 'A frase em português esconde uma repetição: "é sábado ou **é** domingo". No código, a comparação precisa ser escrita de novo.'
+        en: 'Plain speech hides a repetition: "it is Saturday or **it is** Sunday". In code, the comparison must be written again.'
+    - id: testes-logica-sem-fim
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: Este script devia tentar três vezes. O que ele faz?
+        en: This script should try three times. What does it do?
+      code: |-
+        tentativas = 0
+        while tentativas < 3:
+            print("tentando")
+        tentativas = tentativas + 1
+      options:
+        - id: infinito
+          correct: true
+          text: { pt: 'Mostra "tentando" sem parar', en: 'Shows "tentando" without stopping' }
+        - id: tres
+          text: { pt: 'Mostra "tentando" três vezes', en: 'Shows "tentando" three times' }
+          feedback:
+            pt: Era a intenção. Mas a soma está fora do laço, e tentativas continua 0.
+            en: That was the intention. But the addition is outside the loop, and tentativas stays 0.
+        - id: uma
+          text: { pt: 'Mostra "tentando" uma vez e termina', en: 'Shows "tentando" once and ends' }
+          feedback:
+            pt: Depois de cada volta, a condição é conferida de novo, e 0 ainda é menor que 3.
+            en: After each pass, the condition is checked again, and 0 is still less than 3.
+      explanation:
+        pt: 'No teste de mesa, a coluna `tentativas` nunca sai do 0. A última linha precisa de recuo para entrar no laço. Para interromper um programa preso, use `Ctrl+C`.'
+        en: 'In the trace table, the `tentativas` column never leaves 0. The last line needs indentation to be inside the loop. To stop a program that is stuck, use `Ctrl+C`.'
+    - id: testes-logica-bug-maior
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'A função devia achar a maior temperatura. Com `[-8, -3, -5]`, da câmara fria, ela devolve 0 em vez de -3. Qual linha corrigir?'
+        en: 'The function should find the highest temperature. With `[-8, -3, -5]`, from the cold room, it returns 0 instead of -3. Which line do you fix?'
+      code: |-
+        def maior(temperaturas):
+            resultado = 0
+            for t in temperaturas:
+                if t > resultado:
+                    resultado = t
+            return resultado
+
+        print(maior([-8, -3, -5]))
+      bugLine: 2
+      fix: '    resultado = temperaturas[0]'
+      aiGenerated: true
+      lineFeedback:
+        '4':
+          pt: A comparação está certa. Veja com que valor ela começa.
+          en: The comparison is right. See which value it starts with.
+        '5':
+          pt: Guardar o novo maior está certo. Só que esta linha nunca roda com esses números.
+          en: Storing the new highest is right. But this line never runs with these numbers.
+      wrongFeedback:
+        pt: Esta linha está certa. Faça o teste de mesa e olhe a coluna do resultado antes da primeira volta.
+        en: This line is right. Make the trace table and look at the result column before the first pass.
+      explanation:
+        pt: Começar com 0 supõe que algum número será maior que ele. Com todos negativos, nenhum é, e o 0 inventado sai como resposta. Começar pelo primeiro da lista resolve.
+        en: Starting with 0 assumes that some number will be greater. With all of them negative, none is, and the made-up 0 comes out as the answer. Starting with the first in the list solves it.
+    - id: testes-logica-prever-e-ou
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O Python resolve `and` antes de `or`. O que aparece?'
+        en: 'Python works out `and` before `or`. What shows up?'
+      code: |-
+        admin = True
+        ativo = False
+        no_grupo = True
+        print(admin or no_grupo and ativo)
+      options:
+        - id: verdadeiro
+          correct: true
+          code: 'True'
+        - id: falso
+          code: 'False'
+          feedback:
+            pt: Seria assim com (admin or no_grupo) and ativo. Sem parênteses, o and vem primeiro.
+            en: That would be with (admin or no_grupo) and ativo. Without parentheses, and comes first.
+        - id: erro
+          text:
+            {
+              pt: 'Um erro, porque faltam parênteses',
+              en: 'An error, because parentheses are missing',
+            }
+          feedback:
+            pt: Os parênteses são opcionais para o Python. Para quem lê, fazem muita falta.
+            en: Parentheses are optional for Python. For the reader, they are much needed.
+      explanation:
+        pt: 'Primeiro `no_grupo and ativo` dá False. Depois `admin or False` dá True. Uma conta de admin **desativada** entraria. Se não era isso que a regra queria, faltam parênteses.'
+        en: 'First `no_grupo and ativo` gives False. Then `admin or False` gives True. A **disabled** admin account would get in. If that is not what the rule wanted, parentheses are missing.'
+    - id: testes-logica-firewall
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um firewall lê as regras de cima para baixo e aplica a primeira que combinar. Regra 1: permitir toda a rede 10.0.0.0/24. Regra 2: bloquear 10.0.0.15. O que acontece com o 10.0.0.15?'
+        en: 'A firewall reads the rules from top to bottom and applies the first one that matches. Rule 1: allow the whole network 10.0.0.0/24. Rule 2: block 10.0.0.15. What happens to 10.0.0.15?'
+      options:
+        - id: passa
+          correct: true
+          text:
+            {
+              pt: 'Passa, porque a regra 1 combina antes',
+              en: 'It gets through, because rule 1 matches first',
+            }
+        - id: bloqueado
+          text:
+            {
+              pt: 'É bloqueado, porque a regra 2 é mais específica',
+              en: 'It is blocked, because rule 2 is more specific',
+            }
+          feedback:
+            pt: Este firewall não compara as regras entre si. Ele para na primeira que combina.
+            en: This firewall does not compare the rules with each other. It stops at the first match.
+        - id: conflito
+          text:
+            {
+              pt: 'Nada, porque as duas regras se anulam',
+              en: 'Nothing, because the two rules cancel each other',
+            }
+          feedback:
+            pt: Não há votação. A leitura acaba antes de chegar à segunda.
+            en: There is no vote. The reading ends before it gets to the second one.
+      explanation:
+        pt: 'É a mesma lógica do `if` e `elif`: a condição mais ampla em cima engole a mais específica. Inverta a ordem das duas regras.'
+        en: 'It is the same logic as `if` and `elif`: the broader condition on top swallows the more specific one. Swap the order of the two rules.'
+    - id: testes-logica-alerta
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'O alerta usa `if cpu > 90 or memoria > 90 and expediente:`. Às 3h da manhã, a CPU foi a 95 e o celular do plantão tocou, mas a regra pedida era "avisar só no expediente". Explique passo a passo por que tocou e reescreva a condição.'
+        en: 'The alert uses `if cpu > 90 or memoria > 90 and expediente:` (memoria is memory, expediente is working hours). At 3 a.m., CPU went to 95 and the on-call phone rang, but the rule requested was "warn only during working hours". Explain step by step why it rang and rewrite the condition.'
+      modelAnswer:
+        pt: 'Valores às 3h: `cpu > 90` é True, `memoria > 90` é False e `expediente` é False. O `and` é resolvido primeiro: False and False dá False. Depois, True or False dá True, e o alerta sai. O `expediente` só está valendo para a memória. Corrigido: `if (cpu > 90 or memoria > 90) and expediente:`. Agora fica True and False, que dá False.'
+        en: 'Values at 3 a.m.: `cpu > 90` is True, `memoria > 90` is False and `expediente` is False. `and` is worked out first: False and False gives False. Then True or False gives True, and the alert goes out. `expediente` only applies to memory. Fixed: `if (cpu > 90 or memoria > 90) and expediente:`. Now it is True and False, which gives False.'
+      rubric:
+        - {
+            pt: Dá um valor verdadeiro ou falso a cada parte,
+            en: Gives a true or false value to each part,
+          }
+        - { pt: Diz que o and é resolvido antes do or, en: Says that and is worked out before or }
+        - {
+            pt: Reescreve com parênteses em volta do or,
+            en: Rewrites it with parentheses around the or,
+          }
+      explanation:
+        pt: Trocar cada parte por True ou False é um teste de mesa para condições. Vale também perguntar à equipe se um CPU a 95 de madrugada não merecia mesmo um aviso.
+        en: Replacing each part with True or False is a trace table for conditions. It is also worth asking the team whether a CPU at 95 in the middle of the night did deserve a warning.
+  takeaways:
+    - pt: No teste de mesa, cada variável tem uma coluna e cada passo tem uma linha.
+      en: In a trace table, each variable has a column and each step has a row.
+    - pt: 'Em if e elif, a primeira condição verdadeira ganha. Ponha a mais exigente em cima.'
+      en: 'In if and elif, the first true condition wins. Put the strictest one on top.'
+    - pt: 'O and vem antes do or. Na dúvida, parênteses.'
+      en: 'And comes before or. When in doubt, parentheses.'
+    - pt: Teste no papel com o valor que falhou de verdade.
+      en: Trace on paper with the value that really failed.
+
+- id: testes-depurar
+  topic: testing
+  level: 4
+  group: { pt: Pensar no código, en: Thinking through code }
+  title:
+    pt: 'Depurar: ache a causa com método'
+    en: 'Debugging: find the cause with a method'
+  summary:
+    pt: Leia o erro, reduza o caso, teste uma hipótese por vez e guarde um teste no fim.
+    en: Read the error, shrink the case, test one hypothesis at a time and keep a test at the end.
+  objectives:
+    - pt: Interpretar um traceback do Python de baixo para cima
+      en: Interpret a Python traceback from the bottom up
+    - pt: Formular uma hipótese que dá para testar
+      en: Form a hypothesis that can be tested
+    - pt: Confirmar a correção com um teste que falhava antes
+      en: Confirm the fix with a test that used to fail
+  intro:
+    pt: 'São 17h40 e o relatório que rodava ontem parou. Dá vontade de mudar três coisas de uma vez e torcer. Se funcionar, você não sabe por quê. Se piorar, também não. Um método curto leva menos tempo que a sorte, e deixa algo guardado para a próxima vez.'
+    en: 'It is 5:40 p.m. and the report that ran yesterday has stopped. It is tempting to change three things at once and hope. If it works, you do not know why. If it gets worse, you do not know either. A short method takes less time than luck, and leaves something stored for next time.'
+  content:
+    - heading: { pt: Leia o erro de baixo para cima, en: Read the error from the bottom up }
+    - code: |-
+        41 2
+        Traceback (most recent call last):
+          File "relatorio.py", line 11, in <module>
+            montar(ler_chamados())
+          File "relatorio.py", line 6, in montar
+            print(chamado["id"], dias_parado(chamado))
+          File "relatorio.py", line 2, in dias_parado
+            return chamado["hoje"] - chamado["ultimo_contato"]
+        TypeError: unsupported operand type(s) for -: 'int' and 'NoneType'
+      lang: Python
+      caption:
+        pt: 'O relatório mostra o número do chamado e há quantos dias ele está parado. O erro aqui está encurtado.'
+        en: 'The report shows the ticket number and how many days it has been idle (ultimo_contato is last contact). The error is shortened here.'
+    - list:
+        - {
+            pt: 'A **última linha** diz o que houve: uma subtração entre um número e `None`, que é a falta de valor.',
+            en: 'The **last line** says what happened: a subtraction between a number and `None`, which is the absence of a value.',
+          }
+        - {
+            pt: 'Logo acima está **onde**: a linha 2, em `dias_parado`.',
+            en: 'Just above it is **where**: line 2, in `dias_parado` (days idle).',
+          }
+        - {
+            pt: 'Subindo mais, **quem chamou**: `montar`, na linha 6.',
+            en: 'Further up, **who called it**: `montar`, on line 6.',
+          }
+    - check:
+        id: testes-depurar-qual-valor
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'A linha 2 faz `chamado["hoje"] - chamado["ultimo_contato"]`, e o erro fala de `''int'' and ''NoneType''`, nessa ordem. Qual valor está faltando?'
+          en: 'Line 2 does `chamado["hoje"] - chamado["ultimo_contato"]`, and the error mentions `''int'' and ''NoneType''`, in that order. Which value is missing?'
+        options:
+          - id: contato
+            correct: true
+            code: chamado["ultimo_contato"]
+          - id: hoje
+            code: chamado["hoje"]
+            feedback:
+              pt: Este é o primeiro da conta, e o primeiro tipo do erro é int, um número.
+              en: This is the first in the subtraction, and the first type in the error is int, a number.
+          - id: id
+            code: chamado["id"]
+            feedback:
+              pt: O id não participa da subtração.
+              en: The id has no part in the subtraction.
+        explanation:
+          pt: Os tipos aparecem na mesma ordem da conta. O segundo é NoneType, então o último contato veio vazio.
+          en: The types show up in the same order as the subtraction. The second is NoneType, so the last contact came empty.
+    - heading: { pt: Cinco passos, en: Five steps }
+    - list:
+        - {
+            pt: '**Reproduza.** Faça o erro acontecer de novo, quando você quiser.',
+            en: '**Reproduce.** Make the error happen again, whenever you want.',
+          }
+        - {
+            pt: '**Reduza.** Tire tudo o que não é preciso, até sobrar o menor caso que falha.',
+            en: '**Reduce.** Remove everything that is not needed, until you have the smallest case that fails.',
+          }
+        - {
+            pt: '**Suponha.** Escreva uma causa que dê para testar.',
+            en: '**Hypothesize.** Write down a cause that can be tested.',
+          }
+        - {
+            pt: '**Teste uma mudança por vez.** Se não ajudou, desfaça antes da próxima.',
+            en: '**Test one change at a time.** If it did not help, undo it before the next one.',
+          }
+        - {
+            pt: '**Confirme e guarde.** Deixe um teste para esse caso.',
+            en: '**Confirm and keep.** Leave a test for that case.',
+          }
+      ordered: true
+    - code: 'dias_parado({"hoje": 20, "ultimo_contato": None})'
+      lang: Python
+      caption:
+        pt: O caso reduzido. Um relatório inteiro virou uma linha que falha igual.
+        en: The reduced case. A whole report became one line that fails the same way.
+    - check:
+        id: testes-depurar-hipotese
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: Qual destas é uma boa hipótese?
+          en: Which of these is a good hypothesis?
+        options:
+          - id: testavel
+            correct: true
+            text:
+              {
+                pt: 'O chamado que vem depois do 41 nunca teve contato, e o campo vem vazio',
+                en: 'The ticket that comes after 41 never had a contact, so the field is empty',
+              }
+          - id: vaga
+            text:
+              {
+                pt: 'Deve ter alguma coisa errada com os dados que o sistema manda',
+                en: 'There must be something wrong with the data the system sends',
+              }
+            feedback:
+              pt: Não diz qual dado nem o que olhar. Não dá para provar que está errada.
+              en: It does not say which data or what to look at. There is no way to prove it wrong.
+          - id: solucao
+            text:
+              {
+                pt: 'É melhor reescrever o relatório do zero em outra linguagem',
+                en: 'It is better to rewrite the report from scratch in another language',
+              }
+            feedback:
+              pt: Isso é uma solução para uma causa que ninguém achou. O campo vazio continuaria lá.
+              en: That is a solution to a cause no one found. The empty field would still be there.
+        explanation:
+          pt: Uma boa hipótese diz onde olhar e pode ser desmentida. Abra esse chamado e, em um minuto, você sabe se está certa.
+          en: A good hypothesis says where to look and can be proved wrong. Open that ticket and, in one minute, you know whether it is right.
+    - heading: { pt: Olhe por dentro, en: Look inside }
+    - text:
+        pt: 'Um `print` bem posto resolve muita coisa. A forma `print(f"{valor=}")` mostra o nome **e** o conteúdo. Se precisar parar no meio, escreva `breakpoint()`: o programa pausa ali. Digite `p valor` para ver, `n` para a próxima linha e `c` para continuar.'
+        en: 'A well-placed `print` solves a lot. The form `print(f"{valor=}")` shows the name **and** the content. If you need to stop in the middle, write `breakpoint()`: the program pauses there. Type `p valor` to look, `n` for the next line and `c` to continue.'
+    - warning:
+        pt: '`try` com `except: pass` faz o erro sumir **da tela**, não do programa. O relatório passa a sair incompleto e ninguém fica sabendo. Só capture um erro que você sabe tratar, e deixe registro.'
+        en: '`try` with `except: pass` makes the error vanish **from the screen**, not from the program. The report starts coming out incomplete and no one finds out. Only catch an error you know how to handle, and leave a record.'
+    - code: |-
+        def dias_parado(chamado):
+            if chamado["ultimo_contato"] is None:
+                return None
+            return chamado["hoje"] - chamado["ultimo_contato"]
+
+        def test_chamado_sem_contato_nao_quebra():
+            chamado = {"hoje": 20, "ultimo_contato": None}
+            assert dias_parado(chamado) is None
+      lang: Python
+      caption:
+        pt: A correção e o teste que fica. Ele falhava antes e passa agora.
+        en: The fix and the test that stays. It failed before and passes now.
+    - tip:
+        pt: 'Funcionava ontem? Pergunte **o que mudou**: código (`git log`), dados, senha, atualização. Se são muitos suspeitos, corte pela metade: desligue metade, veja se o erro continua e repita com a metade culpada.'
+        en: 'Did it work yesterday? Ask **what changed**: code (`git log`), data, password, update. If there are many suspects, cut them in half: turn half of them off, see if the error remains and repeat with the guilty half.'
+  practice:
+    - id: testes-depurar-erros
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada erro do Python ao que ele costuma querer dizer.
+        en: Match each Python error with what it usually means.
+      pairs:
+        - id: name
+          left: { code: NameError }
+          right: { text: { pt: Um nome que não existe, en: A name that does not exist } }
+          feedback:
+            {
+              pt: 'NameError é sobre um nome, em geral digitado errado ou usado antes de criar.',
+              en: 'NameError is about a name, usually mistyped or used before it is created.',
+            }
+        - id: key
+          left: { code: KeyError }
+          right:
+            {
+              text:
+                { pt: Uma chave que falta no dicionário, en: A key missing from the dictionary },
+            }
+          feedback:
+            {
+              pt: 'KeyError é sobre a chave (key) de um dicionário.',
+              en: 'KeyError is about the key of a dictionary.',
+            }
+        - id: index
+          left: { code: IndexError }
+          right:
+            {
+              text:
+                { pt: Uma posição além do fim da lista, en: A position past the end of the list },
+            }
+          feedback:
+            {
+              pt: 'IndexError é sobre a posição (index) numa lista.',
+              en: 'IndexError is about the position in a list.',
+            }
+        - id: type
+          left: { code: TypeError }
+          right:
+            {
+              text:
+                {
+                  pt: Uma operação entre tipos que não combinam,
+                  en: An operation between types that do not match,
+                },
+            }
+          feedback:
+            {
+              pt: 'TypeError é sobre o tipo do valor, como somar número com None.',
+              en: 'TypeError is about the type of the value, such as adding a number and None.',
+            }
+      explanation:
+        pt: O nome do erro já descarta muita coisa. Um KeyError não é a rede, e um NameError não são os dados.
+        en: The name of the error already rules a lot out. A KeyError is not the network, and a NameError is not the data.
+    - id: testes-depurar-igual
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: Você desconfia de uma variável e põe um print. O que aparece?
+        en: You suspect a variable and add a print. What shows up?
+      code: |-
+        andar = "3"
+        print(f"{andar=}")
+      options:
+        - id: aspas
+          correct: true
+          code: andar='3'
+        - id: sem-aspas
+          code: andar=3
+          feedback:
+            pt: Com o sinal de igual, o Python mostra as aspas quando o valor é texto. Essa é a pista.
+            en: With the equals sign, Python shows the quotes when the value is text. That is the clue.
+        - id: so-valor
+          code: '3'
+          feedback:
+            pt: Seria assim com f"{andar}". O sinal de igual acrescenta o nome.
+            en: That would be with f"{andar}". The equals sign adds the name.
+        - id: literal
+          code: '{andar=}'
+          feedback:
+            pt: Isso apareceria sem o f antes das aspas.
+            en: That would show without the f before the quotes.
+      explanation:
+        pt: As aspas entregam que o andar é texto, e não número. Um `print(andar)` comum mostraria só 3 e esconderia o problema.
+        en: The quotes reveal that the floor is text, not a number. A plain `print(andar)` would show just 3 and hide the problem.
+    - id: testes-depurar-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete a proteção: se não houve contato, a função devolve None em vez de quebrar.'
+        en: 'Fill in the guard: if there was no contact, the function returns None instead of crashing.'
+      code: |-
+        def dias_parado(hoje, contato):
+            if contato [[1]] None:
+                [[2]] None
+            return hoje - contato
+      blanks:
+        - id: '1'
+          accept: [is, '==']
+          near:
+            - answer: '='
+              feedback:
+                pt: Um sinal só guarda valor e dá erro de sintaxe no if.
+                en: A single sign stores a value and is a syntax error in an if.
+            - answer: is not
+              feedback:
+                pt: Isso protege o caso ao contrário. Quem tem contato sairia sem resposta.
+                en: That guards the opposite case. The ones with a contact would leave with no answer.
+        - id: '2'
+          accept: [return]
+          near:
+            - answer: print
+              feedback:
+                pt: O print não encerra a função. A subtração rodaria em seguida e quebraria.
+                en: The print call does not end the function. The subtraction would run next and crash.
+            - answer: pass
+              feedback:
+                pt: O pass não faz nada, então a função segue para a subtração e quebra.
+                en: The pass statement does nothing, so the function goes on to the subtraction and crashes.
+      wrongFeedback:
+        pt: Falta a comparação com None ou a palavra que devolve o valor e encerra a função.
+        en: The comparison with None or the word that returns the value and ends the function is missing.
+      explanation:
+        pt: 'O costume em Python é `is None`. O `return` sai da função na hora, e a subtração só acontece quando há dois números.'
+        en: 'The custom in Python is `is None`. The `return` leaves the function right away, and the subtraction only happens when there are two numbers.'
+    - id: testes-depurar-montar-teste
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte o teste que reproduz o defeito do chamado sem contato, para guardar no projeto.
+        en: Build the test that reproduces the defect of the ticket with no contact, to keep in the project.
+      lines:
+        - 'def test_chamado_sem_contato():'
+        - '    chamado = {"hoje": 20, "ultimo_contato": None}'
+        - '    dias = dias_parado(chamado)'
+        - '    assert dias is None'
+      wrongFeedback:
+        pt: Prepare o caso que falhou, chame a função e só então confira.
+        en: Arrange the case that failed, call the function and only then assert.
+      explanation:
+        pt: Rode o teste antes de corrigir e veja a falha. Assim você sabe que ele pega esse defeito, e não outro.
+        en: Run the test before fixing and see the failure. That way you know it catches this defect, and not another one.
+    - id: testes-depurar-engolido
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: Um dos valores da lista veio estragado. O que o programa mostra?
+        en: One of the values in the list came damaged. What does the program show?
+      code: |-
+        total = 0
+        for valor in ["10", "1O", "5"]:
+            try:
+                total = total + int(valor)
+            except ValueError:
+                pass
+        print(total)
+      options:
+        - id: quinze
+          correct: true
+          code: '15'
+        - id: vinte-cinco
+          code: '25'
+          feedback:
+            pt: O segundo valor tem a letra O no lugar do zero. O int não o entende.
+            en: The second value has the letter O instead of a zero. The int function cannot read it.
+        - id: dez
+          code: '10'
+          feedback:
+            pt: O erro não interrompe o laço, porque foi capturado. O 5 ainda é somado.
+            en: The error does not stop the loop, because it was caught. The 5 is still added.
+        - id: erro
+          text: { pt: 'Um ValueError na tela', en: 'A ValueError on the screen' }
+          feedback:
+            pt: Seria melhor que aparecesse. O except com pass o esconde.
+            en: It would be better if it showed. The except with pass hides it.
+      explanation:
+        pt: O total sai errado, sem aviso nenhum. No lugar do `pass`, mostre qual valor foi ignorado, ou deixe o erro parar o programa.
+        en: The total comes out wrong, with no warning at all. Instead of `pass`, show which value was skipped, or let the error stop the program.
+    - id: testes-depurar-vf-tres
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: você mudou três coisas de uma vez e o erro sumiu, então as três mudanças eram necessárias.'
+        en: 'True or false: you changed three things at once and the error went away, so the three changes were needed.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Talvez uma só tenha resolvido, e as outras podem trazer problemas novos.
+        en: It is false. Maybe only one of them solved it, and the others may bring new problems.
+      justifications:
+        - id: nao-sabe
+          correct: true
+          text:
+            {
+              pt: 'Não dá para saber qual das três resolveu',
+              en: 'There is no way to know which of the three solved it',
+            }
+        - id: sozinho
+          text:
+            {
+              pt: 'Um erro que some costuma ter sumido sozinho',
+              en: 'An error that goes away usually went away by itself',
+            }
+          feedback:
+            pt: Pode acontecer, mas não é o comum. O ponto é que você misturou três testes em um.
+            en: It can happen, but it is not the usual case. The point is that you mixed three tests into one.
+        - id: ultima
+          text:
+            {
+              pt: 'Só a última mudança conta para o resultado',
+              en: 'Only the last change counts for the result',
+            }
+          feedback:
+            pt: As três estão no código. Qualquer uma, ou uma combinação, pode ter resolvido.
+            en: All three are in the code. Any of them, or a combination, may have solved it.
+      explanation:
+        pt: Desfaça as três e refaça uma por vez, rodando a cada passo. A que fizer o erro sumir é a correção, e as outras podem sair.
+        en: Undo the three and redo one at a time, running at each step. The one that makes the error go away is the fix, and the others can go.
+    - id: testes-depurar-bug-contagem
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: "A função devia contar os chamados de cada setor. Com dois do RH e um da TI, ela mostra `{'RH': 1, 'TI': 1}`. Qual linha tem o erro?"
+        en: "The function should count the tickets of each department (setor). With two from RH and one from TI, it shows `{'RH': 1, 'TI': 1}`. Which line has the mistake?"
+      code: |-
+        def contar_por_setor(chamados):
+            totais = {}
+            for chamado in chamados:
+                setor = chamado["setor"]
+                totais[setor] = 1
+            return totais
+
+        print(contar_por_setor([{"setor": "RH"}, {"setor": "TI"}, {"setor": "RH"}]))
+      bugLine: 5
+      fix: '        totais[setor] = totais.get(setor, 0) + 1'
+      aiGenerated: true
+      lineFeedback:
+        '2':
+          pt: Começar com o dicionário vazio está certo, e fora do laço.
+          en: Starting with an empty dictionary is right, and outside the loop.
+        '6':
+          pt: O return está fora do laço, então todos os chamados são lidos.
+          en: The return is outside the loop, so every ticket is read.
+      wrongFeedback:
+        pt: Esta linha está certa. Siga o valor de totais["RH"] na primeira e na terceira volta.
+        en: This line is right. Follow the value of totais["RH"] in the first and in the third pass.
+      explanation:
+        pt: 'Na terceira volta, `totais["RH"]` já valia 1 e foi trocado por 1 de novo. O `get(setor, 0)` pega o que já havia, ou 0 se o setor é novo, e soma 1.'
+        en: 'In the third pass, `totais["RH"]` was already 1 and was replaced with 1 again. `get(setor, 0)` takes what was there, or 0 if the department is new, and adds 1.'
+    - id: testes-depurar-keyerror
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: "O script leu 300 chamados e parou com `KeyError: 'setor'`. Os 299 primeiros passaram. Qual é o próximo passo mais útil?"
+        en: "The script read 300 tickets and stopped with `KeyError: 'setor'`. The first 299 went through. What is the most useful next step?"
+      options:
+        - id: olhar
+          correct: true
+          text:
+            {
+              pt: Mostrar o chamado que falhou e ver quais campos ele tem,
+              en: Show the ticket that failed and see which fields it has,
+            }
+        - id: instalar
+          text:
+            {
+              pt: 'Reinstalar o Python, porque ele não reconhece a palavra setor',
+              en: 'Reinstall Python, because it does not recognize the word setor',
+            }
+          feedback:
+            pt: O Python leu setor 299 vezes. O que mudou foi o dado.
+            en: Python read setor 299 times. What changed was the data.
+        - id: pular
+          text:
+            {
+              pt: 'Pular esse chamado com try e pass, já que é um só em 300',
+              en: 'Skip that ticket with try and pass, since it is only one in 300',
+            }
+          feedback:
+            pt: Hoje é um. Sem saber a causa, amanhã podem ser cem, e o relatório não avisa.
+            en: Today it is one. Without knowing the cause, tomorrow it may be a hundred, and the report will not tell.
+      explanation:
+        pt: 'KeyError diz que falta a chave. Um `print(chamado)` antes da linha mostra se o campo não veio ou se veio com outro nome, como `Setor`.'
+        en: 'KeyError says the key is missing. A `print(chamado)` before the line shows whether the field did not come or came with another name, such as `Setor`.'
+    - id: testes-depurar-metade
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O site do banco não abre no navegador de um usuário. Sem as extensões, abre. Ele tem 16 extensões, e uma só causa o problema. Qual é o jeito mais rápido de achar qual?'
+        en: 'The bank site does not open in the browser of a user. Without the extensions, it opens. He has 16 extensions, and only one causes the problem. What is the fastest way to find it?'
+      options:
+        - id: metade
+          correct: true
+          text:
+            {
+              pt: 'Ligar 8, testar e repetir com a metade que tem o problema',
+              en: 'Turn on 8, test and repeat with the half that has the problem',
+            }
+        - id: uma
+          text:
+            {
+              pt: 'Ligar uma por vez, na ordem da lista, até o site parar de abrir',
+              en: 'Turn on one at a time, in list order, until the site stops opening',
+            }
+          feedback:
+            pt: Funciona, mas pode levar até 15 testes. Cortando pela metade, são 4.
+            en: It works, but it can take up to 15 tests. Cutting in half, it takes 4.
+        - id: todas
+          text:
+            {
+              pt: 'Remover todas e instalar de novo só as que ele lembrar',
+              en: 'Remove them all and install again only the ones he remembers',
+            }
+          feedback:
+            pt: O site abriria, mas a extensão culpada pode voltar, e ninguém saberia qual é.
+            en: The site would open, but the guilty extension may come back, and no one would know which one it is.
+      explanation:
+        pt: 'De 16 para 8, 4, 2 e 1: quatro testes. É a mesma ideia do `git bisect`, que acha o commit que trouxe um defeito.'
+        en: 'From 16 to 8, 4, 2 and 1: four tests. It is the same idea as `git bisect`, which finds the commit that brought in a defect.'
+    - id: testes-depurar-plano
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'Chega um chamado: "o script de relatório não funciona desde ontem". Só isso. Escreva o seu plano, do primeiro contato até fechar o chamado.'
+        en: 'A ticket arrives: "the report script has not worked since yesterday". Nothing else. Write your plan, from the first contact to closing the ticket.'
+      modelAnswer:
+        pt: '1) Perguntar o que aparece na tela, com o texto completo do erro, e o que a pessoa esperava. 2) Rodar o mesmo script com os mesmos dados, para ver a falha. 3) Ver o que mudou desde anteontem: `git log`, dados novos, senha, atualização. 4) Reduzir ao menor caso que falha. 5) Escrever uma hipótese e testar uma mudança por vez, desfazendo o que não ajudar. 6) Corrigir, guardar um teste para o caso e pedir que a pessoa confirme. 7) Registrar a causa no chamado.'
+        en: '1) Ask what shows on the screen, with the full text of the error, and what the person expected. 2) Run the same script with the same data, to see the failure. 3) See what changed since the day before yesterday: `git log`, new data, password, update. 4) Reduce to the smallest case that fails. 5) Write a hypothesis and test one change at a time, undoing what does not help. 6) Fix it, keep a test for the case and ask the person to confirm. 7) Record the cause in the ticket.'
+      rubric:
+        - {
+            pt: Pede o erro exato e reproduz antes de mexer,
+            en: Asks for the exact error and reproduces it before touching anything,
+          }
+        - {
+            pt: Pergunta o que mudou desde que funcionava,
+            en: Asks what changed since it last worked,
+          }
+        - { pt: Testa uma hipótese por vez, en: Tests one hypothesis at a time }
+        - {
+            pt: 'Termina com um teste ou um registro da causa',
+            en: 'Ends with a test or a record of the cause',
+          }
+      explanation:
+        pt: O plano serve para código, rede ou impressora. O que muda é a ferramenta, não a ordem das perguntas.
+        en: The plan works for code, networks or printers. What changes is the tool, not the order of the questions.
+  takeaways:
+    - pt: 'Leia o traceback de baixo para cima: o que houve, onde e quem chamou.'
+      en: 'Read the traceback from the bottom up: what happened, where and who called it.'
+    - pt: 'Reproduza, reduza e teste uma mudança por vez.'
+      en: 'Reproduce, reduce and test one change at a time.'
+    - pt: Esconder um erro com except e pass só adia o problema.
+      en: Hiding an error with except and pass only delays the problem.
+    - pt: Cada defeito corrigido deixa um teste guardado.
+      en: Each defect you fix leaves a test behind.

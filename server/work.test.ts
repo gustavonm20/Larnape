@@ -205,6 +205,17 @@ describe('work notes', () => {
 });
 
 describe('work tickets', () => {
+  it('does not make a second ticket when the same one is sent again', async () => {
+    const { me, other } = await workApp();
+    const body = { title: 'Sem rede', room: 'Sala 3', clientId: uuid(7) };
+    const first = await me.post('/api/work/tickets', body);
+    const again = await me.post('/api/work/tickets', body);
+    expect(again.json.id).toBe(first.json.id);
+    expect((await me.get('/api/work/tickets')).json).toHaveLength(1);
+    // Another person may have the same id by chance: it is another ticket.
+    expect((await other.post('/api/work/tickets', body)).json.id).not.toBe(first.json.id);
+  });
+
   it('creates a ticket with the priority of the matrix and a "created" event', async () => {
     const { me } = await workApp();
     const made = await me.post('/api/work/tickets', {
@@ -218,6 +229,7 @@ describe('work tickets', () => {
     expect(view).toMatchObject({
       title: 'Sem internet no 2º andar',
       type: 'service',
+      room: '',
       category: 'Rede',
       impact: 1,
       urgency: 1,
@@ -254,6 +266,7 @@ describe('work tickets', () => {
       title: 'alta mais recente',
       type: 'service',
       category: '',
+      room: '',
       status: 'new',
       priority: 2,
       createdAt: expect.any(String),

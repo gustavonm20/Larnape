@@ -248,6 +248,8 @@ export const ticket = sqliteTable('ticket', {
   description: text('description').notNull().default(''),
   type: text('type').$type<TicketType>().notNull().default('service'),
   requester: text('requester').notNull().default(''),
+  /** Where it is: "Sala 12", "Recepção" (0009). */
+  room: text('room').notNull().default(''),
   category: text('category').notNull().default(''),
   impact: integer('impact').$type<ImpactLevel>().notNull().default(2),
   urgency: integer('urgency').$type<ImpactLevel>().notNull().default(2),
@@ -261,6 +263,8 @@ export const ticket = sqliteTable('ticket', {
   resolvedAt: text('resolved_at'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
+  /** Made on the device, unique for each person (0010). */
+  clientId: text('client_id'),
 });
 
 export const ticketEvent = sqliteTable('ticket_event', {

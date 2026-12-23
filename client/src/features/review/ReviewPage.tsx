@@ -18,15 +18,17 @@ import { useI18n } from '../../i18n/index.tsx';
 import { playCue } from '../../lib/audio.ts';
 import { api, errorMessage, queryKeys, useActivePerson } from '../../lib/api.ts';
 import { cn } from '../../lib/cn.ts';
+import { topicLabel, topicSeries } from '../../lib/topics.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { isTypingTarget } from '../../app/shortcuts.tsx';
 import { localDay } from '../../../../shared/domain/calendar.ts';
+import { startActiveClock, type ActiveClock } from '../../lib/activeTime.ts';
 import type { ReviewRating } from '../../../../shared/domain/review.ts';
 import type { QueueCard, ReviewQueue } from '../../../../shared/schemas/review.ts';
 import { countdown } from '../../lib/labels.ts';
-import { RATINGS, RATING_LABELS, intervalLabel, topicLabel, topicTone } from './parts.tsx';
+import { RATINGS, RATING_LABELS, intervalLabel } from './parts.tsx';
 
-type Sitting = { id: Promise<number>; known: number | null; startedAt: number } | null;
+type Sitting = { id: Promise<number>; known: number | null; clock: ActiveClock } | null;
 
 /**
  * Closes the open "review" study session, if any, with the minutes spent.
@@ -36,8 +38,9 @@ function closeSitting(session: { current: Sitting }, client: QueryClient, closin
   const open = session.current;
   if (!open) return;
   session.current = null;
+  open.clock.stop();
   const finish = {
-    minutes: Math.round((Date.now() - open.startedAt) / 60_000),
+    minutes: open.clock.minutes(),
     scenesCompleted: 0,
     completed: false,
   };
@@ -47,7 +50,10 @@ function closeSitting(session: { current: Sitting }, client: QueryClient, closin
   }
   void open.id
     .then((id) => api.finishSession(id, finish))
-    .then(() => client.invalidateQueries({ queryKey: queryKeys.progress }))
+    .then(() => {
+      void client.invalidateQueries({ queryKey: queryKeys.progress });
+      void client.invalidateQueries({ queryKey: queryKeys.report });
+    })
     .catch(() => {});
 }
 
@@ -74,7 +80,7 @@ function useReviewSitting() {
       const sitting = {
         id: api.startSession({ activityId: 'ensaios', kind: 'review' }).then((r) => r.id),
         known: null as number | null,
-        startedAt: Date.now(),
+        clock: startActiveClock(),
       };
       void sitting.id.then((id) => (sitting.known = id)).catch(() => {});
       session.current = sitting;
@@ -122,12 +128,12 @@ function Flashcard({
         <div
           className={cn(
             'scanlines flex min-h-40 flex-col justify-between gap-6 px-6 py-6 text-ink sm:min-h-56 sm:gap-8 sm:px-10 sm:py-10',
-            BAR_FILL[topicTone(card.topic)],
+            BAR_FILL[topicSeries(card.topic)],
           )}
         >
           <p className="flex items-center gap-2 text-sm font-bold">
             <Icon name="cards" size={18} />
-            {topicLabel(card.topic, t)}
+            {t(topicLabel(card.topic))}
           </p>
           <p
             aria-label={t('Frente do card')}
@@ -191,7 +197,7 @@ function Flashcard({
 }
 
 export function ReviewPage() {
-  usePageTitle('Ensaios');
+  usePageTitle('Revisão');
   const { t } = useI18n();
   const person = useActivePerson();
   const client = useQueryClient();
@@ -218,6 +224,7 @@ export function ReviewPage() {
       shownAt.current = Date.now();
       client.setQueryData(queryKeys.review, queue);
       void client.invalidateQueries({ queryKey: queryKeys.cards });
+      void client.invalidateQueries({ queryKey: queryKeys.report });
       if (queue.queue.length === 0) {
         playCue('sceneEnd', person?.settings.sound ?? false);
         sitting.finish();
@@ -274,7 +281,7 @@ export function ReviewPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <PageHeader
-        title={t('Ensaios')}
+        title={t('Revisão')}
         lead={t(
           'Revisão espaçada: cada card volta perto do dia em que você o esqueceria. Poucos minutos por dia bastam.',
         )}
@@ -344,7 +351,7 @@ export function ReviewPage() {
       ) : (
         <section aria-labelledby="concluido" className="space-y-3">
           <h2 id="concluido" className="text-xl">
-            {stopped && card ? t('Por hoje é isso') : t('Ensaio do dia concluído')}
+            {stopped && card ? t('Por hoje é isso') : t('Revisão do dia concluída')}
           </h2>
           <p className="max-w-[65ch] text-muted">
             {stopped && card

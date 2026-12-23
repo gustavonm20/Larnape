@@ -6,7 +6,7 @@ import {
   nextPlacementItem,
   placementLevel,
   placementTarget,
-  skippableEpisodes,
+  skippableLessons,
   type PlacementItem,
   type PlacementStep,
 } from './placement.ts';
@@ -81,7 +81,7 @@ describe('placement test', () => {
       { id: 'sql-3', topic: 'sql', level: 3 },
       { id: 'git-1', topic: 'git', level: 1 },
     ];
-    expect(skippableEpisodes(episodes, 'sql', 3).map((e) => e.id)).toEqual(['sql-1']);
-    expect(skippableEpisodes(episodes, 'sql', 0)).toEqual([]);
+    expect(skippableLessons(episodes, 'sql', 3).map((e) => e.id)).toEqual(['sql-1']);
+    expect(skippableLessons(episodes, 'sql', 0)).toEqual([]);
   });
 });

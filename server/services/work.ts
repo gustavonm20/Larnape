@@ -336,6 +336,7 @@ const toSummary = (row: TicketRow): TicketSummary => ({
   title: row.title,
   type: row.type,
   category: row.category,
+  room: row.room,
   status: row.status,
   priority: row.priority,
   createdAt: row.createdAt,
@@ -446,6 +447,14 @@ export async function createTicket(
   now: Date,
 ): Promise<number> {
   const { source, ...fields } = input;
+  if (fields.clientId) {
+    const sent = await db
+      .select({ id: ticket.id })
+      .from(ticket)
+      .where(and(eq(ticket.personId, personId), eq(ticket.clientId, fields.clientId)))
+      .get();
+    if (sent) return sent.id;
+  }
   let description = fields.description;
   if (source) {
     const note = await noteOf(db, personId, source.id);
@@ -493,6 +502,7 @@ const TICKET_FIELDS = [
   'description',
   'type',
   'requester',
+  'room',
   'category',
   'impact',
   'urgency',

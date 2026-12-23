@@ -33,7 +33,14 @@ import {
   type ProfileUpdate,
 } from '../../../shared/schemas/api.ts';
 import type { OnboardingInput, Profile, Settings } from '../../../shared/schemas/profile.ts';
-import type { EpisodeSummary, PlayableEpisode } from '../../../shared/schemas/episode.ts';
+import type { DeckTopic } from '../../../shared/schemas/content.ts';
+import type {
+  LessonPage,
+  PracticeRound,
+  StudyToday,
+  TopicPage,
+} from '../../../shared/schemas/lesson.ts';
+import type { DayReport } from '../../../shared/schemas/report.ts';
 import type {
   EditRoomView,
   PlacementBank,
@@ -182,9 +189,13 @@ export const api = {
   recordAttempt: (input: AttemptInput) => request<{ id: number }>('POST', '/api/attempts', input),
   finishSession: (id: number, finish: SessionFinish, keepalive = false) =>
     request<SessionResult>('POST', `/api/sessions/${id}/finish`, finish, { keepalive }),
-  episodes: () => request<EpisodeSummary[]>('GET', '/api/episodes'),
-  episode: (id: string) =>
-    request<PlayableEpisode>('GET', `/api/episodes/${encodeURIComponent(id)}`),
+  // Topics, lessons, practice and the report of the day (docs/adr/0023).
+  study: () => request<StudyToday>('GET', '/api/study'),
+  topic: (topic: string) => request<TopicPage>('GET', `/api/topics/${encodeURIComponent(topic)}`),
+  lesson: (id: string) => request<LessonPage>('GET', `/api/lessons/${encodeURIComponent(id)}`),
+  practice: (topic: DeckTopic | 'mixed') => request<PracticeRound>('GET', `/api/practice/${topic}`),
+  report: (day?: string) =>
+    request<DayReport>('GET', day ? `/api/report?day=${day}` : '/api/report'),
   editRoom: () => request<EditRoomView>('GET', '/api/edit-room'),
   placementTopics: () => request<PlacementTopic[]>('GET', '/api/placement'),
   placementBank: (topic: string) =>
@@ -207,9 +218,11 @@ export const api = {
     request<WorkNote>('POST', `/api/work/notes/${encodeURIComponent(id)}/restore`),
   tickets: () => request<TicketSummary[]>('GET', '/api/work/tickets'),
   ticket: (id: number) => request<TicketView>('GET', `/api/work/tickets/${id}`),
-  createTicket: (input: TicketCreate) => request<TicketView>('POST', '/api/work/tickets', input),
+  // With the PC off, a phone would wait a long time: give up and say so.
+  createTicket: (input: TicketCreate) =>
+    request<TicketView>('POST', '/api/work/tickets', input, { timeout: PATIENCE_MS }),
   patchTicket: (id: number, patch: TicketPatch) =>
-    request<TicketView>('PATCH', `/api/work/tickets/${id}`, patch),
+    request<TicketView>('PATCH', `/api/work/tickets/${id}`, patch, { timeout: PATIENCE_MS }),
   commentTicket: (id: number, text: string) =>
     request<TicketView>('POST', `/api/work/tickets/${id}/comments`, { text }),
   // Phones paired with this PC (docs/adr/0022).
@@ -229,8 +242,12 @@ export const queryKeys = {
   review: ['review'] as const,
   cards: ['cards'] as const,
   activities: ['activities'] as const,
-  episodes: ['episodes'] as const,
-  episode: (id: string) => ['episode', id] as const,
+  study: ['study'] as const,
+  topic: (topic: string) => ['study', 'topic', topic] as const,
+  lesson: (id: string) => ['study', 'lesson', id] as const,
+  /** Every report; the one of a day adds the day. */
+  report: ['report'] as const,
+  reportOf: (day: string | null) => ['report', day ?? 'today'] as const,
   editRoom: ['edit-room'] as const,
   placement: ['placement'] as const,
   placementBank: (topic: string) => ['placement', topic] as const,

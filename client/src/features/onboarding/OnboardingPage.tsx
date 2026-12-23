@@ -98,7 +98,7 @@ function PreviewStep({ profile, settings }: { profile: Profile; settings: Settin
     queryFn: () => api.previewPlan(profile),
   });
 
-  if (preview.isPending) return <Spinner label={t('Gerando seu roteiro…')} />;
+  if (preview.isPending) return <Spinner label={t('Montando seu plano…')} />;
   if (preview.isError) {
     return (
       <div className="space-y-3">
@@ -374,11 +374,11 @@ function OnboardingContent({
             <Clapper size={84} mood="cheer" className="shrink-0" />
             <div className="space-y-2">
               <p className="font-display text-[clamp(1.75rem,1.2rem+2.4vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.02em]">
-                {addingPerson ? t('Uma nova pessoa no elenco.') : t('Sua carreira é uma série.')}
+                {addingPerson ? t('Uma nova pessoa no Larnape.') : t('Sua carreira é uma série.')}
               </p>
               <p className="text-muted">
                 {t(
-                  'Aprenda para subir, um episódio por vez. Este começo leva uns 5 minutos, e o plano se ajusta às suas respostas.',
+                  'Aprenda para subir, uma lição por vez. Este começo leva uns 5 minutos, e o plano se ajusta às suas respostas.',
                 )}
               </p>
             </div>

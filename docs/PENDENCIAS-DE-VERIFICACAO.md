@@ -2,7 +2,7 @@
 
 Tudo que o app usa ou cita sem ter sido conferido numa fonte primária. A regra do projeto: **nunca inventar** URL, ID de vídeo, data, preço ou estatística. O que está aqui aparece no app com o status do relatório, a ressalva e, quando houver link, "link não verificado".
 
-Referência dos dados: **dez/2026**. Atualizado em 14/12/2026 (fim da Fase 1).
+Referência dos dados: **dez/2026**. Atualizado em 23/12/2026.
 
 Como usar esta lista: ao conferir um item, anote a data, a fonte (página oficial) e o que mudou. Depois corrija o conteúdo em `content/` e tire o item daqui (ou marque como resolvido).
 
@@ -11,7 +11,10 @@ Como usar esta lista: ao conferir um item, anote a data, a fonte (página oficia
 | Item | Onde aparece | Situação |
 |---|---|---|
 | Nenhuma fonte do relatório traz URL | Todo o conteúdo | O relatório cita as fontes só pelo nome. O app ainda não abriu nenhuma página. Todo link futuro entra com `link_verificado: false` até ser aberto. |
-| IDs de vídeo | Fase 3 em diante | Nenhum ID entra sem verificação. Sem ID verificado, o app manda para a página oficial do curso. |
+| Vídeos do YouTube | `content/videos.yaml` | Cada um foi aberto na data de `verifiedOn` (título, canal e duração). Vídeo pode sair do ar: rode `npm run videos:check` de tempos em tempos. Ninguém assistiu a todos do começo ao fim. |
+| Vídeos de inglês | Aulas de inglês | Só a lição de se apresentar tem vídeo (2). As outras 9 ficaram sem, porque a conferência desse lote foi interrompida. Nenhum candidato sem conferência entrou no arquivo. |
+| Lições escritas por IA | `content/licoes/` | Revisadas por amostragem, e os exercícios de saída de Python foram executados. Ao achar um erro, corrija no YAML. Os comandos de Active Directory não foram rodados num domínio de verdade. |
+| Pronúncia dos áudios de inglês | Aulas de inglês | A voz é a do navegador e muda em cada aparelho. Conferir no celular "can't" e "fifteen", que são a resposta de dois exercícios. |
 | Recursos marcados no relatório como não verificados | Fase 3 (trilhas) | Kaggle Learn SQL, SQLBolt, CS50P, The Odin Project, freeCodeCamp, GitHub Skills, Exercism, entre outros. Manter o status "não verificado" até conferir. |
 
 ## 2. Datas dos marcos (`content/marcos.yaml`)
@@ -69,7 +72,7 @@ Desde o onboarding para qualquer pessoa (ADR 0012), o app faz algumas sugestões
 
 O relatório de carreira cita um relatório anterior que não está disponível. Ficam marcados como **"Aguardando relatório anterior"**:
 
-- a trilha de Cloud;
+- a trilha de Cloud (as lições de conceitos já existem, ADR 0023);
 - o catálogo de cursos de redes;
 - o roteiro e o fundamento Azure.
 

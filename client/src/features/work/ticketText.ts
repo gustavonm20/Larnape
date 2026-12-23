@@ -15,6 +15,7 @@ export function ticketText(ticket: TicketView, t: I18n['t']): string {
     `${t('Prioridade')}: ${ticket.priority} (${priorityWord(ticket.priority, t)})`,
     `${t('Status')}: ${t(STATUS_LABELS[ticket.status])}`,
   ];
+  if (ticket.room.trim()) lines.push(`${t('Sala ou local')}: ${ticket.room.trim()}`);
   if (ticket.requester.trim()) lines.push(`${t('Solicitante')}: ${ticket.requester.trim()}`);
   if (ticket.minutes !== null)
     lines.push(`${t('Tempo gasto')}: ${t('{n} min', { n: ticket.minutes })}`);

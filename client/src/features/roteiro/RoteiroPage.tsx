@@ -129,7 +129,7 @@ function EditMilestoneDialog({
 }
 
 export function RoteiroPage() {
-  usePageTitle('Seu roteiro');
+  usePageTitle('Seu plano');
   const { t, date } = useI18n();
   const { data, isPending, isLoadingError, error } = usePlan();
   const person = useActivePerson();
@@ -137,10 +137,10 @@ export function RoteiroPage() {
   const recalculate = useRecalculateMilestones();
   const [editing, setEditing] = useState<Milestone | null>(null);
 
-  if (isPending) return <Spinner label={t('Montando seu roteiro…')} />;
+  if (isPending) return <Spinner label={t('Montando seu plano…')} />;
   if (isLoadingError) {
     return (
-      <Callout tone="danger" role="alert" title={t('Não foi possível carregar o roteiro')}>
+      <Callout tone="danger" role="alert" title={t('Não foi possível carregar o plano')}>
         {errorMessage(error, t)}
       </Callout>
     );
@@ -187,9 +187,9 @@ export function RoteiroPage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        title={t('Seu roteiro')}
+        title={t('Seu plano')}
         lead={t(
-          'O plano até {date}, feito a partir das suas respostas e gerado em {start}. As datas são um ritmo sugerido: cada episódio abre quando você conclui os anteriores.',
+          'O plano até {date}, feito a partir das suas respostas e gerado em {start}. As datas são um ritmo sugerido: elas nunca trancam nada.',
           { date: date(plan.deadline.date, 'month'), start: date(planStart) },
         )}
       >

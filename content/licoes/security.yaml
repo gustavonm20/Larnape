@@ -1,0 +1,2410 @@
+# Lições de segurança básica (docs/adr/0023), só de defesa: reconhecer, prevenir, responder e avisar.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Endereços e nomes são só de documentação: exemplo.com.br, example.com, *.example e 198.51.100.x.
+# A parte de senhas segue as ideias do NIST SP 800-63B (revisão 4), conferidas em 22/12/2026.
+
+- id: seguranca-senhas-mfa
+  topic: security
+  level: 1
+  group: { pt: Contas e golpes, en: Accounts and scams }
+  title:
+    pt: 'Senhas longas, uma por conta, e um segundo fator'
+    en: 'Long passwords, one per account, and a second factor'
+  summary:
+    pt: Saiba o que deixa uma senha forte e por que ela não basta sozinha.
+    en: Learn what makes a password strong and why it is not enough by itself.
+  objectives:
+    - pt: Comparar senhas pelo que realmente as deixa fortes
+      en: Compare passwords by what really makes them strong
+    - pt: Explicar por que cada conta precisa de uma senha própria
+      en: Explain why each account needs its own password
+    - pt: Escolher um segundo fator e reagir a um pedido que você não fez
+      en: Choose a second factor and react to a request you did not make
+  intro:
+    pt: '"Minha senha venceu, então troquei `Inverno@1` por `Inverno@2`." Ela tem maiúscula, número e símbolo, e passa em todas as regras do sistema. Também é uma das primeiras coisas que alguém tentaria depois de descobrir a anterior. O que faltou não foi um símbolo.'
+    en: '"My password expired, so I changed `Inverno@1` to `Inverno@2`." It has a capital letter, a number and a symbol, and it passes every rule of the system. It is also one of the first things someone would try after finding out the previous one. What was missing was not a symbol.'
+  content:
+    - heading: { pt: Tamanho vale mais que símbolo, en: Length beats symbols }
+    - table:
+        head:
+          - { pt: Senha, en: Password }
+          - { pt: Como foi feita, en: How it was made }
+          - { pt: Resultado, en: Result }
+        rows:
+          - - Inverno@2
+            - {
+                pt: 'Palavra comum, símbolo e número no fim',
+                en: 'Common word, symbol and number at the end',
+              }
+            - { pt: 'Curta e previsível', en: 'Short and predictable' }
+          - - 'S3nh@'
+            - {
+                pt: 'Troca de letras por símbolos parecidos',
+                en: 'Letters swapped for similar symbols',
+              }
+            - { pt: 'Programas já testam essas trocas', en: 'Programs already try those swaps' }
+          - - cadeira-lua-trator-mingau
+            - { pt: 'Quatro palavras sorteadas, sem relação', en: 'Four random, unrelated words' }
+            - { pt: 'Longa e fácil de lembrar', en: 'Long and easy to remember' }
+    - text:
+        pt: 'Cada caractere a mais **multiplica** as combinações que alguém teria que testar. Doze letras minúsculas sorteadas têm mais combinações do que oito caracteres sorteados entre letras, números e símbolos. E a palavra que importa é "sorteadas": o nome do time com o ano é longo, mas não é surpresa.'
+        en: 'Each extra character **multiplies** the combinations someone would have to try. Twelve random lowercase letters have more combinations than eight random characters among letters, numbers and symbols. And the word that matters is "random": your team name plus the year is long, but it is no surprise.'
+    - check:
+        id: seguranca-senhas-mfa-melhor
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Qual destas seria a melhor senha para uma conta nova?
+          en: Which of these would be the best password for a new account?
+        options:
+          - id: palavras
+            correct: true
+            code: girafa-balde-violino-neve
+          - id: trocas
+            code: P@ssw0rd!
+            feedback:
+              pt: É a palavra "password" com trocas conhecidas. Está em toda lista de senhas comuns.
+              en: It is the word "password" with well-known swaps. It is in every list of common passwords.
+          - id: empresa
+            code: ExemploTecnologia2027
+            feedback:
+              pt: É longa, mas junta o nome da empresa e o ano, coisas que qualquer um associaria a você.
+              en: It is long, but it joins the company name and the year, things anyone would link to you.
+        explanation:
+          pt: Quatro palavras sorteadas são longas e não dizem nada sobre você. Só não use esta, porque ela já foi publicada aqui.
+          en: Four random words are long and say nothing about you. Just do not use this one, because it has been published here.
+    - heading: { pt: Uma senha para cada conta, en: One password for each account }
+    - text:
+        pt: 'Uma loja pequena onde você comprou uma vez vaza os cadastros. Quem pega essa lista testa o mesmo e-mail e a mesma senha em outros lugares: caixa de e-mail, banco, trabalho. Se você repete a senha, o vazamento de um site abre todos. **A senha pode ser ótima, e mesmo assim não ser mais segredo.**'
+        en: 'A small shop where you bought something once leaks its customer records. Whoever gets that list tries the same email and password elsewhere: email, bank, work. If you reuse the password, a leak at one site opens them all. **The password may be great and still not be a secret anymore.**'
+    - text:
+        pt: 'Ninguém decora cinquenta senhas. Por isso existe o **gerenciador de senhas**: ele cria, guarda e preenche uma diferente para cada site. Você decora só uma, longa, e protege o gerenciador com um segundo fator. De quebra, ele só preenche no site verdadeiro, o que ajuda contra páginas falsas.'
+        en: 'Nobody memorizes fifty passwords. That is why **password managers** exist: they create, store and fill in a different one for each site. You memorize just one, a long one, and protect the manager with a second factor. As a bonus, it only fills in on the real site, which helps against fake pages.'
+    - check:
+        id: seguranca-senhas-mfa-vf-repetir
+        type: true-false
+        difficulty: 1
+        prompt:
+          pt: 'Verdadeiro ou falso: uma senha muito forte pode ser usada em vários sites sem problema.'
+          en: 'True or false: a very strong password can be used on several sites with no problem.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Basta um dos sites vazar para todas as contas ficarem abertas.
+          en: It is false. It only takes one of the sites leaking for all the accounts to be open.
+        justifications:
+          - id: vazamento
+            correct: true
+            text:
+              pt: Se um site vazar, a mesma senha abre os outros
+              en: If one site leaks, the same password opens the others
+          - id: adivinhar
+            text:
+              pt: Senhas fortes ficam mais fáceis de adivinhar com o uso
+              en: Strong passwords get easier to guess with use
+            feedback:
+              pt: Usar não desgasta a senha. O risco é ela ser copiada de um lugar e testada em outro.
+              en: Using a password does not wear it out. The risk is having it copied from one place and tried in another.
+          - id: regras
+            text:
+              pt: Cada site exige regras diferentes para a senha
+              en: Each site has different rules for passwords
+            feedback:
+              pt: Isso pode acontecer, mas não é o motivo. Mesmo com regras iguais, repetir é arriscado.
+              en: That may happen, but it is not the reason. Even with the same rules, reusing is risky.
+        explanation:
+          pt: Uma senha por conta faz cada vazamento ficar preso ao site onde aconteceu.
+          en: One password per account keeps each leak confined to the site where it happened.
+    - heading: { pt: Trocar todo mês ajuda?, en: Does changing it every month help? }
+    - text:
+        pt: 'Quem é obrigado a trocar sempre acaba criando `Inverno@1`, `Inverno@2`, `Inverno@3`. Por isso guias atuais, como o do NIST (SP 800-63B), pedem outra coisa: senha longa, conferida contra listas de senhas comuns e vazadas, e troca **quando há sinal de que ela foi descoberta**.'
+        en: 'People who are forced to change it all the time end up with `Inverno@1`, `Inverno@2`, `Inverno@3`. That is why current guides, like the one from NIST (SP 800-63B), ask for something else: a long password, checked against lists of common and leaked ones, and changed **when there is a sign that it was found out**.'
+    - warning:
+        pt: 'Isso não é licença para ignorar a regra da sua empresa. Se ela manda trocar, troque por uma senha nova de verdade, criada pelo gerenciador, e não pela antiga com o número seguinte.'
+        en: 'This is not a license to ignore the rule at your company. If it says to change, change to a truly new password, created by the manager, and not to the old one with the next number.'
+    - heading: { pt: O segundo fator, en: The second factor }
+    - text:
+        pt: 'Senha é algo que você **sabe**. O segundo fator pede uma prova de outro tipo: algo que você **tem** (celular, chave) ou algo que você **é** (digital, rosto). Isso é o **MFA**. Quem descobrir a sua senha ainda para na segunda porta.'
+        en: 'A password is something you **know**. The second factor asks for another kind of proof: something you **have** (phone, key) or something you **are** (fingerprint, face). That is **MFA**. Whoever finds out your password still gets stopped at the second door.'
+    - table:
+        head:
+          - { pt: Segundo fator, en: Second factor }
+          - { pt: O que saber, en: What to know }
+        rows:
+          - - { pt: Chave de segurança ou passkey, en: Security key or passkey }
+            - {
+                pt: 'O mais forte: não funciona em página falsa',
+                en: 'The strongest: it does not work on a fake page',
+              }
+          - - { pt: Código em um aplicativo, en: Code in an app }
+            - {
+                pt: 'Bom. Mas o código pode ser digitado em uma página falsa',
+                en: 'Good. But the code can be typed into a fake page',
+              }
+          - - { pt: Aviso para aprovar no celular, en: Prompt to approve on the phone }
+            - {
+                pt: 'Bom, se você só aprova o que pediu',
+                en: 'Good, as long as you only approve what you asked for',
+              }
+          - - { pt: Código por SMS, en: Code by text message }
+            - {
+                pt: 'O mais fraco da lista, e ainda bem melhor que nada',
+                en: 'The weakest on the list, and still much better than nothing',
+              }
+    - check:
+        id: seguranca-senhas-mfa-aviso-noite
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'São 22h e você está no sofá. O celular pede para aprovar uma entrada na sua conta do trabalho. Você não estava entrando em nada. O que fazer?'
+          en: 'It is 10 p.m. and you are on the couch. Your phone asks you to approve a sign-in to your work account. You were not signing in to anything. What do you do?'
+        options:
+          - id: negar
+            correct: true
+            text:
+              pt: Negar, trocar a senha e avisar a equipe de segurança
+              en: Deny it, change the password and tell the security team
+          - id: aprovar
+            text:
+              pt: Aprovar, porque deve ser o e-mail sincronizando
+              en: Approve it, because it is probably the email syncing
+            feedback:
+              pt: Aprovar abre a porta para quem está do outro lado. Só aprove o que você acabou de pedir.
+              en: Approving opens the door to whoever is on the other side. Only approve what you have just asked for.
+          - id: ignorar
+            text:
+              pt: Ignorar, porque sem aprovação ninguém entra
+              en: Ignore it, because without approval nobody gets in
+            feedback:
+              pt: O segundo fator segurou, mas o aviso sugere que alguém já sabe a sua senha.
+              en: The second factor held, but the prompt suggests that someone already knows your password.
+        explanation:
+          pt: 'O pedido costuma aparecer só depois da senha certa. Então trate a senha como descoberta: troque e avise a equipe.'
+          en: 'The prompt usually shows up only after the right password. So treat the password as found out: change it and tell the team.'
+    - tip:
+        pt: 'No suporte, você nunca precisa saber a senha de ninguém. Se a pessoa oferecer, recuse com gentileza. E, antes de redefinir uma senha ou um segundo fator, confirme quem está pedindo por um contato que já estava no cadastro.'
+        en: "In support, you never need to know anyone's password. If the person offers it, politely refuse. And before resetting a password or a second factor, confirm who is asking through a contact that was already on record."
+  practice:
+    - id: seguranca-senhas-mfa-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada problema à proteção que o resolve.
+        en: Match each problem to the protection that solves it.
+      pairs:
+        - id: vazou
+          left:
+            {
+              text:
+                {
+                  pt: Um site vazou a minha senha e eu a uso em outros,
+                  en: A site leaked my password and I use it on others,
+                },
+            }
+          right: { text: { pt: Uma senha para cada conta, en: One password for each account } }
+          feedback:
+            pt: O estrago se espalha porque a senha é a mesma. Com uma por conta, ele para no primeiro site.
+            en: The damage spreads because the password is the same. With one per account, it stops at the first site.
+        - id: sabem
+          left:
+            {
+              text:
+                {
+                  pt: Alguém descobriu a minha senha e tenta entrar,
+                  en: Someone found out my password and tries to get in,
+                },
+            }
+          right: { text: { pt: Segundo fator, en: Second factor } }
+          feedback:
+            pt: Quando a senha já não é segredo, o que segura é a segunda prova.
+            en: When the password is no longer a secret, the second proof is what holds.
+        - id: decorar
+          left:
+            {
+              text:
+                { pt: Não consigo decorar tantas senhas, en: I cannot memorize so many passwords },
+            }
+          right: { text: { pt: Gerenciador de senhas, en: Password manager } }
+          feedback:
+            pt: Ele guarda todas, e você decora só a principal.
+            en: It stores all of them, and you only memorize the main one.
+        - id: comum
+          left:
+            {
+              text:
+                {
+                  pt: As pessoas escolhem senhas muito usadas,
+                  en: People choose very common passwords,
+                },
+            }
+          right:
+            {
+              text:
+                {
+                  pt: Conferir com listas de senhas vazadas,
+                  en: Check against lists of leaked passwords,
+                },
+            }
+          feedback:
+            pt: O sistema pode recusar, na hora da criação, as senhas que todo mundo usa.
+            en: The system can refuse, at creation time, the passwords everybody uses.
+      explanation:
+        pt: Nenhuma proteção cobre tudo sozinha. Juntas, uma segura quando a outra falha.
+        en: No protection covers everything by itself. Together, one holds when another fails.
+    - id: seguranca-senhas-mfa-dois-fatores
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: Qual destas combinações é mesmo um segundo fator?
+        en: Which of these combinations is really a second factor?
+      options:
+        - id: senha-app
+          correct: true
+          text:
+            pt: Senha e código do aplicativo
+            en: Password and code from the app
+        - id: senha-pergunta
+          text:
+            pt: Senha e nome do primeiro animal de estimação
+            en: Password and name of your first pet
+          feedback:
+            pt: São duas coisas que você sabe. E a segunda muita gente conhece, ou está nas redes sociais.
+            en: Those are two things you know. And many people know the second one, or it is on social media.
+        - id: duas-senhas
+          text:
+            pt: Senha da rede e senha do e-mail
+            en: Network password and email password
+          feedback:
+            pt: Duas senhas são o mesmo tipo de prova, repetido.
+            en: Two passwords are the same kind of proof, twice.
+      explanation:
+        pt: 'O segundo fator precisa ser de outro tipo: algo que você sabe, mais algo que você tem ou é.'
+        en: 'The second factor must be of another kind: something you know, plus something you have or are.'
+    - id: seguranca-senhas-mfa-vf-mensal
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: obrigar todos a trocar a senha todo mês deixa a empresa mais segura.'
+        en: 'True or false: forcing everyone to change their password every month makes the company safer.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A troca forçada costuma gerar senhas fracas e previsíveis.
+        en: It is false. Forced changes tend to produce weak, predictable passwords.
+      justifications:
+        - id: variacao
+          correct: true
+          text:
+            pt: As pessoas criam variações fáceis da senha anterior
+            en: People create easy variations of the previous password
+        - id: tempo
+          text:
+            pt: Um mês é muito tempo, e o certo seria trocar toda semana
+            en: A month is too long, and the right thing would be every week
+          feedback:
+            pt: Trocar mais vezes só piora o hábito de mudar o número no fim.
+            en: Changing more often only feeds the habit of bumping the number at the end.
+        - id: nunca
+          text:
+            pt: Uma senha boa nunca precisa ser trocada
+            en: A good password never needs to be changed
+          feedback:
+            pt: Precisa, sim, quando há sinal de que alguém a descobriu.
+            en: It does, when there is a sign that someone found it out.
+      explanation:
+        pt: Troque por motivo, não por calendário. O motivo é um vazamento, um aviso estranho ou uma senha digitada em página falsa.
+        en: Change for a reason, not by the calendar. The reason is a leak, a strange prompt or a password typed into a fake page.
+    - id: seguranca-senhas-mfa-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Este programa em Python confere a regra de tamanho mínimo de um sistema. O `len` conta os caracteres. O que aparece nas duas linhas da saída, na ordem?'
+        en: 'This Python program checks the minimum length rule of a system. `len` counts the characters. What shows up on the two lines of output, in order?'
+      code: |-
+        minimo = 15
+        senhas = [
+            "P@ssw0rd!",
+            "cadeira-lua-trator-mingau",
+        ]
+        for senha in senhas:
+            print(len(senha) >= minimo)
+      options:
+        - id: certo
+          correct: true
+          code: False, True
+        - id: todas
+          code: True, True
+          feedback:
+            pt: A primeira tem só 9 caracteres. Os símbolos não a deixam mais longa.
+            en: The first one has only 9 characters. The symbols do not make it longer.
+        - id: invertido
+          code: True, False
+          feedback:
+            pt: É o contrário. A regra olha só o tamanho, e a segunda é bem mais longa.
+            en: It is the other way round. The rule only looks at length, and the second one is much longer.
+        - id: nenhuma
+          code: False, False
+          feedback:
+            pt: A segunda tem 25 caracteres, contando os hífens, e passa com folga.
+            en: The second one has 25 characters, counting the hyphens, and passes easily.
+      explanation:
+        pt: Uma regra de tamanho barra a senha curta cheia de símbolos e aceita a frase longa e simples. É o efeito que se quer.
+        en: A length rule stops the short password full of symbols and accepts the long, simple phrase. That is the effect you want.
+    - id: seguranca-senhas-mfa-politica
+      type: find-bug
+      difficulty: 3
+      aiGenerated: true
+      prompt:
+        pt: 'Você pediu a uma IA uma regra de senhas baseada nos guias atuais. Uma linha traz de volta um costume antigo que atrapalha. Qual?'
+        en: 'You asked an AI for a password policy based on current guides. One line brings back an old habit that gets in the way. Which one?'
+      code: |-
+        min_length: 15
+        max_length: 64
+        allow_paste: true
+        block_leaked_passwords: true
+        expire_every_days: 30
+        mfa: required
+      bugLine: 5
+      fix: 'change_only_if: compromised'
+      lineFeedback:
+        '3':
+          pt: 'Esta é boa: colar a senha é o que permite usar um gerenciador.'
+          en: 'This one is good: pasting the password is what makes a manager usable.'
+        '2':
+          pt: 'Esta é boa: aceitar senhas longas deixa espaço para frases.'
+          en: 'This one is good: accepting long passwords leaves room for phrases.'
+      wrongFeedback:
+        pt: Esta linha ajuda. Procure a que faria as pessoas criarem uma sequência de senhas parecidas.
+        en: This line helps. Look for the one that would make people create a series of similar passwords.
+      explanation:
+        pt: Vencer a cada 30 dias empurra as pessoas para o número seguinte. O melhor é exigir a troca quando houver sinal de que a senha foi descoberta.
+        en: Expiring every 30 days pushes people to the next number. It is better to require a change when there is a sign that the password was found out.
+    - id: seguranca-senhas-mfa-vf-sms
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: se o SMS é a única opção de segundo fator de um site, vale a pena ativar.'
+        en: 'True or false: if a text message is the only second factor a site offers, it is worth turning on.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. É o mais fraco dos segundos fatores, mas ainda barra quem só tem a senha.
+        en: It is true. It is the weakest second factor, but it still stops someone who only has the password.
+      justifications:
+        - id: barreira
+          correct: true
+          text:
+            pt: Quem só tem a senha ainda precisa passar por ele
+            en: Someone who only has the password still has to get past it
+        - id: igual
+          text:
+            pt: O SMS protege tanto quanto uma chave de segurança
+            en: A text message protects as much as a security key
+          feedback:
+            pt: Não protege tanto. O número pode ser desviado, e o código pode ser digitado em página falsa.
+            en: It does not. The number can be hijacked, and the code can be typed into a fake page.
+        - id: senha-curta
+          text:
+            pt: Com o SMS ligado, a senha pode ser curta
+            en: With text messages on, the password can be short
+          feedback:
+            pt: Um fator não desculpa o outro. Se a senha é fraca, sobra só o mais frágil dos segundos fatores.
+            en: One factor does not make up for the other. If the password is weak, all that is left is the most fragile second factor.
+      explanation:
+        pt: Ative o que houver e troque por um aplicativo ou uma chave quando o site oferecer.
+        en: Turn on what there is and move to an app or a key when the site offers it.
+    - id: seguranca-senhas-mfa-diretor
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Alguém liga para o suporte: "sou o diretor, estou no aeroporto, troquei de celular e preciso que você tire o segundo fator da minha conta agora". O que fazer?'
+        en: 'Someone calls support: "I am the director, I am at the airport, I changed phones and I need you to remove the second factor from my account right now". What do you do?'
+      options:
+        - id: retornar
+          correct: true
+          text:
+            pt: Ligar de volta para o número do cadastro dele
+            en: Call back the number on his record
+        - id: atender
+          text:
+            pt: Tirar por uma hora, porque ele é diretor e tem pressa
+            en: Remove it for an hour, because he is a director and in a hurry
+          feedback:
+            pt: Pressa e cargo são o que um golpista usaria. Uma hora sem proteção basta para o estrago.
+            en: Hurry and rank are what a scammer would use. One hour without protection is enough for the damage.
+        - id: perguntar
+          text:
+            pt: Pedir o nome completo e o setor para confirmar
+            en: Ask for the full name and department to confirm
+          feedback:
+            pt: Essas informações costumam estar na internet. Elas não provam quem está falando.
+            en: That information is often on the internet. It does not prove who is talking.
+      explanation:
+        pt: Ligar para um contato que já existia antes do pedido confirma a pessoa sem depender do que ela diz. Se for mesmo o diretor, ele vai gostar de saber que a conta é protegida.
+        en: Calling a contact that existed before the request confirms the person without relying on what they say. If it really is the director, he will be glad to know the account is protected.
+    - id: seguranca-senhas-mfa-recepcao
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Na recepção, quatro pessoas usam a mesma conta, com a senha em um papel no monitor. "Assim ninguém fica sem acesso." Qual mudança resolve melhor?'
+        en: 'At the front desk, four people use the same account, with the password on a piece of paper on the monitor. "That way nobody is left without access." Which change solves it best?'
+      options:
+        - id: individuais
+          correct: true
+          text:
+            pt: Uma conta para cada pessoa, com segundo fator
+            en: One account for each person, with a second factor
+        - id: gaveta
+          text:
+            pt: Guardar o papel com a senha em uma gaveta trancada
+            en: Keep the paper with the password in a locked drawer
+          feedback:
+            pt: A senha fica menos exposta, mas ainda não dá para saber quem fez o quê, nem tirar o acesso de uma pessoa só.
+            en: The password is less exposed, but you still cannot tell who did what, nor remove one person's access.
+        - id: complexa
+          text:
+            pt: Trocar por uma senha mais longa e colar um papel novo
+            en: Change to a longer password and put up a new piece of paper
+          feedback:
+            pt: Uma senha longa no monitor continua sendo uma senha no monitor.
+            en: A long password on the monitor is still a password on the monitor.
+      explanation:
+        pt: Com contas individuais, cada ação tem um nome, e quem sai da empresa perde o acesso sem atrapalhar os outros. Facilite a troca de usuário, ou o papel volta.
+        en: With individual accounts, every action has a name, and whoever leaves the company loses access without disturbing the others. Make switching users easy, or the paper will come back.
+    - id: seguranca-senhas-mfa-clinica
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Uma clínica pequena pede: "me dá três regras de senha para a equipe, coisa simples". Escreva as três e uma frase de motivo para cada uma.'
+        en: 'A small clinic asks: "give me three password rules for the team, something simple". Write the three and one sentence of reason for each.'
+      modelAnswer:
+        pt: '1. Use uma senha longa, de várias palavras sorteadas: tamanho protege mais que símbolo e é mais fácil de lembrar. 2. Use uma senha diferente em cada conta, guardada em um gerenciador: se um site vazar, os outros continuam fechados. 3. Ative o segundo fator, começando pelo e-mail e pelo sistema dos pacientes, e nunca aprove um pedido que você não fez: ele segura quem descobriu a senha. Não obrigue a trocar todo mês, só quando houver suspeita.'
+        en: '1. Use a long password, made of several random words: length protects more than symbols and is easier to remember. 2. Use a different password for each account, stored in a manager: if one site leaks, the others stay closed. 3. Turn on the second factor, starting with email and the patient system, and never approve a request you did not make: it holds back whoever found out the password. Do not force a monthly change, only when there is a suspicion.'
+      rubric:
+        - pt: Pede senhas longas em vez de curtas com símbolos
+          en: Asks for long passwords instead of short ones with symbols
+        - pt: Pede uma senha por conta e diz como guardar
+          en: Asks for one password per account and says how to store them
+        - pt: Inclui o segundo fator
+          en: Includes the second factor
+        - pt: Dá um motivo que alguém de fora da TI entende
+          en: Gives a reason that someone outside IT understands
+      explanation:
+        pt: Regra com motivo é seguida. Regra sem motivo é contornada com um papel no monitor.
+        en: A rule with a reason gets followed. A rule without one gets worked around with a piece of paper on the monitor.
+  takeaways:
+    - pt: Senha boa é longa e sorteada. Símbolo no fim não salva senha curta.
+      en: A good password is long and random. A symbol at the end does not save a short one.
+    - pt: Cada conta tem a própria senha, guardada em um gerenciador.
+      en: Each account has its own password, stored in a manager.
+    - pt: Troque a senha quando houver sinal de que ela foi descoberta.
+      en: Change the password when there is a sign that it was found out.
+    - pt: Nunca aprove um pedido de acesso que você não fez.
+      en: Never approve a sign-in request you did not make.
+
+- id: seguranca-phishing
+  topic: security
+  level: 2
+  group: { pt: Contas e golpes, en: Accounts and scams }
+  title:
+    pt: 'Phishing: reconhecer a isca e agir'
+    en: 'Phishing: spotting the bait and acting on it'
+  summary:
+    pt: Leia remetente, pedido e link para decidir com calma, e saiba o que fazer se alguém clicou.
+    en: Read the sender, the request and the link to decide calmly, and know what to do if someone clicked.
+  objectives:
+    - pt: Identificar os sinais de uma mensagem falsa
+      en: Identify the signs of a fake message
+    - pt: Descobrir para qual domínio um link leva de verdade
+      en: Find out which domain a link really leads to
+    - pt: Orientar quem clicou ou digitou a senha
+      en: Guide someone who clicked or typed their password
+  intro:
+    pt: 'Sexta, 17h40. "Sua caixa de e-mail será bloqueada hoje. Confirme sua senha para continuar." O logo está certo, o português está perfeito, e a página de entrada é igual à verdadeira. Três pessoas já clicaram. O que denuncia a mensagem não é um erro de escrita. É para onde o link leva e o que ela pede.'
+    en: 'Friday, 5:40 p.m. "Your mailbox will be blocked today. Confirm your password to continue." The logo is right, the writing is perfect, and the sign-in page looks just like the real one. Three people have already clicked. What gives the message away is not a spelling mistake. It is where the link leads and what it asks for.'
+  content:
+    - heading: { pt: A mensagem por partes, en: 'The message, piece by piece' }
+    - table:
+        head:
+          - { pt: Parte, en: Part }
+          - { pt: O que veio, en: What it had }
+          - { pt: O que diz, en: What it tells you }
+        rows:
+          - - { pt: Remetente, en: Sender }
+            - {
+                pt: 'Suporte de TI <ti@exemplo-suporte.example>',
+                en: 'IT Support <ti@exemplo-suporte.example>',
+              }
+            - {
+                pt: O nome qualquer um escreve. O endereço não é o da empresa,
+                en: Anyone can write the name. The address is not the company one,
+              }
+          - - { pt: Pressa, en: Hurry }
+            - { pt: '"Será bloqueada hoje"', en: '"Will be blocked today"' }
+            - { pt: Quer que você aja antes de pensar, en: It wants you to act before you think }
+          - - { pt: Pedido, en: Request }
+            - { pt: '"Confirme sua senha"', en: '"Confirm your password"' }
+            - {
+                pt: A TI não precisa da sua senha para nada,
+                en: IT does not need your password for anything,
+              }
+          - - Link
+            - exemplo.com.br.acesso.example
+            - { pt: 'Parece da empresa, mas não é', en: 'It looks like the company, but it is not' }
+    - text:
+        pt: 'Isso se chama **phishing**: uma mensagem que se passa por alguém de confiança para conseguir senha, código, dinheiro ou acesso. Três perguntas ajudam em qualquer caso: **quem** está pedindo de verdade, **o que** pede e **por que** tanta pressa.'
+        en: 'This is called **phishing**: a message pretending to be someone you trust in order to get a password, a code, money or access. Three questions help in every case: **who** is really asking, **what** they are asking for and **why** the hurry.'
+    - heading: { pt: Como ler um link, en: How to read a link }
+    - code: |-
+        A  https://portal.exemplo.com.br/conta
+
+        B  https://exemplo.com.br.acesso.example/
+      lang: links
+      caption:
+        pt: Um destes é da empresa exemplo.com.br. O outro só começa parecido.
+        en: One of these belongs to the company exemplo.com.br. The other only starts out similar.
+    - list:
+        - pt: 'Pegue só o que está entre `//` e a primeira `/` seguinte.'
+          en: 'Take only what is between `//` and the next `/`.'
+        - pt: 'Leia de trás para a frente. O dono está no **fim**, não no começo.'
+          en: 'Read it backwards. The owner is at the **end**, not at the beginning.'
+        - pt: 'Em endereços `.com.br`, o dono são as três últimas partes. Em `.com` ou `.example`, as duas últimas.'
+          en: 'In `.com.br` addresses, the owner is the last three parts. In `.com` or `.example`, the last two.'
+      ordered: true
+    - text:
+        pt: 'No link A, o fim é `exemplo.com.br`: é da empresa, e `portal` é uma parte dela. No link B, o fim é `acesso.example`: o dono é outro, que pôs o nome da empresa na frente como isca.'
+        en: 'In link A, the end is `exemplo.com.br`: it belongs to the company, and `portal` is a part of it. In link B, the end is `acesso.example`: the owner is someone else, who put the company name in front as bait.'
+    - check:
+        id: seguranca-phishing-link-certo
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Qual destes links é mesmo da empresa `exemplo.com.br`?'
+          en: 'Which of these links really belongs to the company `exemplo.com.br`?'
+        options:
+          - id: certo
+            correct: true
+            code: https://rh.exemplo.com.br/ferias
+          - id: prefixo
+            code: https://exemplo.com.br.rh.example/ferias
+            feedback:
+              pt: Leia do fim. O dono é rh.example, e exemplo.com.br está ali só para enganar.
+              en: Read from the end. The owner is rh.example, and exemplo.com.br is only there to fool you.
+          - id: hifen
+            code: https://exemplo-com-br.example/ferias
+            feedback:
+              pt: Hífen não é ponto. O dono é exemplo-com-br.example, um nome que qualquer um pode registrar.
+              en: A hyphen is not a dot. The owner is exemplo-com-br.example, a name anyone could register.
+          - id: caminho
+            code: https://ferias.example/exemplo.com.br
+            feedback:
+              pt: O que vem depois da barra é só uma página. O dono é ferias.example.
+              en: What comes after the slash is just a page. The owner is ferias.example.
+        explanation:
+          pt: Entre as barras está rh.exemplo.com.br, que termina em exemplo.com.br. O resto do link não muda o dono.
+          en: Between the slashes is rh.exemplo.com.br, which ends in exemplo.com.br. The rest of the link does not change the owner.
+    - text:
+        pt: 'O **cadeado** e o `https` só dizem que a conversa com o site é cifrada, isto é, que ninguém no meio consegue ler. Não dizem que o site é honesto. Uma página falsa também tem cadeado.'
+        en: 'The **padlock** and `https` only say that the conversation with the site is encrypted, that is, nobody in the middle can read it. They do not say the site is honest. A fake page has a padlock too.'
+    - heading: { pt: Não é só por e-mail, en: It is not only email }
+    - text:
+        pt: 'A isca também vem por SMS, WhatsApp, ligação, QR code em um cartaz ou convite para um documento. Voz e texto bem escritos podem ser gerados por IA, então "falava igual ao chefe" não prova nada. O que protege é **confirmar por outro caminho**: um telefone que você já tinha, ou o site digitado por você.'
+        en: 'The bait also comes by text message, WhatsApp, phone call, a QR code on a poster or an invitation to a document. A voice and a well-written text can be generated by AI, so "it sounded just like the boss" proves nothing. What protects you is **confirming through another channel**: a phone number you already had, or the site typed in by you.'
+    - check:
+        id: seguranca-phishing-vf-colega
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: se a mensagem veio do endereço verdadeiro de um colega, o link dela é seguro.'
+          en: 'True or false: if the message came from the real address of a colleague, its link is safe.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. A conta do colega pode ter sido invadida e estar enviando a isca sem ele saber.
+          en: It is false. The colleague's account may have been taken over and be sending the bait without them knowing.
+        justifications:
+          - id: invadida
+            correct: true
+            text:
+              pt: A conta dele pode estar nas mãos de outra pessoa
+              en: Their account may be in someone else's hands
+          - id: antivirus
+            text:
+              pt: O antivírus só confere mensagens de fora
+              en: The antivirus only checks messages from outside
+            feedback:
+              pt: Isso varia de empresa para empresa, e nenhum filtro pega tudo. O ponto é quem está usando a conta.
+              en: That varies from company to company, and no filter catches everything. The point is who is using the account.
+          - id: interno
+            text:
+              pt: Colegas não deveriam mandar links por e-mail
+              en: Colleagues should not send links by email
+            feedback:
+              pt: Mandam todo dia, e é normal. Desconfie quando o pedido foge do comum.
+              en: They do it every day, and that is normal. Be suspicious when the request is unusual.
+        explanation:
+          pt: O endereço certo mostra de qual conta saiu, não quem estava usando. Pedido estranho de gente conhecida também se confirma.
+          en: The right address shows which account it came from, not who was using it. A strange request from someone you know should be confirmed too.
+    - heading: { pt: Alguém clicou. E agora?, en: Someone clicked. Now what? }
+    - list:
+        - pt: '**Recebeu e não clicou:** use o botão de denunciar ou avise o suporte. Outras pessoas receberam a mesma.'
+          en: '**Got it and did not click:** use the report button or tell support. Other people got the same one.'
+        - pt: '**Clicou, mas não digitou nada:** feche a página e avise. A equipe confere se algo foi baixado.'
+          en: '**Clicked, but typed nothing:** close the page and tell them. The team checks whether anything was downloaded.'
+        - pt: '**Digitou a senha:** avise na hora e troque a senha pelo site verdadeiro, digitado por você. Onde mais ela era usada, troque também.'
+          en: '**Typed the password:** tell them right away and change the password on the real site, typed in by you. Wherever else it was used, change it too.'
+        - pt: '**Abriu um arquivo ou instalou algo:** tire o PC da rede e ligue para o suporte.'
+          en: '**Opened a file or installed something:** take the PC off the network and call support.'
+    - check:
+        id: seguranca-phishing-digitou
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Uma colega digitou a senha na página falsa há cinco minutos. Ela está com vergonha e pergunta se dá para "deixar quieto". O que você diz?'
+          en: 'A colleague typed her password into the fake page five minutes ago. She is embarrassed and asks whether she can "just leave it". What do you say?'
+        options:
+          - id: agora
+            correct: true
+            text:
+              pt: Que é hora de trocar a senha e avisar, sem bronca
+              en: That it is time to change the password and report it, with no scolding
+          - id: esperar
+            text:
+              pt: Que espere um dia para ver se algo estranho acontece
+              en: That she should wait a day to see if anything odd happens
+            feedback:
+              pt: Quem pegou a senha costuma usá-la logo. Um dia de espera é um dia de acesso.
+              en: Whoever got the password tends to use it soon. A day of waiting is a day of access.
+          - id: antivirus
+            text:
+              pt: Que passe o antivírus e siga trabalhando
+              en: That she should run the antivirus and carry on working
+            feedback:
+              pt: A senha saiu do PC dela. O antivírus não traz a senha de volta nem fecha a conta.
+              en: The password has left her PC. The antivirus does not bring it back or close the account.
+        explanation:
+          pt: Os primeiros minutos valem muito. E quem é bem recebido ao contar o erro avisa de novo na próxima vez.
+          en: The first minutes are worth a lot. And someone who is treated well when they admit a mistake will report again next time.
+    - warning:
+        pt: 'Não responda à mensagem perguntando "é você mesmo?", nem ligue para o telefone que veio nela. Quem responde é o golpista. Confirme por um contato que você já tinha.'
+        en: 'Do not reply to the message asking "is it really you?", and do not call the phone number that came in it. The scammer is the one who answers. Confirm through a contact you already had.'
+    - tip:
+        pt: 'Para ver o destino antes de abrir, passe o mouse sobre o link no computador, sem clicar. No celular, muitos aplicativos mostram o endereço quando você toca e segura. Na dúvida, não abra: digite o site você mesmo.'
+        en: 'To see the destination before opening it, hover over the link on a computer, without clicking. On a phone, many apps show the address when you touch and hold. When in doubt, do not open it: type the site yourself.'
+  practice:
+    - id: seguranca-phishing-gatilhos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada frase ao truque que ela usa.
+        en: Match each sentence to the trick it uses.
+      pairs:
+        - id: pressa
+          left: { text: { pt: '"Só até as 18h de hoje"', en: '"Only until 6 p.m. today"' } }
+          right: { text: { pt: Pressa, en: Hurry } }
+          feedback:
+            pt: O prazo curto serve para você não ter tempo de conferir.
+            en: The short deadline is there so you have no time to check.
+        - id: autoridade
+          left:
+            {
+              text:
+                { pt: '"A diretora pediu que você faça"', en: '"The director asked you to do it"' },
+            }
+          right: { text: { pt: Autoridade, en: Authority } }
+          feedback:
+            pt: O nome de alguém importante inibe a pergunta "tem certeza?".
+            en: An important person's name discourages the question "are you sure?".
+        - id: segredo
+          left:
+            {
+              text:
+                {
+                  pt: '"Não comente com ninguém por enquanto"',
+                  en: '"Do not tell anyone for now"',
+                },
+            }
+          right: { text: { pt: Segredo, en: Secrecy } }
+          feedback:
+            pt: Se você não comenta, ninguém avisa que é golpe.
+            en: If you do not mention it, nobody tells you it is a scam.
+        - id: premio
+          left: { text: { pt: '"Você ganhou um vale-presente"', en: '"You have won a gift card"' } }
+          right: { text: { pt: Recompensa, en: Reward } }
+          feedback:
+            pt: A vontade de ganhar algo diminui a desconfiança.
+            en: Wanting to win something lowers your guard.
+      explanation:
+        pt: Os truques mexem com emoção, não com tecnologia. Sentiu o empurrão? É o momento de parar e conferir.
+        en: The tricks work on emotion, not on technology. Did you feel the push? That is the moment to stop and check.
+    - id: seguranca-phishing-vf-cadeado
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: se a página tem cadeado, pode digitar a senha sem medo.'
+        en: 'True or false: if the page has a padlock, you can type your password without fear.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O cadeado protege o caminho, não garante quem está do outro lado.
+        en: It is false. The padlock protects the path, it does not vouch for who is on the other side.
+      justifications:
+        - id: cifrada
+          correct: true
+          text:
+            pt: Ele só diz que a conexão é cifrada
+            en: It only says that the connection is encrypted
+        - id: governo
+          text:
+            pt: Só sites de bancos e do governo têm cadeado
+            en: Only bank and government sites have a padlock
+          feedback:
+            pt: Quase todo site tem cadeado hoje, inclusive os falsos.
+            en: Almost every site has a padlock today, including the fake ones.
+        - id: vencido
+          text:
+            pt: O cadeado pode estar vencido
+            en: The padlock may have expired
+          feedback:
+            pt: Um certificado vencido gera um aviso do navegador. O problema aqui é outro, um site falso com tudo em dia.
+            en: An expired certificate triggers a browser warning. The problem here is another one, a fake site with everything in order.
+      explanation:
+        pt: Uma conversa cifrada com um golpista continua sendo uma conversa com um golpista. Confira o domínio.
+        en: An encrypted conversation with a scammer is still a conversation with a scammer. Check the domain.
+    - id: seguranca-phishing-donos
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: Escreva o domínio do dono de cada link, sem o `https://` e sem o que vem antes dele.
+        en: Write the domain of the owner of each link, without `https://` and without whatever comes before it.
+      code: |-
+        https://ti.exemplo.com.br/senha
+          [[1]]
+
+        https://ti.exemplo.com.br.senha.example/
+          [[2]]
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [exemplo.com.br]
+          near:
+            - answer: ti.exemplo.com.br
+              feedback:
+                pt: O ti é uma parte dentro do domínio. O dono são as três últimas partes, exemplo.com.br.
+                en: ti is a part inside the domain. The owner is the last three parts, exemplo.com.br.
+            - answer: com.br
+              feedback:
+                pt: Isso é só a terminação usada por milhares de empresas. Falta o nome que vem antes.
+                en: That is only the ending used by thousands of companies. The name before it is missing.
+        - id: '2'
+          accept: [senha.example]
+          near:
+            - answer: exemplo.com.br
+              feedback:
+                pt: É a isca. Leia do fim para o começo, e o fim é senha.example.
+                en: That is the bait. Read from the end to the beginning, and the end is senha.example.
+            - answer: ti.exemplo.com.br
+              feedback:
+                pt: É a isca. O que decide é o fim do nome do site, logo antes da barra da página.
+                en: That is the bait. What decides is the end of the site name, right before the slash of the page.
+      wrongFeedback:
+        pt: Olhe só entre // e a barra seguinte, e leia de trás para a frente.
+        en: Look only between // and the next slash, and read it backwards.
+      explanation:
+        pt: Os dois links começam iguais. Só o fim mostra que o segundo é de outra pessoa.
+        en: Both links start the same. Only the end shows that the second one belongs to someone else.
+    - id: seguranca-phishing-codigo-telefone
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: 'Ligam para você: "aqui é da segurança da empresa, bloqueamos um acesso estranho. Vai chegar um código no seu celular, leia para mim e eu cancelo". O que fazer?'
+        en: 'Someone calls you: "this is company security, we blocked a strange sign-in. A code will arrive on your phone, read it to me and I will cancel it". What do you do?'
+      options:
+        - id: desligar
+          correct: true
+          text:
+            pt: Desligar e ligar você para a equipe
+            en: Hang up and call the team yourself
+        - id: ler
+          text:
+            pt: Ler o código, porque ele serve para cancelar o acesso
+            en: Read out the code, because it is for cancelling the sign-in
+          feedback:
+            pt: O código é a segunda porta da sua conta. Quem pede provavelmente já tem a senha, e só falta ele.
+            en: The code is the second door of your account. Whoever asks probably has the password already and only lacks the code.
+        - id: nome
+          text:
+            pt: Pedir o nome e o ramal de quem ligou, e então ler
+            en: Ask for the caller's name and extension, and then read it
+          feedback:
+            pt: Qualquer um inventa um nome e um ramal. Código não se lê para ninguém.
+            en: Anyone can make up a name and an extension. A code is not read out to anybody.
+      explanation:
+        pt: Nenhuma equipe séria precisa do seu código. Desligue e ligue para o número que você já conhece. Se o código chegou sem você pedir, troque a senha.
+        en: No serious team needs your code. Hang up and call the number you already know. If the code arrived without you asking for it, change your password.
+    - id: seguranca-phishing-prever
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Este programa em Python separa um endereço nos pontos e pega as **duas últimas** partes, do jeito que você faz de cabeça. O que ele mostra?'
+        en: 'This Python program splits an address at the dots and takes the **last two** parts, the way you do it in your head. What does it show?'
+      code: |-
+        site = "exemplo.com.br.acesso.example"
+        partes = site.split(".")
+        print(partes[-2:])
+      options:
+        - id: certo
+          correct: true
+          code: "['acesso', 'example']"
+        - id: comeco
+          code: "['exemplo', 'com']"
+          feedback:
+            pt: Essas são as duas primeiras. O sinal de menos conta a partir do fim.
+            en: Those are the first two. The minus sign counts from the end.
+        - id: br
+          code: "['com', 'br']"
+          feedback:
+            pt: Essas estão no meio do endereço. O fim é o que vem depois delas.
+            en: Those are in the middle of the address. The end is what comes after them.
+      explanation:
+        pt: O dono é acesso.example. Se o endereço terminasse em .com.br, seria preciso pegar as três últimas partes.
+        en: The owner is acesso.example. If the address ended in .com.br, you would need the last three parts.
+    - id: seguranca-phishing-cabecalho
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'O financeiro recebeu um boleto e desconfiou. Estas são linhas do cabeçalho da mensagem. Qual delas mostra que uma resposta não iria para o fornecedor?'
+        en: 'Finance received an invoice and got suspicious. These are lines from the header of the message. Which one shows that a reply would not go to the supplier?'
+      code: |-
+        From: Cobranca <contas@example.com>
+        To: financeiro@exemplo.com.br
+        Reply-To: contas@example-pay.example
+        Subject: Boleto atualizado
+        Date: Tue, 09:14
+      bugLine: 3
+      fix: 'Reply-To: contas@example.com'
+      lineFeedback:
+        '1':
+          pt: Este é o endereço do fornecedor. Só que o campo From também pode ser falsificado, então não basta olhar para ele.
+          en: This is the supplier's address. But the From field can be forged too, so looking at it is not enough.
+        '4':
+          pt: O assunto é comum. Ele pede atenção, mas não diz para onde vai a resposta.
+          en: The subject is ordinary. It calls for attention, but does not say where a reply goes.
+      wrongFeedback:
+        pt: Esta linha não diz para onde vai a resposta. Compare os endereços letra por letra.
+        en: This line does not say where a reply goes. Compare the addresses letter by letter.
+      explanation:
+        pt: O Reply-To é o endereço que recebe a resposta. Aqui ele é de outro domínio. Sozinho não prova o golpe, mas em uma cobrança é motivo para ligar para o fornecedor antes de pagar.
+        en: Reply-To is the address that receives the reply. Here it belongs to another domain. By itself it does not prove a scam, but on an invoice it is reason enough to call the supplier before paying.
+    - id: seguranca-phishing-triagem
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Um usuário encaminha ao suporte uma mensagem estranha e pergunta se é golpe. Ele não clicou. É golpe mesmo. O que você faz **primeiro**?'
+        en: 'A user forwards a strange message to support and asks whether it is a scam. They did not click. It is indeed a scam. What do you do **first**?'
+      options:
+        - id: outros
+          correct: true
+          text:
+            pt: Agradecer e descobrir quem mais recebeu
+            en: Thank them and find out who else got it
+        - id: abrir
+          text:
+            pt: Abrir o link no seu PC para ver a página
+            en: Open the link on your PC to see the page
+          feedback:
+            pt: Você se arrisca e mostra ao golpista que alguém abriu. A análise fica com a equipe de segurança, em ambiente próprio.
+            en: You put yourself at risk and show the scammer that someone opened it. The analysis belongs to the security team, in a proper environment.
+        - id: fechar
+          text:
+            pt: Responder "é golpe, pode apagar" e fechar o chamado
+            en: Answer "it is a scam, you can delete it" and close the ticket
+          feedback:
+            pt: Isso resolve para uma pessoa. A mesma mensagem pode estar na caixa de outras cem.
+            en: That solves it for one person. The same message may be in the inbox of a hundred others.
+      explanation:
+        pt: Quem avisa é o primeiro alarme da empresa. Com o assunto e o remetente, a equipe pode retirar a mensagem das outras caixas antes que alguém clique.
+        en: The person who reports is the first alarm of the company. With the subject and the sender, the team can pull the message from the other inboxes before anyone clicks.
+    - id: seguranca-phishing-fornecedor
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Dentro de uma conversa antiga e verdadeira por e-mail, o fornecedor escreve: "mudamos de banco, use a conta nova no pagamento de amanhã". O endereço é o de sempre. O que o financeiro deve fazer?'
+        en: 'Inside an old, genuine email conversation, the supplier writes: "we changed banks, use the new account for tomorrow''s payment". The address is the usual one. What should finance do?'
+      options:
+        - id: ligar
+          correct: true
+          text:
+            pt: Ligar para o telefone que já estava no cadastro
+            en: Call the phone number already on record
+        - id: responder
+          text:
+            pt: Responder ao e-mail pedindo que confirmem a conta nova
+            en: Reply to the email asking them to confirm the new account
+          feedback:
+            pt: Se a conta de e-mail do fornecedor foi invadida, quem confirma é o golpista.
+            en: If the supplier's email account was taken over, the scammer is the one confirming.
+        - id: pagar
+          text:
+            pt: Pagar, porque a conversa e o endereço são verdadeiros
+            en: Pay, because the conversation and the address are genuine
+          feedback:
+            pt: São verdadeiros, e é isso que torna este golpe perigoso. Alguém pode estar usando a conta deles.
+            en: They are genuine, and that is what makes this scam dangerous. Someone may be using their account.
+      explanation:
+        pt: Mudança de conta bancária sempre se confirma por outro caminho. Alguns minutos no telefone custam menos que um pagamento na conta errada.
+        en: A change of bank account is always confirmed through another channel. A few minutes on the phone cost less than a payment to the wrong account.
+    - id: seguranca-phishing-aviso
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Várias pessoas receberam a mensagem "Sua caixa será bloqueada hoje". Escreva o aviso da TI para toda a empresa, em até seis linhas, para quem não entende de tecnologia.'
+        en: 'Several people got the message "Your mailbox will be blocked today". Write the IT notice to the whole company, in up to six lines, for people who do not know technology.'
+      modelAnswer:
+        pt: 'Assunto: mensagem falsa sobre bloqueio do e-mail. Hoje algumas pessoas receberam um e-mail dizendo que a caixa seria bloqueada e pedindo a senha. Ele não é nosso: a TI nunca pede senha. Se você recebeu, não clique e use o botão Denunciar. Se clicou ou digitou a senha, ligue agora para o suporte, no ramal de sempre. Acontece com qualquer um, e quanto antes você avisar, mais fácil é resolver. Este aviso não tem links de propósito.'
+        en: 'Subject: fake message about your email being blocked. Today some people got an email saying their mailbox would be blocked and asking for their password. It is not from us: IT never asks for your password. If you got it, do not click and use the Report button. If you clicked or typed your password, call support now, on the usual extension. It can happen to anyone, and the sooner you tell us, the easier it is to fix. This notice has no links on purpose.'
+      rubric:
+        - pt: Descreve a mensagem falsa para as pessoas a reconhecerem
+          en: Describes the fake message so people recognize it
+        - pt: Diz o que fazer para quem só recebeu e para quem clicou ou digitou a senha
+          en: Says what to do for those who only got it and for those who clicked or typed the password
+        - pt: Não culpa nem assusta quem caiu
+          en: Does not blame or scare those who fell for it
+        - pt: Indica um contato conhecido, sem mandar um link novo
+          en: Points to a known contact, without sending a new link
+      explanation:
+        pt: Um aviso bom é curto, diz o que fazer e deixa a pessoa à vontade para contar que clicou.
+        en: A good notice is short, says what to do and makes people comfortable admitting they clicked.
+  takeaways:
+    - pt: Olhe quem pede, o que pede e por que tanta pressa.
+      en: Look at who is asking, what they are asking for and why the hurry.
+    - pt: O dono de um link está no fim do nome do site, antes da barra que abre a página.
+      en: The owner of a link is at the end of the site name, before the slash that opens the page.
+    - pt: Confirme pedidos estranhos por um contato que você já tinha.
+      en: Confirm strange requests through a contact you already had.
+    - pt: Quem clicou deve avisar na hora, e deve ser bem recebido.
+      en: Whoever clicked should report it right away, and be treated well.
+
+- id: seguranca-privilegio-minimo
+  topic: security
+  level: 2
+  group: { pt: Prevenir no dia a dia, en: Everyday prevention }
+  title:
+    pt: 'Privilégio mínimo: só o acesso que o trabalho pede'
+    en: 'Least privilege: only the access the job needs'
+  summary:
+    pt: Dê a permissão certa, pelo tempo certo, e limite o estrago quando algo der errado.
+    en: Grant the right permission, for the right time, and limit the damage when something goes wrong.
+  objectives:
+    - pt: Escolher a menor permissão que resolve um pedido
+      en: Choose the smallest permission that solves a request
+    - pt: Organizar acessos por grupo em vez de pessoa por pessoa
+      en: Organize access by group instead of person by person
+    - pt: Revisar acessos quando alguém entra, muda de área ou sai
+      en: Review access when someone joins, moves or leaves
+  intro:
+    pt: 'Um estagiário precisava abrir uma pasta. Na pressa, alguém o colocou no grupo de administradores do domínio, "só para funcionar hoje". Meses depois, ele abre um anexo falso. O programa escondido no anexo roda com tudo o que a conta dele pode, e a conta dele pode tudo.'
+    en: 'An intern needed to open a folder. In a hurry, someone added him to the domain administrators group, "just to make it work today". Months later, he opens a fake attachment. The program hidden in it runs with everything his account can do, and his account can do everything.'
+  content:
+    - heading: { pt: 'O mesmo pedido, três respostas', en: 'One request, three answers' }
+    - text:
+        pt: 'Carla, do financeiro, precisa **ler** os relatórios da pasta `D:\Relatorios`. Três caminhos fazem a pasta abrir:'
+        en: 'Carla, from finance, needs to **read** the reports in the folder `D:\Relatorios`. Three ways make the folder open:'
+    - table:
+        head:
+          - { pt: O que foi feito, en: What was done }
+          - { pt: Carla consegue ler?, en: Can Carla read? }
+          - { pt: O que mais abriu, en: What else it opened }
+        rows:
+          - - { pt: Carla virou administradora, en: Carla became an administrator }
+            - { pt: Sim, en: 'Yes' }
+            - { pt: Todas as pastas e todas as configurações, en: Every folder and every setting }
+          - - { pt: A pasta ficou liberada para todos, en: The folder was opened to everyone }
+            - { pt: Sim, en: 'Yes' }
+            - {
+                pt: A empresa inteira lê e apaga os relatórios,
+                en: The whole company can read and delete the reports,
+              }
+          - - {
+                pt: Carla entrou no grupo de leitura do financeiro,
+                en: Carla joined the finance read group,
+              }
+            - { pt: Sim, en: 'Yes' }
+            - { pt: Nada, en: Nothing }
+    - text:
+        pt: 'As três encerram o chamado. Só a última segue o **privilégio mínimo**: cada conta tem apenas o acesso de que o trabalho precisa, e só enquanto precisa. Não é desconfiança da Carla. É para que um clique errado, ou uma senha roubada, tenha pouco para estragar.'
+        en: 'All three close the ticket. Only the last one follows **least privilege**: each account has just the access the job needs, and only while it needs it. It is not about distrusting Carla. It is so that one wrong click, or one stolen password, has little to damage.'
+    - check:
+        id: seguranca-privilegio-minimo-impressora
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Bruno precisa instalar uma impressora no PC dele, uma vez só. O Windows pede um administrador. Qual resposta segue o privilégio mínimo?'
+          en: 'Bruno needs to install a printer on his PC, just once. Windows asks for an administrator. Which answer follows least privilege?'
+        options:
+          - id: suporte
+            correct: true
+            text:
+              pt: O suporte instala, e a conta dele não muda
+              en: Support installs it, and his account does not change
+          - id: admin
+            text:
+              pt: Bruno vira administrador do PC, para não precisar pedir de novo
+              en: Bruno becomes an administrator of the PC, so he does not have to ask again
+            feedback:
+              pt: Uma necessidade de cinco minutos viraria um acesso para sempre.
+              en: A five-minute need would turn into access forever.
+          - id: senha
+            text:
+              pt: Você passa a senha de administrador só para essa instalação
+              en: You give him the administrator password just for this installation
+            feedback:
+              pt: Depois de dita, a senha continua valendo. Não há como passar uma senha "só dessa vez".
+              en: Once told, the password keeps working. There is no giving a password "just this once".
+        explanation:
+          pt: O pedido é uma impressora, não um cargo novo. Resolva o pedido e deixe a conta como estava.
+          en: The request is a printer, not a new role. Solve the request and leave the account as it was.
+    - heading:
+        {
+          pt: 'Permissão no grupo, pessoa no grupo',
+          en: 'Permission on the group, person in the group',
+        }
+    - text:
+        pt: 'Em vez de dar acesso à Carla, dê ao **grupo** e coloque a Carla nele. Quando ela mudar de área, você mexe em um lugar só. O comando `icacls` mostra quem pode o quê em uma pasta:'
+        en: 'Instead of giving access to Carla, give it to the **group** and put Carla in it. When she moves to another area, you change just one place. The `icacls` command shows who can do what in a folder:'
+    - code: |-
+        > icacls D:\Relatorios
+        EMPRESA\FIN_Leitura:(OI)(CI)(RX)
+        EMPRESA\FIN_Edicao:(OI)(CI)(M)
+        BUILTIN\Administrators:(OI)(CI)(F)
+      lang: PowerShell
+      caption:
+        pt: RX lê e executa. M também altera e apaga. F faz tudo, até mudar as permissões. OI e CI passam a regra para o que está dentro.
+        en: RX reads and runs. M also changes and deletes. F does everything, even changing permissions. OI and CI pass the rule on to what is inside.
+    - text:
+        pt: 'Quem está em dois grupos **soma** as permissões dos dois. Para saber em quais grupos a sua conta está, rode `whoami /groups`. Costuma haver surpresas.'
+        en: 'Someone in two groups gets the permissions of both **added up**. To find out which groups your account is in, run `whoami /groups`. There are often surprises.'
+    - heading: { pt: Duas contas para quem administra, en: Two accounts for administrators }
+    - text:
+        pt: 'Quem cuida de servidores usa duas contas: a comum, para e-mail e navegador, e a de administrador, só na hora da tarefa. Um programa roda com as permissões de **quem o abriu**. Um anexo ruim aberto na conta comum estraga pouco. Na de administrador, pode estragar tudo.'
+        en: 'People who look after servers use two accounts: the ordinary one, for email and browser, and the administrator one, only when the task calls for it. A program runs with the permissions of **whoever opened it**. A bad attachment opened in the ordinary account does little damage. In the administrator one, it can ruin everything.'
+    - check:
+        id: seguranca-privilegio-minimo-vf-ti
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: quem é da TI e tem experiência pode usar a conta de administrador o dia todo.'
+          en: 'True or false: someone in IT with experience can use the administrator account all day.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Experiência não muda o que um programa consegue fazer com a sua conta.
+          en: It is false. Experience does not change what a program can do with your account.
+        justifications:
+          - id: roda
+            correct: true
+            text:
+              pt: O que ela abrir pode ganhar poder total
+              en: Whatever they open can gain full power
+          - id: lenta
+            text:
+              pt: A conta de administrador deixa o PC mais lento
+              en: The administrator account makes the PC slower
+            feedback:
+              pt: Não muda a velocidade. Muda o tamanho do estrago possível.
+              en: It does not change the speed. It changes the size of the possible damage.
+          - id: cargo
+            text:
+              pt: Só gerentes podem ter conta de administrador
+              en: Only managers may have an administrator account
+            feedback:
+              pt: Não tem a ver com cargo. Gerente que não administra servidor também não precisa dela.
+              en: It has nothing to do with rank. A manager who does not run servers does not need one either.
+        explanation:
+          pt: Até quem conhece golpes clica errado em um dia ruim. A conta comum garante que esse dia não vire um desastre.
+          en: Even people who know scams click wrong on a bad day. The ordinary account makes sure that day does not become a disaster.
+    - heading: { pt: 'Entrou, mudou, saiu', en: 'Joined, moved, left' }
+    - list:
+        - pt: '**Entrou:** recebe os grupos da função, não uma cópia do acesso do colega.'
+          en: "**Joined:** gets the groups of the role, not a copy of a colleague's access."
+        - pt: '**Mudou de área:** ganha os grupos novos **e perde os antigos**.'
+          en: '**Moved:** gets the new groups **and loses the old ones**.'
+        - pt: '**Saiu:** a conta é bloqueada no mesmo dia, e as sessões abertas são encerradas.'
+          en: '**Left:** the account is blocked on the same day, and open sessions are closed.'
+    - check:
+        id: seguranca-privilegio-minimo-mudou-area
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Carla foi do financeiro para vendas. O chamado diz só "liberar as pastas de vendas para a Carla". O que mais você faz?'
+          en: 'Carla moved from finance to sales. The ticket only says "give Carla access to the sales folders". What else do you do?'
+        options:
+          - id: tirar
+            correct: true
+            text:
+              pt: Confirmo e tiro o acesso ao financeiro
+              en: Confirm and remove the finance access
+          - id: nada
+            text:
+              pt: Nada, porque o chamado não pediu outra coisa
+              en: Nothing, because the ticket did not ask for anything else
+            feedback:
+              pt: É assim que alguém com dez anos de casa acaba com acesso a tudo. Pergunte e ajuste.
+              en: That is how someone with ten years at the company ends up with access to everything. Ask and adjust.
+          - id: manter
+            text:
+              pt: Deixo o financeiro por garantia, caso ela precise ajudar
+              en: Leave finance in place, in case she needs to help out
+            feedback:
+              pt: Se precisar, dá-se de novo, com prazo. Acesso guardado "por garantia" ninguém lembra de tirar.
+              en: If needed, it can be granted again, with an end date. Access kept "just in case" is never removed.
+        explanation:
+          pt: Pedidos quase sempre falam do que falta, nunca do que sobra. Quem atende precisa perguntar pelo que sobra.
+          en: Requests almost always mention what is missing, never what is left over. Whoever handles them has to ask about what is left over.
+    - warning:
+        pt: 'Dar administrador "só para testar" confunde o diagnóstico. Se funcionou, você descobriu que faltava **alguma** permissão, não qual. Tire o administrador, ache a permissão certa e teste de novo com a conta da pessoa.'
+        en: 'Giving administrator rights "just to test" muddles the diagnosis. If it worked, you found out that **some** permission was missing, not which one. Remove the administrator rights, find the right permission and test again with the person''s account.'
+    - tip:
+        pt: 'Todo acesso novo merece três anotações no chamado: quem pediu, quem aprovou e até quando vale. Na próxima revisão, você decide em segundos.'
+        en: 'Every new access deserves three notes in the ticket: who asked for it, who approved it and until when it is valid. At the next review, you decide in seconds.'
+  practice:
+    - id: seguranca-privilegio-minimo-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada necessidade ao menor acesso que resolve.
+        en: Match each need to the smallest access that solves it.
+      pairs:
+        - id: ler
+          left: { text: { pt: Consultar relatórios prontos, en: Look up finished reports } }
+          right: { text: { pt: Leitura na pasta, en: Read access to the folder } }
+          feedback:
+            pt: Quem só consulta não precisa alterar nem apagar.
+            en: Someone who only looks things up does not need to change or delete.
+        - id: editar
+          left:
+            {
+              text:
+                {
+                  pt: Atualizar a planilha da equipe toda semana,
+                  en: Update the team spreadsheet every week,
+                },
+            }
+          right: { text: { pt: Edição na pasta, en: Edit access to the folder } }
+          feedback:
+            pt: Para gravar mudanças, só a leitura não basta. Mas também não é caso de administrador.
+            en: To save changes, read access is not enough. But it does not call for an administrator either.
+        - id: instalar
+          left:
+            {
+              text:
+                { pt: Instalar um programa aprovado uma vez, en: Install an approved program once },
+            }
+          right: { text: { pt: O suporte instala, en: Support installs it } }
+          feedback:
+            pt: Uma necessidade única não pede um acesso permanente.
+            en: A one-time need does not call for permanent access.
+        - id: servidores
+          left:
+            { text: { pt: Cuidar dos servidores todo dia, en: Look after the servers every day } }
+          right:
+            { text: { pt: Conta de administrador separada, en: Separate administrator account } }
+          feedback:
+            pt: Aqui o poder é necessário, mas em uma conta à parte da do e-mail.
+            en: Here the power is needed, but in an account apart from the email one.
+      explanation:
+        pt: 'Comece pela pergunta "o que a pessoa vai fazer?". A permissão sai da resposta, não do cargo.'
+        en: 'Start with the question "what is the person going to do?". The permission comes from the answer, not from the job title.'
+    - id: seguranca-privilegio-minimo-meus-grupos
+      type: type-command
+      difficulty: 2
+      prompt:
+        pt: 'Digite o comando do Windows que mostra em quais grupos está a conta que você está usando.'
+        en: 'Type the Windows command that shows which groups the account you are using is in.'
+      shell: PowerShell
+      accept:
+        - whoami /groups
+        - Whoami /groups
+        - whoami.exe /groups
+        - whoami /Groups
+        - whoami /GROUPS
+        - whoami -groups
+      near:
+        - answer: whoami
+          feedback:
+            pt: Sozinho, ele mostra só o nome da conta. Acrescente /groups.
+            en: By itself, it only shows the name of the account. Add /groups.
+        - answer: whoami groups
+          feedback:
+            pt: 'Faltou a barra antes da opção: /groups.'
+            en: 'The slash before the option is missing: /groups.'
+        - answer: whoami /group
+          feedback:
+            pt: 'A opção é no plural: /groups.'
+            en: 'The option is plural: /groups.'
+        - answer: whoami /all
+          feedback:
+            pt: Esse mostra os grupos no meio de muitas outras coisas. Só para os grupos, use /groups.
+            en: That shows the groups among many other things. For just the groups, use /groups.
+      wrongFeedback:
+        pt: O comando quer dizer "quem sou eu" em inglês, tudo junto, seguido da opção de grupos com barra.
+        en: The command asks "who am I", written as one word, followed by the groups option with a slash.
+      explanation:
+        pt: '`whoami /groups` lista os grupos da sessão atual. Se você acabou de entrar em um grupo novo, saia da conta e entre de novo para ele aparecer.'
+        en: '`whoami /groups` lists the groups of the current session. If you have just been added to a new group, sign out and in again for it to show up.'
+    - id: seguranca-privilegio-minimo-soma
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Paulo foi para o grupo de edição, mas ninguém o tirou do grupo de leitura. Com as permissões abaixo, o que ele consegue fazer nos arquivos da pasta?'
+        en: 'Paulo was added to the edit group, but nobody removed him from the read group. With the permissions below, what can he do with the files in the folder?'
+      code: |-
+        > icacls D:\Relatorios
+        EMPRESA\FIN_Leitura:(OI)(CI)(RX)
+        EMPRESA\FIN_Edicao:(OI)(CI)(M)
+      options:
+        - id: altera
+          correct: true
+          text: { pt: 'Abrir, alterar e apagar', en: 'Open, change and delete' }
+        - id: le
+          text: { pt: Só abrir, en: Only open }
+          feedback:
+            pt: As permissões se somam. O grupo de leitura não tira o que o de edição dá.
+            en: Permissions add up. The read group does not take away what the edit group gives.
+        - id: nada
+          text:
+            {
+              pt: 'Nada, porque os dois grupos se anulam',
+              en: 'Nothing, because the two groups cancel out',
+            }
+          feedback:
+            pt: Grupos não se anulam. Só uma regra de negação explícita tiraria um acesso, e aqui não há nenhuma.
+            en: Groups do not cancel out. Only an explicit deny rule would remove access, and there is none here.
+        - id: tudo
+          text:
+            {
+              pt: 'Tudo, até dar acesso a outras pessoas',
+              en: 'Everything, even giving access to others',
+            }
+          feedback:
+            pt: Isso seria o F, de controle total. O M altera e apaga, mas não muda as permissões.
+            en: That would be F, full control. M changes and deletes, but does not change permissions.
+      explanation:
+        pt: Vale a soma, RX mais M, que dá M. Por isso acessos esquecidos em grupos antigos continuam funcionando em silêncio.
+        en: What counts is the sum, RX plus M, which makes M. That is why forgotten access in old groups keeps working in silence.
+    - id: seguranca-privilegio-minimo-script-ia
+      type: find-bug
+      difficulty: 2
+      aiGenerated: true
+      prompt:
+        pt: 'Carla precisa ler a pasta do financeiro e usar a VPN. Você pediu o script a uma IA. Qual linha dá mais acesso do que o pedido?'
+        en: 'Carla needs to read the finance folder and use the VPN. You asked an AI for the script. Which line gives more access than requested?'
+      code: |-
+        $u = "carla.souza"
+        Set-ADUser $u -Department "Financeiro"
+        Add-ADGroupMember "FIN_Leitura" $u
+        Add-ADGroupMember "Domain Admins" $u
+        Get-ADPrincipalGroupMembership $u
+      bugLine: 4
+      fix: Add-ADGroupMember "VPN_Usuarios" $u
+      lineFeedback:
+        '3':
+          pt: Esta é a parte certa do pedido, o grupo que só lê a pasta do financeiro.
+          en: This is the right part of the request, the group that only reads the finance folder.
+        '5':
+          pt: Esta linha só lista os grupos da Carla. É uma boa forma de conferir o resultado.
+          en: This line only lists Carla's groups. It is a good way to check the result.
+      wrongFeedback:
+        pt: Esta linha está dentro do pedido. Compare cada grupo com o que a Carla precisa fazer.
+        en: This line is within the request. Compare each group with what Carla needs to do.
+      explanation:
+        pt: Domain Admins manda em todo o domínio, e a VPN poderia até funcionar, então ninguém notaria o erro no teste. Leia o script antes de rodar e troque pelo grupo da VPN.
+        en: Domain Admins controls the whole domain, and the VPN might even work, so nobody would notice the mistake in a test. Read the script before running it and use the VPN group instead.
+    - id: seguranca-privilegio-minimo-vf-antigos
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: tirar acessos que a pessoa não usa mais protege também essa pessoa.'
+        en: 'True or false: removing access a person no longer uses also protects that person.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Se a conta dela for roubada, o invasor encontra menos coisas abertas em nome dela.
+        en: It is true. If their account is stolen, the intruder finds fewer things open in their name.
+      justifications:
+        - id: menos
+          correct: true
+          text:
+            pt: Uma conta roubada faz só o que ela pode fazer
+            en: A stolen account can only do what it is allowed to do
+        - id: senha
+          text:
+            pt: Com menos acessos, a senha fica mais difícil de adivinhar
+            en: With less access, the password gets harder to guess
+          feedback:
+            pt: A senha continua igual. O que diminui é o estrago de quem a descobrir.
+            en: The password stays the same. What shrinks is the damage by whoever finds it out.
+        - id: trabalho
+          text:
+            pt: Com menos acessos, a pessoa recebe menos trabalho
+            en: With less access, the person gets less work
+          feedback:
+            pt: O trabalho dela não muda, porque só sai o que ela já não usava.
+            en: Their work does not change, because only what they no longer used is removed.
+      explanation:
+        pt: Dizer isso na conversa ajuda. Perder um acesso parece castigo até a pessoa entender que ele também era um risco para ela.
+        en: Saying this out loud helps. Losing access feels like a punishment until the person understands that it was a risk to them too.
+    - id: seguranca-privilegio-minimo-conta-servico
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O programa de backup precisa de uma conta para ler as pastas toda noite. Qual conta você usa?'
+        en: 'The backup program needs an account to read the folders every night. Which account do you use?'
+      options:
+        - id: propria
+          correct: true
+          text:
+            pt: Uma conta só dele, que lê as pastas do backup
+            en: An account of its own, that reads the backup folders
+        - id: pessoal
+          text:
+            pt: A do administrador que instalou o programa
+            en: The one of the administrator who installed the program
+          feedback:
+            pt: Quando ele trocar a senha ou sair da empresa, o backup para. E o programa teria poder demais.
+            en: When they change the password or leave the company, the backup stops. And the program would have too much power.
+        - id: dominio
+          text:
+            pt: Uma de administrador do domínio, para nunca faltar permissão
+            en: A domain administrator one, so permission is never missing
+          feedback:
+            pt: Para ler pastas, isso é muito mais do que o necessário. Quem invadir o programa ganha a empresa toda.
+            en: To read folders, that is far more than needed. Whoever breaks into the program gets the whole company.
+        - id: compartilhada
+          text:
+            pt: A mesma que outros programas do servidor já usam
+            en: The same one other programs on the server already use
+          feedback:
+            pt: Com uma conta para todos, um problema em um programa atinge os outros, e você não sabe quem fez o quê.
+            en: With one account for all, a problem in one program hits the others, and you cannot tell which did what.
+      explanation:
+        pt: Programas também seguem o privilégio mínimo. Uma conta por serviço, com o acesso daquele serviço e nada mais.
+        en: Programs follow least privilege too. One account per service, with the access of that service and nothing more.
+    - id: seguranca-privilegio-minimo-fornecedor
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um técnico de fora vai corrigir o sistema de ponto. Ele precisa acessar um servidor na terça e na quarta. O que você prepara?'
+        en: 'An outside technician will fix the time clock system. He needs to access one server on Tuesday and Wednesday. What do you set up?'
+      options:
+        - id: conta
+          correct: true
+          text:
+            pt: Uma conta no nome dele, só nesse servidor, que expira na quarta
+            en: An account in his name, only on that server, that expires on Wednesday
+        - id: minha
+          text:
+            pt: A sua conta de administrador, com você assistindo à tela enquanto ele trabalha
+            en: Your administrator account, with you watching the screen while he works
+          feedback:
+            pt: Tudo o que ele fizer fica registrado no seu nome, e ele passa a conhecer um acesso que não é dele.
+            en: Everything he does is logged in your name, and he gets to know an access that is not his.
+        - id: permanente
+          text:
+            pt: Uma conta de administrador sem prazo, porque ele deve voltar outras vezes
+            en: An administrator account with no end date, because he will probably be back
+          feedback:
+            pt: Entre uma visita e outra, essa conta fica aberta sem dono presente. Reative quando ele voltar.
+            en: Between visits, that account stays open with nobody using it. Turn it back on when he returns.
+      explanation:
+        pt: Nome, alcance e prazo. Com os três, dá para saber quem fez o quê, onde podia fazer e quando deixou de poder.
+        en: Name, reach and end date. With all three, you know who did what, where they could do it and when they no longer could.
+    - id: seguranca-privilegio-minimo-gerente
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Uma gerente pede: "coloque minha equipe inteira como administradora dos PCs, cansamos de abrir chamado para instalar coisa". Responda a ela. Não basta dizer não: proponha algo que resolva o incômodo.'
+        en: 'A manager asks: "make my whole team administrators of their PCs, we are tired of opening tickets to install things". Answer her. Saying no is not enough: propose something that solves the annoyance.'
+      modelAnswer:
+        pt: 'Entendo, esperar por uma instalação atrapalha o dia. O problema é que, com administrador, qualquer anexo falso aberto por alguém da equipe também instala o que quiser, e isso pode parar o setor todo. Proponho outra saída: me mande a lista dos programas que vocês mais usam, e eu os deixo aprovados para instalar sem chamado ou já instalados em todos os PCs. Para o que ficar fora da lista, combinamos um prazo curto de resposta. Em um mês, vemos juntos se ainda há espera.'
+        en: 'I understand, waiting for an installation gets in the way of the day. The problem is that, with administrator rights, any fake attachment opened by someone on the team can also install whatever it wants, and that could stop the whole department. I suggest another way: send me the list of the programs you use most, and I will have them approved to install without a ticket or already installed on every PC. For anything outside the list, we agree on a short response time. In a month, we check together whether you are still waiting.'
+      rubric:
+        - pt: Reconhece que a espera é um problema real
+          en: Acknowledges that the wait is a real problem
+        - pt: Explica o risco com uma consequência concreta, sem jargão
+          en: Explains the risk with a concrete consequence, without jargon
+        - pt: Propõe uma alternativa que reduz os chamados
+          en: Proposes an alternative that reduces the tickets
+        - pt: Não dá administrador permanente para a equipe toda
+          en: Does not give permanent administrator rights to the whole team
+      explanation:
+        pt: Se a regra só atrapalha, as pessoas acham um atalho pior. Segurança que dura resolve também o incômodo.
+        en: If the rule only gets in the way, people find a worse shortcut. Security that lasts also solves the annoyance.
+  takeaways:
+    - pt: Dê o menor acesso que resolve, e só pelo tempo necessário.
+      en: Give the smallest access that works, and only for as long as needed.
+    - pt: A permissão vai no grupo, e a pessoa entra e sai do grupo.
+      en: The permission goes on the group, and people join and leave the group.
+    - pt: Conta de administrador é para a tarefa, não para o dia todo.
+      en: An administrator account is for the task, not for the whole day.
+    - pt: Quando alguém muda de área ou sai, revise o que ficou para trás.
+      en: When someone moves or leaves, review what was left behind.
+
+- id: seguranca-atualizacao-backup
+  topic: security
+  level: 2
+  group: { pt: Prevenir no dia a dia, en: Everyday prevention }
+  title:
+    pt: Atualizar para evitar, copiar para voltar
+    en: Update to prevent it, back up to recover
+  summary:
+    pt: Decida o que atualizar primeiro e monte um backup que sobrevive a um dia ruim.
+    en: Decide what to update first and set up a backup that survives a bad day.
+  objectives:
+    - pt: Priorizar atualizações pelo risco e aplicá-las em etapas
+      en: Prioritize updates by risk and roll them out in stages
+    - pt: Montar um plano de backup com a regra 3-2-1
+      en: Set up a backup plan with the 3-2-1 rule
+    - pt: Calcular quanto trabalho se perde entre um backup e outro
+      en: Work out how much work is lost between one backup and the next
+  intro:
+    pt: 'Segunda de manhã, os arquivos do servidor estão com nomes estranhos e ninguém os abre. "Calma, temos backup." O backup ficava em um HD externo, sempre ligado ao mesmo servidor. Ele está igual aos outros. A falha que deixou tudo começar tinha correção pronta havia semanas.'
+    en: 'Monday morning, the files on the server have strange names and nobody can open them. "Relax, we have a backup." The backup was on an external drive, always plugged into the same server. It looks just like the rest. The flaw that let it all start had had a fix available for weeks.'
+  content:
+    - heading: { pt: Por que a atualização tem pressa, en: Why updates are urgent }
+    - text:
+        pt: 'Quando um fabricante publica uma correção, conta ao mundo que havia uma falha ali. Quem atualiza fecha a porta. Quem adia fica com uma porta aberta **que agora todos conhecem**.'
+        en: 'When a vendor publishes a fix, it tells the world that there was a flaw there. Those who update close the door. Those who put it off keep an open door **that everyone now knows about**.'
+    - text:
+        pt: 'Mas não dá para atualizar tudo ao mesmo tempo. Veja três avisos que chegaram juntos e a ordem em que uma equipe os tratou:'
+        en: 'But you cannot update everything at once. Here are three notices that arrived together and the order in which a team handled them:'
+    - table:
+        head:
+          - { pt: Ordem, en: Order }
+          - { pt: Aviso, en: Notice }
+          - { pt: Por quê, en: Why }
+        rows:
+          - - '1'
+            - {
+                pt: 'Falha na VPN, já usada em ataques',
+                en: 'Flaw in the VPN, already used in attacks',
+              }
+            - {
+                pt: Qualquer um na internet alcança a VPN,
+                en: Anyone on the internet can reach the VPN,
+              }
+          - - '2'
+            - { pt: Falha grave no navegador dos PCs, en: Serious flaw in the browser on the PCs }
+            - {
+                pt: Todos usam o navegador para abrir sites de fora,
+                en: Everyone uses the browser to open outside sites,
+              }
+          - - '3'
+            - { pt: Falha leve em um sistema interno, en: Minor flaw in an internal system }
+            - {
+                pt: 'Só quem está na rede chega até ele',
+                en: 'Only people on the network can reach it',
+              }
+    - text:
+        pt: 'A ordem sai de duas perguntas: **quem alcança** esse sistema e **já estão usando** a falha? Exposto à internet e com ataque em andamento vai na frente de todo o resto.'
+        en: 'The order comes from two questions: **who can reach** this system, and is the flaw **already being used**? Exposed to the internet and under attack goes ahead of everything else.'
+    - list:
+        - pt: Teste a atualização em poucas máquinas.
+          en: Test the update on a few machines.
+        - pt: Espere um pouco e pergunte a quem usa se algo quebrou.
+          en: Wait a little and ask the people using them whether anything broke.
+        - pt: Aplique nas outras, em grupos.
+          en: Roll it out to the others, in groups.
+        - pt: 'Reinicie e confirme. No PowerShell, `Get-HotFix` lista atualizações do Windows já instaladas.'
+          en: 'Restart and confirm. In PowerShell, `Get-HotFix` lists Windows updates already installed.'
+      ordered: true
+    - check:
+        id: seguranca-atualizacao-backup-prioridade
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Chegaram três correções hoje. Qual você trata primeiro?
+          en: Three fixes arrived today. Which do you handle first?
+        options:
+          - id: site
+            correct: true
+            text:
+              pt: A do servidor do site, com ataques em andamento
+              en: The one for the web server, with attacks under way
+          - id: impressora
+            text:
+              pt: A da impressora do 2º andar, que é mais rápida de aplicar
+              en: The one for the 2nd floor printer, which is quicker to apply
+            feedback:
+              pt: Rápido não é o mesmo que urgente. A impressora só é alcançada de dentro.
+              en: Quick is not the same as urgent. The printer can only be reached from inside.
+          - id: visual
+            text:
+              pt: A do editor de textos, que muda o visual e todos vão notar
+              en: The one for the word processor, which changes the look and everyone will notice
+            feedback:
+              pt: Mudança de visual não fecha falha nenhuma. Ela pode esperar.
+              en: A change of look closes no flaw. It can wait.
+        explanation:
+          pt: O site é alcançado por qualquer um, e a falha já está em uso. As duas respostas apontam para ele.
+          en: Anyone can reach the website, and the flaw is already in use. Both answers point to it.
+    - text:
+        pt: 'Quando o fabricante **encerra o suporte** de um sistema, novas falhas deixam de ter correção. Ele continua funcionando, e é por isso que engana. O plano é trocar. Enquanto não dá, isole da internet e do resto da rede.'
+        en: 'When a vendor **ends support** for a system, new flaws no longer get fixed. It keeps working, which is why it is deceptive. The plan is to replace it. Until you can, isolate it from the internet and from the rest of the network.'
+    - heading: { pt: 'Backup: a regra 3-2-1', en: 'Backup: the 3-2-1 rule' }
+    - table:
+        head:
+          - { pt: Número, en: Number }
+          - { pt: O que pede, en: What it asks for }
+          - { pt: Do que protege, en: What it protects from }
+        rows:
+          - - '3'
+            - { pt: 'Três cópias, contando o original', en: 'Three copies, counting the original' }
+            - { pt: Uma cópia com defeito, en: One copy being faulty }
+          - - '2'
+            - { pt: Dois tipos de lugar para guardar, en: Two kinds of storage }
+            - { pt: Um equipamento que quebra, en: A piece of equipment breaking }
+          - - '1'
+            - { pt: Uma cópia fora do prédio, en: One copy outside the building }
+            - { pt: 'Incêndio, roubo ou enchente', en: 'Fire, theft or flood' }
+    - text:
+        pt: 'Exemplo: o original no servidor, uma cópia em um equipamento de armazenamento no mesmo prédio e outra na nuvem. E mais um cuidado: pelo menos uma cópia precisa ficar **desligada da rede ou protegida contra alteração**. Um programa malicioso estraga tudo o que o PC infectado consegue gravar, e foi isso que aconteceu com o HD da segunda-feira.'
+        en: 'Example: the original on the server, one copy on a storage device in the same building and another in the cloud. And one more precaution: at least one copy must be **disconnected from the network or protected against changes**. A malicious program ruins everything the infected PC can write to, and that is what happened to the drive on that Monday.'
+    - check:
+        id: seguranca-atualizacao-backup-vf-sincronizar
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: uma pasta sincronizada com a nuvem já é um backup.'
+          en: 'True or false: a folder synced with the cloud is already a backup.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. A sincronização copia também os erros, como um arquivo apagado ou estragado.
+          en: It is false. Syncing copies mistakes too, such as a deleted or damaged file.
+        justifications:
+          - id: copia-erro
+            correct: true
+            text:
+              pt: O que você apaga aqui some também lá
+              en: What you delete here disappears there too
+          - id: nuvem
+            text:
+              pt: Arquivos na nuvem se perdem com facilidade
+              en: Files in the cloud are easily lost
+            feedback:
+              pt: A nuvem costuma ser um bom lugar para uma cópia. O problema é ela repetir tudo na hora, até o erro.
+              en: The cloud is usually a good place for a copy. The problem is that it repeats everything at once, even the mistake.
+          - id: internet
+            text:
+              pt: A pasta só abre quando há internet
+              en: The folder only opens when there is internet
+            feedback:
+              pt: Muitas pastas sincronizadas abrem sem internet. Não é isso que falta para virar backup.
+              en: Many synced folders open without internet. That is not what it lacks to be a backup.
+        explanation:
+          pt: Backup guarda versões do passado. A lixeira e o histórico de versões ajudam por um tempo, mas confira por quanto tempo antes de contar com eles.
+          en: A backup keeps versions from the past. The recycle bin and version history help for a while, but check for how long before relying on them.
+    - heading: { pt: Quanto dá para perder?, en: How much can you lose? }
+    - text:
+        pt: 'O backup roda todo dia às 22h. O servidor quebra às 16h do dia seguinte. A última cópia tem 18 horas, e tudo o que mudou nesse tempo se foi. Isso é aceitável? Quem responde é a área que usa os dados, com duas medidas:'
+        en: 'The backup runs every day at 10 p.m. The server breaks at 4 p.m. the next day. The last copy is 18 hours old, and everything that changed in that time is gone. Is that acceptable? The answer comes from the department that uses the data, with two measures:'
+    - list:
+        - pt: '**RPO:** quanto trabalho pode ser perdido. Ele define **de quanto em quanto tempo** copiar.'
+          en: '**RPO:** how much work can be lost. It sets **how often** to back up.'
+        - pt: '**RTO:** quanto tempo dá para ficar parado. Ele define **quão rápido** é preciso restaurar.'
+          en: '**RTO:** how long you can be down. It sets **how fast** you must restore.'
+    - warning:
+        pt: 'Backup que nunca foi restaurado é uma esperança, não um backup. A mensagem "concluído com sucesso" só diz que algo foi copiado. Só abrir o arquivo restaurado mostra que ele serve.'
+        en: 'A backup that has never been restored is a hope, not a backup. The message "completed successfully" only says that something was copied. Only opening the restored file shows that it works.'
+    - tip:
+        pt: 'Marque um dia fixo para restaurar um arquivo qualquer em outra pasta, abrir e anotar quanto demorou. É rápido, e você descobre um problema em um dia calmo.'
+        en: 'Set a regular day to restore any one file to another folder, open it and note how long it took. It is quick, and you find a problem on a calm day.'
+  practice:
+    - id: seguranca-atualizacao-backup-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada dia ruim ao cuidado que salva os dados.
+        en: Match each bad day to the precaution that saves the data.
+      pairs:
+        - id: incendio
+          left: { text: { pt: O prédio pegou fogo, en: The building caught fire } }
+          right: { text: { pt: Cópia em outro lugar, en: Copy in another place } }
+          feedback:
+            pt: Se todas as cópias estão no prédio, todas se perdem juntas.
+            en: If every copy is in the building, they are all lost together.
+        - id: malicioso
+          left:
+            {
+              text:
+                {
+                  pt: Um programa estragou tudo o que estava na rede,
+                  en: A program ruined everything on the network,
+                },
+            }
+          right: { text: { pt: Cópia desligada da rede, en: Copy disconnected from the network } }
+          feedback:
+            pt: O programa só alcança o que está ligado. O que está fora da rede se salva.
+            en: The program only reaches what is connected. What is off the network is safe.
+        - id: corrompido
+          left:
+            {
+              text:
+                {
+                  pt: 'Na hora de usar, a cópia não abriu',
+                  en: 'When it was needed, the copy did not open',
+                },
+            }
+          right: { text: { pt: Teste de restauração, en: Restore test } }
+          feedback:
+            pt: Restaurar de vez em quando mostra o defeito antes do dia em que você precisa.
+            en: Restoring now and then shows the fault before the day you need it.
+        - id: muito-tempo
+          left:
+            { text: { pt: Perdemos um dia inteiro de pedidos, en: We lost a whole day of orders } }
+          right: { text: { pt: Backup mais frequente, en: More frequent backup } }
+          feedback:
+            pt: O que se perde é o que mudou desde a última cópia. Copiar mais vezes diminui isso.
+            en: What is lost is what changed since the last copy. Copying more often reduces it.
+      explanation:
+        pt: Cada cuidado cobre um tipo de dia ruim. Por isso a regra pede vários ao mesmo tempo.
+        en: Each precaution covers one kind of bad day. That is why the rule asks for several at once.
+    - id: seguranca-atualizacao-backup-vf-reiniciar
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: um PC que baixou as atualizações há duas semanas, mas nunca foi reiniciado, pode continuar com as falhas.'
+        en: 'True or false: a PC that downloaded the updates two weeks ago, but was never restarted, may still have the flaws.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Baixar não é o mesmo que estar em uso.
+        en: It is true. Downloaded is not the same as in use.
+      justifications:
+        - id: reinicio
+          correct: true
+          text:
+            pt: Muitas correções só valem depois de reiniciar
+            en: Many fixes only take effect after a restart
+        - id: vencem
+          text:
+            pt: As atualizações baixadas vencem em uma semana
+            en: Downloaded updates expire after a week
+          feedback:
+            pt: Elas não vencem assim. Ficam esperando o reinício para trocar os arquivos em uso.
+            en: They do not expire like that. They wait for the restart to replace the files in use.
+        - id: internet
+          text:
+            pt: O PC precisa ficar sem internet para instalar
+            en: The PC must be offline to install them
+          feedback:
+            pt: Não precisa. O que falta é o reinício.
+            en: It does not. What is missing is the restart.
+      explanation:
+        pt: Arquivos em uso não podem ser trocados com o sistema rodando. Combine o reinício com a pessoa, em um horário que não atrapalhe.
+        en: Files in use cannot be replaced while the system is running. Agree on a restart with the person, at a time that does not get in the way.
+    - id: seguranca-atualizacao-backup-hotfix
+      type: type-command
+      difficulty: 2
+      prompt:
+        pt: 'No PowerShell, liste as atualizações do Windows já instaladas em um PC.'
+        en: 'In PowerShell, list the Windows updates already installed on a PC.'
+      shell: PowerShell
+      accept: [Get-HotFix, get-hotfix, Get-Hotfix, GET-HOTFIX, get-HotFix]
+      near:
+        - answer: Get-HotFixes
+          feedback:
+            pt: Os comandos do PowerShell usam o singular, Get-HotFix.
+            en: PowerShell commands use the singular, Get-HotFix.
+        - answer: Get HotFix
+          feedback:
+            pt: Falta o hífen entre as duas partes do comando.
+            en: The hyphen between the two parts of the command is missing.
+        - answer: HotFix
+          feedback:
+            pt: Falta o verbo. No PowerShell, quem busca informação começa com Get.
+            en: The verb is missing. In PowerShell, commands that fetch information start with Get.
+        - answer: winget upgrade
+          feedback:
+            pt: Esse mostra programas com versão nova disponível. A pergunta é sobre o que já foi instalado no Windows.
+            en: That shows programs with a newer version available. The question is about what has already been installed in Windows.
+      wrongFeedback:
+        pt: Começa com Get, um hífen e a palavra em inglês para um conserto rápido, sem espaço.
+        en: It starts with Get, a hyphen and the word for a quick repair, with no space.
+      explanation:
+        pt: Compare a lista com o número da correção que você queria aplicar, que começa com KB. É a prova de que a etapa terminou.
+        en: Compare the list with the number of the fix you wanted to apply, which starts with KB. It is the proof that the step is done.
+    - id: seguranca-atualizacao-backup-prever-perda
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O backup roda todo dia às 22h. Leia o registro, em inglês, de segunda (Mon) a quarta (Wed). Quantas horas de mudanças ficaram sem cópia?'
+        en: 'The backup runs every day at 10 p.m. Read the log, from Monday to Wednesday. How many hours of changes were left without a copy?'
+      code: |-
+        Mon 22:00  backup   OK
+        Tue 22:00  backup   FAILED
+        Wed 15:00  disk     dead
+      options:
+        - id: certo
+          correct: true
+          text: { pt: 41 horas, en: 41 hours }
+        - id: terca
+          text: { pt: 17 horas, en: 17 hours }
+          feedback:
+            pt: Essa conta parte de terça, mas a cópia de terça falhou. A última boa é a de segunda.
+            en: That starts counting from Tuesday, but Tuesday's copy failed. The last good one is Monday's.
+        - id: dia
+          text: { pt: 24 horas, en: 24 hours }
+          feedback:
+            pt: 24 horas é o intervalo entre dois backups. Some ainda o tempo de terça à noite até a falha.
+            en: 24 hours is the gap between two backups. Add the time from Tuesday night until the failure.
+        - id: meia-noite
+          text: { pt: 15 horas, en: 15 hours }
+          feedback:
+            pt: Isso é só o que passou de quarta-feira. Conte desde a última cópia boa.
+            en: That is only how much of Wednesday had passed. Count from the last good copy.
+      explanation:
+        pt: De segunda às 22h até terça às 22h são 24 horas. Até quarta às 15h, mais 17. Um aviso de falha lido na terça à noite teria evitado boa parte disso.
+        en: From Monday at 10 p.m. to Tuesday at 10 p.m. is 24 hours. Until Wednesday at 3 p.m., another 17. A failure alert read on Tuesday night would have avoided much of this.
+    - id: seguranca-atualizacao-backup-plano
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'A empresa aceita perder no máximo 4 horas de trabalho e ficar parada no máximo 8. Complete o plano com a regra 3-2-1, usando o **maior** intervalo de cópia que ainda atende.'
+        en: 'The company accepts losing at most 4 hours of work and being down for at most 8. Fill in the plan with the 3-2-1 rule, using the **longest** backup interval that still fits.'
+      code: |-
+        total_copies:        [[1]]
+        offsite_copies:      [[2]]
+        backup_every_hours:  [[3]]
+        restore_max_hours:   [[4]]
+      blanks:
+        - id: '1'
+          accept: ['3']
+          near:
+            - answer: '2'
+              feedback:
+                pt: O 2 da regra é de tipos de lugar. O total de cópias, com o original, é 3.
+                en: The 2 in the rule is for kinds of storage. The total number of copies, with the original, is 3.
+        - id: '2'
+          accept: ['1']
+        - id: '3'
+          accept: ['4']
+          near:
+            - answer: '8'
+              feedback:
+                pt: 8 é o tempo parado (RTO). O intervalo de cópia vem do que se pode perder (RPO), 4 horas.
+                en: 8 is the time down (RTO). The backup interval comes from what can be lost (RPO), 4 hours.
+            - answer: '24'
+              feedback:
+                pt: Com uma cópia por dia, a perda pode chegar a 24 horas. O limite é 4.
+                en: With one copy a day, the loss can reach 24 hours. The limit is 4.
+        - id: '4'
+          accept: ['8']
+          near:
+            - answer: '4'
+              feedback:
+                pt: 4 é o que se pode perder (RPO). O tempo para voltar (RTO) é de até 8 horas.
+                en: 4 is what can be lost (RPO). The time to get back (RTO) is up to 8 hours.
+      wrongFeedback:
+        pt: Volte aos números da regra 3-2-1 e separe o que se pode perder do tempo que se pode ficar parado.
+        en: Go back to the numbers of the 3-2-1 rule and separate what can be lost from how long you can be down.
+      explanation:
+        pt: Três cópias, uma fora. Copiar a cada 4 horas limita a perda, e restaurar em até 8 limita a parada. Um número não substitui o outro.
+        en: Three copies, one offsite. Copying every 4 hours limits the loss, and restoring within 8 limits the downtime. One number does not replace the other.
+    - id: seguranca-atualizacao-backup-config
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O plano diz "3 cópias, 2 lugares diferentes, 1 fora". Uma linha faz esse plano falhar se o disco do servidor quebrar. Qual?'
+        en: 'The plan says "3 copies, 2 different places, 1 offsite". One line makes the plan fail if the disk of the server breaks. Which one?'
+      code: |-
+        original:      D:\Dados
+        local_copy:    D:\Backup\Dados
+        offsite_copy:  cloud (versions: 30 days)
+        schedule:      every 4 hours
+        restore_test:  monthly
+      bugLine: 2
+      fix: 'local_copy:    \\nas01\backup\Dados'
+      lineFeedback:
+        '1':
+          pt: O original pode ficar aí. Veja onde está a cópia que deveria salvá-lo.
+          en: The original can stay there. Look at where the copy that should save it is.
+        '3':
+          pt: 'Esta é boa: fica fora do prédio e guarda versões antigas.'
+          en: 'This one is good: it is outside the building and keeps old versions.'
+      wrongFeedback:
+        pt: Esta linha está de acordo com o plano. Imagine o disco D parando e veja o que some junto.
+        en: This line fits the plan. Imagine disk D failing and see what disappears with it.
+      explanation:
+        pt: O original e a cópia estão no mesmo disco D, então um defeito leva os dois. A cópia local precisa ficar em outro equipamento.
+        en: The original and the copy are on the same disk D, so one fault takes both. The local copy must be on another device.
+    - id: seguranca-atualizacao-backup-piloto
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'No grupo de teste, uma correção de segurança importante fez o sistema da contabilidade fechar sozinho. Os outros PCs do teste estão bem. O que fazer?'
+        en: 'In the test group, an important security fix made the accounting system close by itself. The other PCs in the test are fine. What do you do?'
+      options:
+        - id: separar
+          correct: true
+          text:
+            pt: Aplicar nos demais e segurar só na contabilidade, com prazo
+            en: Roll out to the rest and hold only accounting, with a deadline
+        - id: cancelar
+          text:
+            pt: Cancelar a correção em todos os PCs até o fornecedor se pronunciar
+            en: Cancel the fix on every PC until the vendor says something
+          feedback:
+            pt: Todos ficariam com a falha aberta por causa de um sistema que só alguns usam.
+            en: Everyone would keep the flaw open because of a system only a few people use.
+        - id: todos
+          text:
+            pt: Aplicar em todos, porque segurança vem antes do trabalho
+            en: Roll out to everyone, because security comes before work
+          feedback:
+            pt: Parar a contabilidade também é um dano. O teste serviu para descobrir isso antes.
+            en: Stopping accounting is damage too. The test was there to find this out beforehand.
+      explanation:
+        pt: A exceção é pequena e tem data para acabar. Enquanto isso, chame o fornecedor e dê uma proteção extra a esses PCs, como menos acesso à internet.
+        en: The exception is small and has an end date. Meanwhile, call the vendor and give those PCs extra protection, such as less internet access.
+    - id: seguranca-atualizacao-backup-antes-restaurar
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Um programa malicioso estragou os arquivos do servidor ontem. A cópia da nuvem, de anteontem, está boa, e a diretoria pede para restaurar agora. O que precisa vir **antes**?'
+        en: 'A malicious program ruined the files on the server yesterday. The cloud copy, from the day before, is good, and management asks you to restore now. What must come **first**?'
+      options:
+        - id: limpar
+          correct: true
+          text:
+            pt: Limpar o servidor e fechar a falha usada
+            en: Clean the server and close the flaw that was used
+        - id: nada
+          text:
+            pt: Nada, porque cada hora parada custa dinheiro
+            en: Nothing, because every hour down costs money
+          feedback:
+            pt: Se o programa ainda está lá, ele estraga também o que você restaurar. A parada fica maior.
+            en: If the program is still there, it will ruin what you restore too. The downtime gets longer.
+        - id: novo-backup
+          text:
+            pt: Rodar o backup de hoje, para a nuvem ficar em dia
+            en: Run today's backup, so the cloud is up to date
+          feedback:
+            pt: Isso copiaria os arquivos estragados e poderia ocupar o lugar da versão boa.
+            en: That would copy the ruined files and could take the place of the good version.
+      explanation:
+        pt: Restaurar em um servidor ainda comprometido é encher um balde furado. Primeiro o ambiente limpo e corrigido, depois os dados, começando pelos sistemas mais importantes.
+        en: Restoring to a server that is still compromised is filling a leaky bucket. First a clean, fixed environment, then the data, starting with the most important systems.
+    - id: seguranca-atualizacao-backup-estudio
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Uma fotógrafa guarda todas as fotos dos clientes no notebook e copia tudo para um HD externo "quando lembra". O HD fica na mesma mochila. Escreva um plano simples para ela, com o motivo de cada parte.'
+        en: 'A photographer keeps all her client photos on her laptop and copies everything to an external drive "when she remembers". The drive lives in the same backpack. Write a simple plan for her, with the reason for each part.'
+      modelAnswer:
+        pt: 'Hoje, um roubo da mochila leva tudo. O plano: o original no notebook, uma cópia no HD, que fica em casa e só é ligado na hora de copiar, e outra em um serviço de backup na nuvem que guarda versões antigas. A cópia da nuvem é automática, todo dia, para não depender de lembrar. A do HD é feita depois de cada trabalho. Uma vez por mês, ela restaura uma sessão de fotos em outra pasta e abre alguns arquivos. E mantém o notebook atualizado, para diminuir a chance de precisar de tudo isso.'
+        en: 'Today, one stolen backpack takes everything. The plan: the original on the laptop, one copy on the drive, which stays at home and is only plugged in to copy, and another in a cloud backup service that keeps old versions. The cloud copy is automatic, every day, so it does not depend on remembering. The one on the drive is made after each job. Once a month, she restores a photo session to another folder and opens some files. And she keeps the laptop updated, to lower the chance of needing any of this.'
+      rubric:
+        - pt: Tem três cópias, contando o original
+          en: Has three copies, counting the original
+        - pt: Tira uma cópia da mochila e coloca uma fora de casa ou na nuvem
+          en: Takes one copy out of the backpack and puts one offsite or in the cloud
+        - pt: Torna pelo menos uma cópia automática
+          en: Makes at least one copy automatic
+        - pt: Inclui um teste de restauração
+          en: Includes a restore test
+      explanation:
+        pt: A mesma regra serve para uma pessoa e para uma empresa. O que muda é o tamanho.
+        en: The same rule works for one person and for a company. Only the size changes.
+  takeaways:
+    - pt: Atualize primeiro o que a internet alcança e o que já está sendo atacado.
+      en: Update first what the internet can reach and what is already under attack.
+    - pt: Três cópias, em dois tipos de lugar, com uma fora do prédio.
+      en: Three copies, on two kinds of storage, with one outside the building.
+    - pt: Sincronizar não é fazer backup, porque o erro é copiado junto.
+      en: Syncing is not backing up, because the mistake gets copied too.
+    - pt: Backup só conta depois que alguém restaurou e abriu o arquivo.
+      en: A backup only counts after someone has restored and opened the file.
+
+- id: seguranca-incidente
+  topic: security
+  level: 3
+  group: { pt: Quando algo acontece, en: When something happens }
+  title:
+    pt: 'Incidente: o que fazer nos primeiros minutos'
+    en: 'Incident: what to do in the first minutes'
+  summary:
+    pt: Contenha, avise e registre sem apagar as provas, mesmo sem saber ainda o que houve.
+    en: Contain, report and record without erasing the evidence, even before you know what happened.
+  objectives:
+    - pt: Reconhecer o que deve ser tratado como incidente
+      en: Recognize what should be treated as an incident
+    - pt: Escolher a primeira medida de contenção para cada caso
+      en: Choose the first containment step for each case
+    - pt: Escrever um registro com fatos, horários e ações
+      en: Write a record with facts, times and actions
+  intro:
+    pt: '"Meus arquivos mudaram de nome e tem um recado na tela." A pessoa está assustada, e a sua mão já vai para o botão de desligar. Os próximos minutos decidem se o problema fica em um PC ou chega ao servidor, e se alguém vai conseguir descobrir por onde ele entrou.'
+    en: '"My files changed names and there is a message on the screen." The person is scared, and your hand is already moving to the power button. The next few minutes decide whether the problem stays on one PC or reaches the server, and whether anyone will be able to find out how it got in.'
+  content:
+    - heading: { pt: O que é um incidente, en: What an incident is }
+    - text:
+        pt: 'É qualquer acontecimento que expõe, altera ou deixa indisponível algo que devia estar protegido. Não precisa ter invasor. Um notebook esquecido no táxi, uma planilha enviada à pessoa errada e uma senha digitada em página falsa são incidentes. **Na dúvida, avise.** Um alarme falso custa minutos.'
+        en: 'It is any event that exposes, changes or makes unavailable something that should be protected. There does not have to be an intruder. A laptop left in a taxi, a spreadsheet sent to the wrong person and a password typed into a fake page are all incidents. **When in doubt, report it.** A false alarm costs minutes.'
+    - check:
+        id: seguranca-incidente-qual
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Qual destes chamados você trata como incidente de segurança?
+          en: Which of these tickets do you treat as a security incident?
+        options:
+          - id: notebook
+            correct: true
+            text:
+              {
+                pt: '"Esqueci o notebook da empresa no ônibus"',
+                en: '"I left the company laptop on the bus"',
+              }
+          - id: toner
+            text:
+              {
+                pt: '"A impressora do 2º andar está imprimindo tudo muito claro"',
+                en: '"The 2nd floor printer is printing everything very faint"',
+              }
+            feedback:
+              pt: Isso é um chamado comum. Provavelmente é o toner acabando.
+              en: That is an ordinary ticket. The toner is probably running out.
+          - id: monitor
+            text:
+              {
+                pt: '"Meu segundo monitor não liga desde a mudança de mesa"',
+                en: '"My second monitor has not turned on since I moved desks"',
+              }
+            feedback:
+              pt: Isso é um chamado comum. Comece pelo cabo que foi desligado na mudança.
+              en: That is an ordinary ticket. Start with the cable that was unplugged in the move.
+        explanation:
+          pt: No notebook há dados e acessos da empresa, e ele está nas mãos de um desconhecido. Não importa que ninguém tenha "invadido" nada.
+          en: The laptop holds company data and access, and it is in a stranger's hands. It does not matter that nobody "hacked" anything.
+    - heading: { pt: Um caso minuto a minuto, en: One case minute by minute }
+    - table:
+        head:
+          - { pt: Hora, en: Time }
+          - { pt: O que foi feito, en: What was done }
+          - { pt: Por quê, en: Why }
+        rows:
+          - - '9:12'
+            - {
+                pt: A pessoa liga. Você pede que ela não mexa em mais nada,
+                en: The person calls. You ask them not to touch anything else,
+              }
+            - { pt: Não piorar, en: Avoid making it worse }
+          - - '9:13'
+            - {
+                pt: 'Ela tira o cabo de rede e desliga o Wi-Fi, com o PC ligado',
+                en: 'They unplug the network cable and turn off the Wi-Fi, with the PC on',
+              }
+            - { pt: O problema não passa para outros, en: The problem does not spread to others }
+          - - '9:15'
+            - { pt: 'Você liga para a equipe de segurança', en: 'You call the security team' }
+            - { pt: Quem decide precisa saber cedo, en: Whoever decides needs to know early }
+          - - '9:20'
+            - {
+                pt: Foto da tela e anotação dos horários,
+                en: Photo of the screen and notes of the times,
+              }
+            - { pt: Guardar as provas, en: Keep the evidence }
+          - - '9:30'
+            - {
+                pt: Vocês procuram o mesmo sinal em outros PCs,
+                en: You look for the same sign on other PCs,
+              }
+            - { pt: Medir o tamanho, en: Measure the size }
+    - text:
+        pt: 'O PC saiu da rede, mas **continuou ligado**. A memória dele pode guardar pistas que somem ao desligar. Desligar fica para quando não há como tirar da rede, porque aí o mais urgente é parar o estrago. Se a sua empresa tem um plano que diz outra coisa, siga o plano.'
+        en: 'The PC left the network, but **stayed on**. Its memory may hold clues that vanish when it is turned off. Turning it off is for when you cannot take it off the network, because then stopping the damage is the most urgent thing. If your company has a plan that says otherwise, follow the plan.'
+    - check:
+        id: seguranca-incidente-primeiro
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Um PC mostra arquivos sendo renomeados sozinhos, um atrás do outro. Você está ao lado dele. Qual é a primeira ação?'
+          en: 'A PC shows files being renamed by themselves, one after another. You are standing next to it. What is the first action?'
+        options:
+          - id: rede
+            correct: true
+            text: { pt: Tirar o PC da rede, en: Take the PC off the network }
+          - id: reiniciar
+            text:
+              {
+                pt: Reiniciar para ver se o problema para,
+                en: Restart it to see whether the problem stops,
+              }
+            feedback:
+              pt: O programa pode voltar junto com o Windows, e as pistas da memória se perdem.
+              en: The program may come back along with Windows, and the clues in memory are lost.
+          - id: antivirus
+            text:
+              {
+                pt: Rodar o antivírus e esperar o resultado,
+                en: Run the antivirus and wait for the result,
+              }
+            feedback:
+              pt: Enquanto ele procura, o programa segue gravando nas pastas da rede.
+              en: While it searches, the program keeps writing to the network folders.
+          - id: copiar
+            text:
+              { pt: Copiar os arquivos bons para o servidor, en: Copy the good files to the server }
+            feedback:
+              pt: Isso mantém o PC conectado e pode levar o problema para dentro do servidor.
+              en: That keeps the PC connected and may carry the problem into the server.
+        explanation:
+          pt: Fora da rede, o estrago fica nesse PC. Todo o resto pode ser feito depois, com calma e com ajuda.
+          en: Off the network, the damage stays on that PC. Everything else can be done afterwards, calmly and with help.
+    - heading: { pt: Conter não é igual em todo caso, en: Containing is not the same in every case }
+    - text:
+        pt: 'Se quem foi roubada é uma **conta**, tirar o PC da rede não resolve, porque o invasor está em outro lugar. Aí se contém a conta: trocar a senha, **encerrar as sessões abertas**, conferir os aparelhos cadastrados no segundo fator e procurar regras de encaminhamento no e-mail.'
+        en: 'If what was stolen is an **account**, taking the PC off the network does not solve it, because the intruder is somewhere else. Then you contain the account: change the password, **close the open sessions**, check the devices registered for the second factor and look for forwarding rules in the email.'
+    - check:
+        id: seguranca-incidente-vf-senha
+        type: true-false
+        difficulty: 3
+        prompt:
+          pt: 'Verdadeiro ou falso: depois de trocar a senha de uma conta invadida, o invasor com certeza está fora.'
+          en: 'True or false: after changing the password of a compromised account, the intruder is definitely out.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Ele pode ter deixado outras entradas, que não dependem da senha.
+          en: It is false. They may have left other ways in, which do not depend on the password.
+        justifications:
+          - id: sessao
+            correct: true
+            text:
+              pt: Uma sessão já aberta pode continuar valendo
+              en: A session that is already open may still be valid
+          - id: adivinha
+            text:
+              pt: Quem descobriu uma senha descobre a próxima
+              en: Whoever found out one password will find out the next
+            feedback:
+              pt: Com uma senha nova, longa e criada em um PC limpo, ele não descobre. O risco é ele nem precisar dela.
+              en: With a new, long password created on a clean PC, they will not. The risk is that they do not even need it.
+          - id: demora
+            text:
+              pt: A senha nova só vale no dia seguinte
+              en: The new password only works the next day
+            feedback:
+              pt: Ela vale logo. O que pode ficar para trás são as sessões abertas antes da troca.
+              en: It works right away. What may be left behind are the sessions opened before the change.
+        explanation:
+          pt: Troque a senha e feche também as outras entradas, que são sessões, segundo fator e regras do e-mail.
+          en: Change the password and also close the other ways in, which are sessions, second factor and email rules.
+    - heading: { pt: 'Do susto à lição', en: 'From the scare to the lesson' }
+    - list:
+        - pt: '**Preparar** (Prepare): contatos, plano e backup prontos antes do dia ruim.'
+          en: '**Prepare**: contacts, plan and backup ready before the bad day.'
+        - pt: '**Perceber** (Detect): alguém ou algum sistema nota o sinal e avisa.'
+          en: '**Detect**: a person or a system notices the sign and reports it.'
+        - pt: '**Conter** (Contain): impedir que se espalhe.'
+          en: '**Contain**: keep it from spreading.'
+        - pt: '**Eliminar** (Eradicate): tirar a causa e fechar a entrada usada.'
+          en: '**Eradicate**: remove the cause and close the way in that was used.'
+        - pt: '**Recuperar** (Recover): voltar ao normal a partir de cópias boas.'
+          en: '**Recover**: get back to normal from good copies.'
+        - pt: '**Aprender** (Learn): entender o que permitiu aquilo e mudar algo.'
+          en: '**Learn**: understand what allowed it and change something.'
+      ordered: true
+    - text:
+        pt: 'Durante tudo isso, anote. Um bom registro tem **o quê, quando, quem viu e o que foi feito**, e separa fato de palpite. "Às 9h12 os arquivos estavam com a extensão .xyz" é fato. "Foi vírus de pen drive" é palpite, até alguém provar.'
+        en: 'Through all of this, take notes. A good record has **what, when, who saw it and what was done**, and keeps facts apart from guesses. "At 9:12 the files had the extension .xyz" is a fact. "It was a virus from a USB stick" is a guess, until someone proves it.'
+    - text:
+        pt: 'Se o caso envolve **dados pessoais**, como CPF, salário ou saúde, avise cedo também quem cuida de privacidade na empresa. A LGPD pede que a empresa comunique a autoridade e as pessoas afetadas quando há risco ou dano relevante para elas. Essa decisão não é sua, mas depende de você avisar a tempo.'
+        en: 'If the case involves **personal data**, such as ID numbers, salaries or health, also tell whoever handles privacy at the company early on. The Brazilian data protection law (LGPD) requires the company to inform the authority and the people affected when there is relevant risk or harm to them. That decision is not yours, but it depends on you reporting in time.'
+    - warning:
+        pt: 'O engano mais caro é formatar o PC escondido, por medo ou para "resolver logo". O PC volta, mas as provas somem, e a entrada que o invasor usou continua aberta em todos os outros.'
+        en: 'The most expensive mistake is wiping the PC in secret, out of fear or to "fix it quickly". The PC comes back, but the evidence is gone, and the way in that the intruder used is still open on all the others.'
+    - tip:
+        pt: 'Tenha os telefones da equipe em um papel ou no seu celular. No dia do incidente, o e-mail, o chat e a lista de contatos podem ser justamente o que parou.'
+        en: "Keep the team's phone numbers on paper or on your phone. On the day of the incident, email, chat and the contact list may be exactly what stopped working."
+  practice:
+    - id: seguranca-incidente-fases
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Os planos de resposta costumam usar os nomes em inglês. Ponha as fases em ordem, da preparação ao aprendizado.'
+        en: 'Put the phases of incident response in order, from getting ready to learning from it.'
+      lines: [Prepare, Detect, Contain, Eradicate, Recover, Learn]
+      wrongFeedback:
+        pt: Primeiro se para o estrago, depois se tira a causa, e só então os dados voltam.
+        en: First the damage is stopped, then the cause is removed, and only then does the data come back.
+      explanation:
+        pt: Preparar, perceber, conter, eliminar, recuperar e aprender. Recuperar antes de eliminar traz os dados de volta para o mesmo problema.
+        en: Recovering before eradicating brings the data back into the same problem. And learning feeds the next preparation.
+    - id: seguranca-incidente-contencao
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada caso à primeira medida de contenção.
+        en: Match each case to the first containment step.
+      pairs:
+        - id: notebook
+          left: { text: { pt: Notebook perdido na rua, en: Laptop lost in the street } }
+          right: { text: { pt: Bloquear o aparelho a distância, en: Lock the device remotely } }
+          feedback:
+            pt: Ele está longe, então só dá para agir de longe, bloqueando o aparelho e os acessos dele.
+            en: It is far away, so you can only act from afar, locking the device and its access.
+        - id: senha
+          left:
+            { text: { pt: Senha digitada em página falsa, en: Password typed into a fake page } }
+          right:
+            {
+              text:
+                {
+                  pt: Trocar a senha e encerrar as sessões,
+                  en: Change the password and close the sessions,
+                },
+            }
+          feedback:
+            pt: O que saiu das suas mãos foi a conta. É ela que precisa ser fechada.
+            en: What left your hands is the account. That is what must be closed.
+        - id: arquivos
+          left: { text: { pt: Arquivos sendo estragados agora, en: Files being ruined right now } }
+          right: { text: { pt: Tirar o PC da rede, en: Take the PC off the network } }
+          feedback:
+            pt: O estrago está em andamento e passa pela rede. Corte o caminho.
+            en: The damage is under way and travels over the network. Cut the path.
+        - id: email
+          left:
+            {
+              text:
+                { pt: Planilha enviada à pessoa errada, en: Spreadsheet sent to the wrong person },
+            }
+          right:
+            { text: { pt: Pedir que ela apague e confirme, en: Ask them to delete it and confirm } }
+          feedback:
+            pt: O arquivo já saiu. Reduza a exposição falando com quem recebeu, e registre a resposta.
+            en: The file is already out. Reduce the exposure by talking to whoever got it, and record the answer.
+      explanation:
+        pt: Conter é cortar o caminho por onde o dano cresce. Descubra primeiro qual é o caminho, seja a rede, a conta, o aparelho ou uma pessoa.
+        en: Containing means cutting the path through which the damage grows. First find out what that path is, be it the network, the account, the device or a person.
+    - id: seguranca-incidente-vf-formatar
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: formatar o PC assim que o problema aparece pode deixar os outros PCs em risco.'
+        en: 'True or false: wiping the PC as soon as the problem shows up may leave the other PCs at risk.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Formatar cedo demais apaga o que ajudaria a proteger os outros PCs.
+        en: It is true. Wiping it too early erases what would help protect the other PCs.
+      justifications:
+        - id: provas
+          correct: true
+          text:
+            pt: Apaga as pistas de como o problema entrou
+            en: It erases the clues about how the problem got in
+        - id: demora
+          text:
+            pt: Formatar demora mais do que passar o antivírus
+            en: Wiping takes longer than running the antivirus
+          feedback:
+            pt: Tempo não é o ponto. Mesmo sendo rápido, você perderia as provas.
+            en: Time is not the point. Even if it were quick, you would lose the evidence.
+        - id: nunca
+          text:
+            pt: Um PC infectado nunca deve ser formatado
+            en: An infected PC should never be wiped
+          feedback:
+            pt: Muitas vezes ele é formatado, sim, mas depois, quando as provas já foram guardadas.
+            en: It often is wiped, but later, once the evidence has been saved.
+      explanation:
+        pt: A ordem é conter, guardar as provas, eliminar. Reinstalar o sistema faz parte da terceira etapa, não da primeira.
+        en: The order is contain, save the evidence, eradicate. Reinstalling the system belongs to the third step, not the first.
+    - id: seguranca-incidente-registro
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Leia o registro de entradas (FAIL é erro, OK é entrada aceita) e complete a ficha: qual conta, de qual endereço e a que horas conseguiram entrar.'
+        en: 'Read the sign-in log and fill in the record: which account, from which address and at what time they got in.'
+      code: |-
+        02:13  FAIL  bruno  198.51.100.77
+        02:14  FAIL  bruno  198.51.100.77
+        02:16  OK    bruno  198.51.100.77
+        08:01  OK    ana    192.168.10.25
+
+        account:   [[1]]
+        source:    [[2]]
+        got in at: [[3]]
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [bruno]
+          near:
+            - answer: ana
+              feedback:
+                pt: A Ana entrou de manhã, de um endereço interno, sem erros antes. Olhe a madrugada.
+                en: Ana signed in in the morning, from an internal address, with no errors before. Look at the small hours.
+        - id: '2'
+          accept: [198.51.100.77]
+          near:
+            - answer: 192.168.10.25
+              feedback:
+                pt: Esse é o PC da Ana, de dentro da empresa. O suspeito vem de fora.
+                en: That is Ana's PC, inside the company. The suspect one comes from outside.
+        - id: '3'
+          accept: ['02:16', '2:16']
+          near:
+            - answer: '02:13'
+              feedback:
+                pt: Essa é a primeira tentativa, que deu erro. A entrada aceita vem depois.
+                en: That is the first attempt, which failed. The accepted sign-in comes later.
+            - answer: '02:14'
+              feedback:
+                pt: Essa tentativa deu erro. Procure a linha com OK.
+                en: That attempt failed. Look for the line with OK.
+      wrongFeedback:
+        pt: Procure a sequência de erros seguida de um OK, no mesmo endereço, e copie cada dado dela.
+        en: Look for the run of errors followed by an OK, from the same address, and copy each piece from it.
+      explanation:
+        pt: Erros seguidos de um acerto, de madrugada e de fora, são um sinal forte. Falta perguntar ao Bruno se era ele. O registro traz o fato, e a conversa traz a explicação.
+        en: Errors followed by a success, in the small hours and from outside, are a strong sign. What is left is asking Bruno whether it was him. The log gives the fact, and the conversation gives the explanation.
+    - id: seguranca-incidente-fato
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: Qual destas frases deve ir para o registro do incidente?
+        en: Which of these sentences should go into the incident record?
+      options:
+        - id: fato
+          correct: true
+          text:
+            pt: '"9h13: Bruno tirou o cabo de rede do PC dele"'
+            en: '"9:13: Bruno unplugged the network cable from his PC"'
+        - id: culpa
+          text:
+            pt: '"Bruno clicou onde não devia e infectou a rede toda"'
+            en: '"Bruno clicked where he should not have and infected the whole network"'
+          feedback:
+            pt: Traz culpa e uma conclusão que ninguém provou ainda. Escreva o que foi visto.
+            en: It carries blame and a conclusion nobody has proven yet. Write down what was seen.
+        - id: vago
+          text:
+            pt: '"De manhã teve um problema em um PC, mas já foi visto"'
+            en: '"There was a problem on a PC in the morning, but it was looked at"'
+          feedback:
+            pt: Faltam a hora, o PC, o problema e o que foi feito. Ninguém consegue usar isso depois.
+            en: The time, the PC, the problem and what was done are missing. Nobody can use this later.
+      explanation:
+        pt: Hora, pessoa e ação. Quem ler daqui a um mês consegue montar a sequência sem perguntar a ninguém.
+        en: Time, person and action. Whoever reads it a month from now can rebuild the sequence without asking anyone.
+    - id: seguranca-incidente-log
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A Ana passou a manhã no escritório, no PC `192.168.10.25`. Qual linha do registro não combina com isso?'
+        en: 'Ana spent the morning in the office, on the PC `192.168.10.25`. Which line of the log does not match that?'
+      code: |-
+        08:02  ana  sign-in  192.168.10.25
+        08:05  ana  open     192.168.10.25
+        08:07  ana  sign-in  198.51.100.77
+        08:09  ana  save     192.168.10.25
+        12:01  ana  sign-out 192.168.10.25
+      bugLine: 3
+      fix: 08:07  ana  sign-in  192.168.10.25
+      lineFeedback:
+        '1':
+          pt: É a entrada normal da Ana, no PC dela, no começo do dia.
+          en: This is Ana's normal sign-in, on her PC, at the start of the day.
+        '5':
+          pt: É a saída para o almoço, do mesmo PC. Combina com a manhã dela.
+          en: This is her signing out for lunch, from the same PC. It matches her morning.
+      wrongFeedback:
+        pt: Esta linha combina com uma manhã normal. Compare de onde veio cada ação.
+        en: This line matches a normal morning. Compare where each action came from.
+      explanation:
+        pt: Às 8h07 a conta entrou por um endereço de fora, enquanto a Ana usava o PC de dentro. Isso é incomum para uma pessoa só. Pode ser o celular dela na rede móvel, então pergunte, e, se não for, contenha a conta.
+        en: At 8:07 the account signed in from an outside address while Ana was using the PC inside. That is unusual for one person. It might be her phone on mobile data, so ask, and if it is not, contain the account.
+    - id: seguranca-incidente-encaminhamento
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A conta de e-mail da gerente foi invadida. Você trocou a senha e encerrou as sessões. Dois dias depois, um golpista ainda sabe o que ela recebeu hoje. O que você confere?'
+        en: "The manager's email account was compromised. You changed the password and closed the sessions. Two days later, a scammer still knows what she received today. What do you check?"
+      options:
+        - id: regras
+          correct: true
+          text:
+            pt: As regras de encaminhamento da caixa dela
+            en: The forwarding rules of her mailbox
+        - id: tamanho
+          text:
+            pt: Se a senha nova tem símbolos suficientes
+            en: Whether the new password has enough symbols
+          feedback:
+            pt: Se ele tivesse a senha, apareceria uma entrada nova. Uma cópia automática não precisa de senha nenhuma.
+            en: If they had the password, a new sign-in would show up. An automatic copy needs no password at all.
+        - id: cabo
+          text:
+            pt: Se o PC dela está fora da rede
+            en: Whether her PC is off the network
+          feedback:
+            pt: O e-mail fica no servidor. As mensagens são copiadas mesmo com o PC desligado.
+            en: The email lives on the server. The messages are copied even with the PC turned off.
+      explanation:
+        pt: Invasores costumam criar uma regra que envia uma cópia de tudo para fora. Ela continua funcionando depois da troca de senha. Guarde uma imagem dela como prova, veja desde quando existe e só então remova.
+        en: Intruders often create a rule that sends a copy of everything outside. It keeps working after the password change. Save an image of it as evidence, see how long it has existed and only then remove it.
+    - id: seguranca-incidente-planilha
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Uma colega do RH mandou, sem querer, uma planilha com CPF e salário de 80 pessoas para um cliente. O cliente respondeu: "acho que isso não era para mim". Ela pede sua ajuda para apagar o e-mail enviado. O que você faz?'
+        en: 'A colleague in HR accidentally sent a client a spreadsheet with the ID numbers and salaries of 80 people. The client replied: "I do not think this was meant for me". She asks you to help delete the sent email. What do you do?'
+      options:
+        - id: avisar
+          correct: true
+          text:
+            pt: Aviso segurança e privacidade, e guardo o e-mail
+            en: Tell security and privacy, and keep the email
+        - id: apagar
+          text:
+            pt: Apago da caixa de enviados, porque o cliente já foi compreensivo
+            en: Delete it from the sent folder, because the client was understanding
+          feedback:
+            pt: Isso não apaga nada na caixa do cliente e ainda some com a prova do que foi enviado.
+            en: That deletes nothing in the client's inbox and also gets rid of the proof of what was sent.
+        - id: esperar
+          text:
+            pt: Espero para ver se alguém reclama antes de incomodar a equipe
+            en: Wait to see whether anyone complains before bothering the team
+          feedback:
+            pt: As 80 pessoas não têm como reclamar do que não sabem. E o tempo conta para a empresa.
+            en: The 80 people cannot complain about what they do not know. And the clock is ticking for the company.
+      explanation:
+        pt: Houve exposição de dados pessoais, mesmo sem má intenção. A empresa avalia o risco, pede ao cliente que apague e confirme, e decide se precisa comunicar. Ajude a colega a contar, ela não precisa fazer isso sozinha.
+        en: Personal data was exposed, even with no bad intent. The company assesses the risk, asks the client to delete it and confirm, and decides whether it must notify anyone. Help your colleague report it, she does not have to do it alone.
+    - id: seguranca-incidente-plantao
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'Sábado, 10h05. Você está de plantão. O vigia liga: o computador da portaria mostra um recado pedindo dinheiro, e os arquivos não abrem. Ele já tirou o cabo de rede, às 10h, e não desligou nada. Escreva a primeira mensagem para a equipe de segurança.'
+        en: 'Saturday, 10:05 a.m. You are on call. The guard phones: the front desk computer shows a message asking for money, and the files do not open. He already unplugged the network cable, at 10, and turned nothing off. Write the first message to the security team.'
+      modelAnswer:
+        pt: 'Possível ransomware no PC da portaria. O que sabemos: às 10h05 o vigia relatou um recado pedindo dinheiro na tela e arquivos que não abrem. O que foi feito: cabo de rede retirado às 10h, PC ligado, ninguém está mexendo nele. O que não sabemos: quando começou, se o Wi-Fi também estava ligado e se há outros PCs afetados. O que vou fazer agora: pedir uma foto da tela, confirmar o Wi-Fi e olhar as pastas do servidor. Preciso de vocês: decidir se isolamos mais alguma coisa e quem vem ao local. Meu telefone está livre.'
+        en: 'Possible ransomware on the front desk PC. What we know: at 10:05 the guard reported a message asking for money on the screen and files that do not open. What was done: network cable unplugged at 10, PC still on, nobody is touching it. What we do not know: when it started, whether the Wi-Fi was on too and whether other PCs are affected. What I will do now: ask for a photo of the screen, confirm the Wi-Fi and look at the folders on the server. What I need from you: decide whether to isolate anything else and who comes to the site. My phone is free.'
+      rubric:
+        - pt: Diz o que foi visto, onde e a que horas
+          en: Says what was seen, where and at what time
+        - pt: Diz o que já foi feito, inclusive o PC fora da rede e ligado
+          en: Says what has already been done, including the PC being off the network and still on
+        - pt: Separa o que se sabe do que ainda não se sabe
+          en: Separates what is known from what is not known yet
+        - pt: Pede uma decisão ou uma ação clara
+          en: Asks for a clear decision or action
+        - pt: Não acusa ninguém nem inventa a causa
+          en: Does not accuse anyone or make up the cause
+      explanation:
+        pt: Quem recebe essa mensagem consegue agir em um minuto, sem fazer dez perguntas. E o "não sabemos" é parte da informação, não uma falha.
+        en: Whoever gets this message can act within a minute, without asking ten questions. And "we do not know" is part of the information, not a flaw.
+  takeaways:
+    - pt: Na dúvida, avise. Alarme falso custa minutos, e silêncio custa caro.
+      en: When in doubt, report it. A false alarm costs minutes, and silence costs a lot.
+    - pt: Tire da rede e deixe ligado, a menos que o plano da empresa diga outra coisa.
+      en: Take it off the network and leave it on, unless the company plan says otherwise.
+    - pt: Conta invadida pede senha nova, sessões encerradas e regras do e-mail conferidas.
+      en: A compromised account calls for a new password, closed sessions and a check of the email rules.
+    - pt: Registre fatos com horário. Culpa e palpite ficam de fora.
+      en: Record facts with times. Leave out blame and guesses.

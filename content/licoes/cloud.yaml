@@ -1,0 +1,1837 @@
+# Lições de conceitos de nuvem (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Só conceitos: sem preços, sem estatísticas e sem roteiro de certificação.
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: cloud-o-que-e
+  topic: cloud
+  level: 1
+  group: { pt: Entender a nuvem, en: Understanding the cloud }
+  title:
+    pt: O que é nuvem e o que muda para quem cuida de TI
+    en: What the cloud is and what changes for IT
+  summary:
+    pt: Compare o servidor da empresa com o alugado e reconheça os blocos mais comuns.
+    en: Compare the company server with the rented one and recognize the most common building blocks.
+  objectives:
+    - pt: Explicar a diferença entre infraestrutura local e nuvem
+      en: Explain the difference between on-premises infrastructure and the cloud
+    - pt: Reconhecer o que faz um serviço ser de nuvem
+      en: Recognize what makes a service a cloud service
+    - pt: Ligar uma necessidade ao tipo de serviço que a atende
+      en: Match a need with the type of service that meets it
+  intro:
+    pt: 'A matrícula da escola abre na segunda, e o site sempre cai nesse dia. Comprar mais um servidor exige orçamento, entrega e instalação, e ele ficaria parado o resto do ano. Alguém pergunta: "e se a gente só alugasse mais força por uma semana?". Essa pergunta é o começo da conversa sobre nuvem.'
+    en: 'School enrollment opens on Monday, and the site always goes down that day. Buying one more server takes a budget, a delivery and an installation, and it would sit idle for the rest of the year. Someone asks: "what if we just rented more power for a week?". That question is where the cloud conversation starts.'
+  content:
+    - heading: { pt: O computador de outra empresa, en: The computer of another company }
+    - text:
+        pt: 'Na **nuvem**, você usa servidores, discos e bancos de dados de um provedor, pela rede, e paga pelo uso. Eles existem de verdade, em prédios chamados **datacenters**. O contrário é o **on-premises**, ou local: o equipamento é da empresa e fica com ela.'
+        en: 'In the **cloud**, you use servers, disks and databases from a provider, over the network, and pay for what you use. They really exist, in buildings called **data centers**. The opposite is **on-premises**: the equipment belongs to the company and stays with it.'
+    - table:
+        head:
+          [{ pt: Pergunta, en: Question }, { pt: Local, en: On-premises }, { pt: Nuvem, en: Cloud }]
+        rows:
+          - [
+              { pt: Como consigo um servidor?, en: How do I get a server? },
+              { pt: 'Comprar, receber, instalar', en: 'Buy it, receive it, install it' },
+              { pt: Criar por um painel ou comando, en: Create it from a console or a command },
+            ]
+          - [
+              { pt: E se um disco quebrar?, en: What if a disk breaks? },
+              { pt: Sua equipe troca, en: Your team replaces it },
+              { pt: O provedor troca, en: The provider replaces it },
+            ]
+          - [
+              { pt: E se sobrar capacidade?, en: What if there is spare capacity? },
+              { pt: 'Já foi paga e fica parada', en: 'It is already paid for and sits idle' },
+              { pt: Você desliga ou diminui, en: You turn it off or shrink it },
+            ]
+          - [
+              { pt: Como se paga?, en: How is it paid? },
+              { pt: 'Mais no começo, na compra', en: 'More at the start, when buying' },
+              { pt: 'Aos poucos, conforme o uso', en: 'Little by little, according to use' },
+            ]
+    - check:
+        id: cloud-o-que-e-disco
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'O sistema da empresa roda numa máquina virtual na nuvem. O disco físico por baixo dela quebra. Quem troca a peça?'
+          en: 'The company system runs on a virtual machine in the cloud. The physical disk under it breaks. Who replaces the part?'
+        options:
+          - id: provedor
+            correct: true
+            text: { pt: O provedor, en: The provider }
+          - id: ti
+            text:
+              {
+                pt: 'A equipe de TI da empresa, com uma visita ao datacenter',
+                en: 'The company IT team, with a visit to the data center',
+              }
+            feedback:
+              pt: Seria assim com equipamento próprio. Na nuvem, o cliente nem entra no prédio.
+              en: That would be the case with your own equipment. In the cloud, the customer does not even enter the building.
+          - id: ninguem
+            text:
+              {
+                pt: 'Ninguém, porque na nuvem não há disco físico',
+                en: 'No one, because there is no physical disk in the cloud',
+              }
+            feedback:
+              pt: Há sim. A nuvem é feita de máquinas comuns, em outro lugar.
+              en: There is. The cloud is made of real machines, somewhere else.
+        explanation:
+          pt: Cuidar do equipamento é parte do que se paga ao provedor. O que você instala na máquina virtual continua com você.
+          en: Taking care of the equipment is part of what you pay the provider for. What you install on the virtual machine is still yours to look after.
+    - heading: { pt: Cinco sinais de que é nuvem, en: Five signs that it is the cloud }
+    - list:
+        - {
+            pt: '**Você mesmo se serve.** Cria e apaga recursos sem abrir pedido ao provedor.',
+            en: '**You serve yourself.** You create and delete resources without asking the provider.',
+          }
+        - {
+            pt: '**Acesso pela rede**, de vários tipos de aparelho.',
+            en: '**Access over the network**, from several kinds of device.',
+          }
+        - {
+            pt: '**Recursos compartilhados.** O provedor divide as mesmas máquinas entre muitos clientes, isolados entre si.',
+            en: '**Shared resources.** The provider splits the same machines among many customers, isolated from each other.',
+          }
+        - {
+            pt: '**Elasticidade.** Cresce quando há movimento e encolhe quando ele passa.',
+            en: '**Elasticity.** It grows when it gets busy and shrinks when it is quiet.',
+          }
+        - {
+            pt: '**Uso medido.** Dá para ver quanto foi consumido, e a conta vem daí.',
+            en: '**Measured use.** You can see how much was consumed, and the bill comes from that.',
+          }
+    - check:
+        id: cloud-o-que-e-elasticidade
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O site da matrícula passa de 2 para 8 servidores na segunda e volta a 2 na sexta. Qual sinal aparece aí?'
+          en: 'The enrollment site goes from 2 to 8 servers on Monday and back to 2 on Friday. Which sign is this?'
+        options:
+          - id: elasticidade
+            correct: true
+            text: { pt: Elasticidade, en: Elasticity }
+          - id: rede
+            text: { pt: Acesso pela rede, en: Access over the network }
+            feedback:
+              pt: O site já era acessado pela rede com 2 servidores. O que mudou foi a quantidade.
+              en: The site was already reached over the network with 2 servers. What changed was the amount.
+          - id: compartilhados
+            text: { pt: Recursos compartilhados, en: Shared resources }
+            feedback:
+              pt: Isso fala de vários clientes usando as mesmas máquinas, não de um site crescer.
+              en: That is about several customers using the same machines, not about a site growing.
+        explanation:
+          pt: A volta para 2 é tão importante quanto a ida para 8. Crescer sem encolher é só comprar mais, de outro jeito.
+          en: Going back to 2 matters as much as going up to 8. Growing without shrinking is just buying more in another way.
+    - heading: { pt: Os blocos que mais aparecem, en: The blocks you will see most }
+    - table:
+        head: [{ pt: Preciso de, en: I need }, AWS, Azure]
+        rows:
+          - [{ pt: Um servidor virtual, en: A virtual server }, Amazon EC2, Azure Virtual Machines]
+          - [
+              {
+                pt: 'Guardar arquivos, como fotos e cópias',
+                en: 'To store files, such as photos and copies',
+              },
+              Amazon S3,
+              Azure Blob Storage,
+            ]
+          - [
+              { pt: Um banco de dados já administrado, en: A managed database },
+              Amazon RDS,
+              Azure SQL Database,
+            ]
+          - [
+              {
+                pt: Rodar um código curto quando algo acontece,
+                en: To run a short piece of code when something happens,
+              },
+              AWS Lambda,
+              Azure Functions,
+            ]
+          - [
+              { pt: Uma rede privada para tudo isso, en: A private network for all of it },
+              Amazon VPC,
+              Azure Virtual Network,
+            ]
+    - text:
+        pt: 'A nuvem **pública** atende muitos clientes. A **privada** serve a uma empresa só. Na **híbrida**, uma parte fica no local e outra na nuvem, ligadas por rede. É um arranjo comum quando há sistemas antigos.'
+        en: 'A **public** cloud serves many customers. A **private** one serves a single company. In a **hybrid** setup, part stays on-premises and part goes to the cloud, connected by a network. It is a common arrangement when there are old systems.'
+    - warning:
+        pt: 'É um engano pensar que "está na nuvem" quer dizer "alguém cuida de tudo". Uma máquina virtual sem atualização e sem backup continua sem atualização e sem backup, só que em outro prédio.'
+        en: 'It is a mistake to think that "it is in the cloud" means "someone takes care of everything". A virtual machine with no updates and no backup still has no updates and no backup, just in another building.'
+    - tip:
+        pt: 'Diante de um nome novo, pergunte: **isso é máquina, armazenamento, banco, rede ou código?** Os nomes mudam de um provedor para outro. As categorias, quase nada.'
+        en: 'When you meet a new name, ask: **is this a machine, storage, a database, a network or code?** The names change from one provider to another. The categories hardly do.'
+  practice:
+    - id: cloud-o-que-e-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada necessidade ao tipo de serviço.
+        en: Match each need with the type of service.
+      pairs:
+        - id: vm
+          left:
+            {
+              text:
+                {
+                  pt: Instalar um programa antigo que precisa de Windows Server,
+                  en: Install an old program that needs Windows Server,
+                },
+            }
+          right: { text: { pt: Máquina virtual, en: Virtual machine } }
+          feedback:
+            {
+              pt: Quem precisa escolher o sistema operacional precisa de uma máquina.,
+              en: Whoever needs to choose the operating system needs a machine.,
+            }
+        - id: arquivos
+          left:
+            {
+              text:
+                {
+                  pt: Guardar milhares de fotos de equipamentos,
+                  en: Store thousands of photos of devices,
+                },
+            }
+          right: { text: { pt: Armazenamento de arquivos, en: File storage } }
+          feedback:
+            {
+              pt: 'Fotos são arquivos para guardar e ler, sem precisar de um servidor.',
+              en: 'Photos are files to store and read, with no server needed.',
+            }
+        - id: banco
+          left:
+            {
+              text:
+                {
+                  pt: Consultar chamados com SQL sem administrar o servidor,
+                  en: Query tickets with SQL without running the server,
+                },
+            }
+          right: { text: { pt: Banco de dados administrado, en: Managed database } }
+          feedback:
+            {
+              pt: 'SQL aponta para um banco, e "sem administrar" aponta para a versão gerenciada.',
+              en: 'SQL points to a database, and "without running the server" points to the managed version.',
+            }
+        - id: funcao
+          left:
+            {
+              text:
+                {
+                  pt: 'Avisar a equipe toda vez que um arquivo chegar',
+                  en: 'Warn the team every time a file arrives',
+                },
+            }
+          right:
+            {
+              text:
+                {
+                  pt: Função que roda quando algo acontece,
+                  en: Function that runs when something happens,
+                },
+            }
+          feedback:
+            {
+              pt: 'É uma tarefa curta, disparada por um acontecimento.',
+              en: 'It is a short task, triggered by an event.',
+            }
+      explanation:
+        pt: Comece pela necessidade e só depois procure o nome do serviço no provedor que a empresa usa.
+        en: Start with the need and only then look for the name of the service in the provider your company uses.
+    - id: cloud-o-que-e-local
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: Qual destas situações é on-premises?
+        en: Which of these situations is on-premises?
+      options:
+        - id: sala
+          correct: true
+          text:
+            {
+              pt: 'O servidor de arquivos fica na sala de TI da empresa',
+              en: 'The file server is in the IT room of the company',
+            }
+        - id: vm
+          text:
+            {
+              pt: 'O sistema roda numa máquina virtual alugada por hora',
+              en: 'The system runs on a virtual machine rented by the hour',
+            }
+          feedback:
+            pt: Alugar por hora, de um provedor, é uso de nuvem.
+            en: Renting by the hour, from a provider, is using the cloud.
+        - id: email
+          text:
+            {
+              pt: 'O e-mail da empresa abre no navegador, num serviço por assinatura',
+              en: 'The company email opens in the browser, in a subscription service',
+            }
+          feedback:
+            pt: O serviço roda nas máquinas do fornecedor, e a empresa só usa.
+            en: The service runs on the machines of the vendor, and the company only uses it.
+      explanation:
+        pt: O que define é de quem é o equipamento e quem cuida dele, e não por onde você acessa.
+        en: What defines it is who owns the equipment and who looks after it, not how you access it.
+    - id: cloud-o-que-e-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Cada servidor atende até 100 pessoas, e `math.ceil` arredonda para cima. O que este código mostra para três dias de movimento?'
+        en: 'Each server handles up to 100 people, and `math.ceil` rounds up. What does this code print for three days of visits (pessoas means people)?'
+      code: |-
+        import math
+
+        for pessoas in [80, 250, 90]:
+            print(math.ceil(pessoas / 100))
+      options:
+        - id: sobe-desce
+          correct: true
+          code: |-
+            1
+            3
+            1
+        - id: fica
+          code: |-
+            1
+            3
+            3
+          feedback:
+            pt: Cada volta faz a conta de novo. Com 90 pessoas, basta um servidor outra vez.
+            en: Each pass does the math again. With 90 people, one server is enough again.
+        - id: baixo
+          code: |-
+            0
+            2
+            0
+          feedback:
+            pt: Isso é arredondar para baixo. Com 0 servidores, ninguém seria atendido.
+            en: That is rounding down. With 0 servers, no one would be served.
+        - id: soma
+          code: '5'
+          feedback:
+            pt: O print está dentro do laço, então há uma linha para cada dia.
+            en: The print is inside the loop, so there is one line for each day.
+      explanation:
+        pt: 'O número sobe no dia cheio e desce depois. Quem compra servidores precisa ter 3 o ano todo. Quem aluga paga por 3 só naquele dia.'
+        en: 'The number goes up on the busy day and comes down afterwards. If you buy servers, you need 3 all year. If you rent, you pay for 3 only on that day.'
+    - id: cloud-o-que-e-vf-cuida
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: ao mover um servidor para uma máquina virtual na nuvem, a empresa não precisa mais instalar as atualizações do sistema.'
+        en: 'True or false: after moving a server to a virtual machine in the cloud, the company no longer needs to install system updates.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O sistema dentro da máquina virtual continua sendo da empresa.
+        en: It is false. The system inside the virtual machine still belongs to the company.
+      justifications:
+        - id: dentro
+          correct: true
+          text:
+            {
+              pt: 'O provedor cuida do equipamento, e você cuida do que roda dentro da máquina',
+              en: 'The provider looks after the equipment, and you look after what runs inside the machine',
+            }
+        - id: virus
+          text:
+            {
+              pt: 'Atualização só é necessária quando aparece um vírus na máquina virtual da empresa',
+              en: 'Updates are only needed when a virus shows up on the virtual machine of the company',
+            }
+          feedback:
+            pt: Atualizações fecham falhas antes que alguém as use. Depois do vírus, já é tarde.
+            en: Updates close holes before someone uses them. After the virus, it is too late.
+        - id: proibido
+          text:
+            {
+              pt: 'O provedor proíbe o cliente de mexer no sistema',
+              en: 'The provider forbids the customer from touching the system',
+            }
+          feedback:
+            pt: É o contrário. Na máquina virtual, você tem o controle do sistema, e o trabalho também.
+            en: It is the opposite. On a virtual machine, you have control of the system, and the work too.
+      explanation:
+        pt: Existem serviços em que o provedor atualiza o sistema, e ferramentas que automatizam isso. Numa máquina virtual comum, alguém da empresa precisa configurar e conferir.
+        en: There are services where the provider updates the system, and tools that automate it. On an ordinary virtual machine, someone in the company must set it up and check it.
+    - id: cloud-o-que-e-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete a regra: acima de 70% de CPU, acrescente um servidor. Abaixo de 30%, tire um.'
+        en: 'Fill in the rule: above 70% CPU, add a server. Below 30%, remove one (servidores means servers).'
+      code: |-
+        if cpu > 70:
+            servidores = servidores [[1]] 1
+        elif cpu [[2]] 30:
+            servidores = servidores - 1
+      blanks:
+        - id: '1'
+          accept: ['+']
+          near:
+            - answer: '-'
+              feedback:
+                pt: Com a CPU alta falta capacidade. Tirar um servidor pioraria.
+                en: High CPU means there is not enough capacity. Removing a server would make it worse.
+        - id: '2'
+          accept: ['<']
+          near:
+            - answer: '>'
+              feedback:
+                pt: Assim um servidor sairia com a CPU a 50%, sem estar sobrando.
+                en: Then a server would leave with CPU at 50%, when none is spare.
+            - answer: '<='
+              feedback:
+                pt: Quase. "Abaixo de 30" deixa o próprio 30 de fora.
+                en: Almost. "Below 30" leaves 30 itself out.
+      wrongFeedback:
+        pt: Uma lacuna aumenta a quantidade, e a outra verifica se há folga.
+        en: One blank increases the amount, and the other checks whether there is slack.
+      explanation:
+        pt: O espaço entre 30 e 70 é de propósito. Sem ele, o sistema ficaria ligando e desligando servidores o tempo todo.
+        en: The gap between 30 and 70 is on purpose. Without it, the system would keep turning servers on and off.
+    - id: cloud-o-que-e-bug-escala
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O site ficou lento no dia cheio, com CPU a 95%, e nenhum servidor foi acrescentado. Qual linha da configuração está errada?'
+        en: 'The site was slow on the busy day, with CPU at 95%, and no server was added. Which line of the settings is wrong (adicionar means add, remover means remove)?'
+      code: |-
+        grupo: site-matriculas
+        servidores_minimo: 2
+        servidores_maximo: 10
+        adicionar_quando: cpu < 70%
+        remover_quando: cpu < 30%
+      bugLine: 4
+      fix: 'adicionar_quando: cpu > 70%'
+      lineFeedback:
+        '3':
+          pt: Dez é um limite razoável, e ele nem chegou perto.
+          en: Ten is a reasonable limit, and it did not even get close.
+        '5':
+          pt: Remover com a CPU baixa está certo.
+          en: Removing with low CPU is right.
+      wrongFeedback:
+        pt: Esta linha está certa. Troque cpu por 95 em cada regra e veja qual delas dispara.
+        en: This line is right. Replace cpu with 95 in each rule and see which one fires.
+      explanation:
+        pt: Com o sinal trocado, o grupo cresce quando está folgado e fica parado quando está cheio. Teste a regra de escala antes do dia importante.
+        en: With the sign swapped, the group grows when it is quiet and does nothing when it is busy. Test the scaling rule before the important day.
+    - id: cloud-o-que-e-hibrida
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Uma fábrica tem um sistema que controla as máquinas e não pode parar se a internet cair. O site e os relatórios têm picos no fim do mês. Qual arranjo faz mais sentido?'
+        en: 'A factory has a system that controls the machines and cannot stop if the internet goes down. The site and the reports have peaks at the end of the month. Which arrangement makes the most sense?'
+      options:
+        - id: hibrida
+          correct: true
+          text:
+            {
+              pt: 'O controle no local, o site e os relatórios na nuvem',
+              en: 'The control system on-premises, the site and the reports in the cloud',
+            }
+        - id: tudo-nuvem
+          text:
+            {
+              pt: 'Tudo na nuvem, para ter um lugar só para administrar e economizar com equipamento',
+              en: 'Everything in the cloud, to have a single place to manage and save on equipment',
+            }
+          feedback:
+            pt: Sem internet, a fábrica pararia junto com o controle das máquinas.
+            en: Without internet, the factory would stop along with the control of the machines.
+        - id: tudo-local
+          text:
+            {
+              pt: 'Tudo no local, com servidores para o maior pico do ano',
+              en: 'Everything on-premises, with servers for the highest peak of the year',
+            }
+          feedback:
+            pt: Funciona, mas os servidores do pico ficariam parados quase o mês inteiro.
+            en: It works, but the servers for the peak would sit idle for most of the month.
+      explanation:
+        pt: Esse é o arranjo híbrido. Cada sistema vai para onde o seu risco é menor, em vez de seguir uma regra única.
+        en: This is the hybrid arrangement. Each system goes where its risk is lower, instead of following a single rule.
+    - id: cloud-o-que-e-explique
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'O diretor pergunta: "se a gente for para a nuvem, posso cortar a manutenção de servidores?". A ideia é mover os três servidores atuais para máquinas virtuais. O que você responde?'
+        en: 'The director asks: "if we go to the cloud, can I cut server maintenance?". The idea is to move the three current servers to virtual machines. What do you answer?'
+      modelAnswer:
+        pt: '"Uma parte, sim. Troca de peça, energia e refrigeração passam para o provedor. Atualização do sistema, backup, contas de acesso e monitoramento continuam com a gente, porque são três servidores do mesmo jeito. Para reduzir mais, dá para trocar algum deles por um serviço administrado, como o banco de dados. E a conta passa a ser por uso, então alguém precisa acompanhar."'
+        en: '"Part of it, yes. Replacing parts, power and cooling move to the provider. System updates, backup, access accounts and monitoring stay with us, because they are still three servers. To reduce more, we can replace one of them with a managed service, such as the database. And the bill will follow usage, so someone must keep an eye on it."'
+      rubric:
+        - { pt: Diz o que passa para o provedor, en: Says what moves to the provider }
+        - { pt: Diz o que continua com a empresa, en: Says what stays with the company }
+        - { pt: Usa palavras que um diretor entende, en: Uses words a director understands }
+      explanation:
+        pt: 'A resposta "sim" cria uma surpresa ruim, e a resposta "não" esconde um ganho real. Separar as duas partes ajuda a decidir.'
+        en: 'Answering "yes" creates a bad surprise, and answering "no" hides a real gain. Separating the two parts helps with the decision.'
+  takeaways:
+    - pt: Nuvem é usar recursos de um provedor pela rede e pagar conforme o uso.
+      en: The cloud is using the resources of a provider over the network and paying according to use.
+    - pt: Elasticidade é crescer quando há movimento e encolher depois.
+      en: Elasticity is growing when it is busy and shrinking afterwards.
+    - pt: Numa máquina virtual, atualização e backup continuam sendo trabalho seu.
+      en: On a virtual machine, updates and backup are still your job.
+
+- id: cloud-modelos-servico
+  topic: cloud
+  level: 2
+  group: { pt: Entender a nuvem, en: Understanding the cloud }
+  title:
+    pt: 'IaaS, PaaS e SaaS: quem cuida de quê'
+    en: 'IaaS, PaaS and SaaS: who looks after what'
+  summary:
+    pt: Use três perguntas para saber quanto trabalho cada serviço deixa com você.
+    en: Use three questions to know how much work each service leaves with you.
+  objectives:
+    - pt: Classificar um serviço como IaaS, PaaS ou SaaS
+      en: Classify a service as IaaS, PaaS or SaaS
+    - pt: Identificar quem atualiza o sistema operacional em cada modelo
+      en: Identify who updates the operating system in each model
+    - pt: Escolher um modelo conforme o controle e o trabalho que ele traz
+      en: Choose a model according to the control and the work it brings
+  intro:
+    pt: 'Saiu uma correção urgente para o Linux. A empresa tem uma máquina virtual, uma aplicação numa plataforma pronta e o e-mail por assinatura. Em quais delas alguém da sua equipe precisa agir hoje? Quem sabe a diferença entre IaaS, PaaS e SaaS responde sem abrir nenhum painel.'
+    en: 'An urgent fix for Linux has come out. The company has a virtual machine, an application on a ready-made platform and email by subscription. In which of them does someone on your team need to act today? If you know the difference between IaaS, PaaS and SaaS, you can answer without opening any console.'
+  content:
+    - heading: { pt: Três jeitos de comer pizza, en: Three ways to have pizza }
+    - text:
+        pt: 'Você pode alugar uma cozinha e fazer a pizza. Pode comprar a massa pronta e só pôr o recheio. Ou pode pedir a pizza e comer. Em todos há pizza, e muda **quanto do trabalho é seu**. Na nuvem é igual.'
+        en: 'You can rent a kitchen and make the pizza. You can buy the ready-made base and just add the toppings. Or you can order the pizza and eat. There is pizza in all of them, and what changes is **how much of the work is yours**. The cloud works the same way.'
+    - list:
+        - {
+            pt: '**IaaS** (infraestrutura como serviço): você recebe a máquina virtual, a rede e o disco. Exemplos: Amazon EC2, Azure Virtual Machines.',
+            en: '**IaaS** (infrastructure as a service): you get the virtual machine, the network and the disk. Examples: Amazon EC2, Azure Virtual Machines.',
+          }
+        - {
+            pt: '**PaaS** (plataforma como serviço): você entrega o código, e a plataforma roda. Exemplos: Azure App Service, AWS Elastic Beanstalk.',
+            en: '**PaaS** (platform as a service): you hand over the code, and the platform runs it. Examples: Azure App Service, AWS Elastic Beanstalk.',
+          }
+        - {
+            pt: '**SaaS** (software como serviço): o programa está pronto, e você usa. Exemplos: Microsoft 365, Google Workspace.',
+            en: '**SaaS** (software as a service): the program is ready, and you use it. Examples: Microsoft 365, Google Workspace.',
+          }
+    - check:
+        id: cloud-modelos-webmail
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'A equipe assina um sistema de chamados que abre no navegador, sem instalar nada. Qual é o modelo?'
+          en: 'The team subscribes to a ticket system that opens in the browser, with nothing to install. Which model is it?'
+        options:
+          - id: saas
+            correct: true
+            text: SaaS
+          - id: paas
+            text: PaaS
+            feedback:
+              pt: Em PaaS você levaria o seu próprio código. Aqui o programa já veio pronto.
+              en: In PaaS you would bring your own code. Here the program came ready.
+          - id: iaas
+            text: IaaS
+            feedback:
+              pt: Em IaaS você receberia uma máquina vazia e instalaria o sistema.
+              en: In IaaS you would get an empty machine and install the system.
+        explanation:
+          pt: Se você só entra e usa, é SaaS. O fornecedor cuida do programa e de tudo o que está por baixo dele.
+          en: If you just sign in and use it, it is SaaS. The vendor looks after the program and everything under it.
+    - heading: { pt: A linha que se move, en: The line that moves }
+    - table:
+        head: [{ pt: Camada, en: Layer }, IaaS, PaaS, SaaS]
+        rows:
+          - [
+              { pt: 'Prédio, energia e equipamento', en: 'Building, power and equipment' },
+              { pt: Provedor, en: Provider },
+              { pt: Provedor, en: Provider },
+              { pt: Provedor, en: Provider },
+            ]
+          - [
+              { pt: Sistema operacional, en: Operating system },
+              { pt: '**Você**', en: '**You**' },
+              { pt: Provedor, en: Provider },
+              { pt: Provedor, en: Provider },
+            ]
+          - [
+              { pt: Aplicação, en: Application },
+              { pt: '**Você**', en: '**You**' },
+              { pt: '**Você**', en: '**You**' },
+              { pt: Provedor, en: Provider },
+            ]
+          - [
+              { pt: 'Dados, contas e permissões', en: 'Data, accounts and permissions' },
+              { pt: '**Você**', en: '**You**' },
+              { pt: '**Você**', en: '**You**' },
+              { pt: '**Você**', en: '**You**' },
+            ]
+    - text:
+        pt: 'Leia a tabela por coluna. De IaaS para SaaS, a sua parte diminui, e o seu controle também. Em SaaS você não escolhe a versão nem o dia da atualização. E repare na última linha: **dados e acessos são sempre seus**.'
+        en: 'Read the table by column. From IaaS to SaaS, your part gets smaller, and so does your control. In SaaS you do not choose the version or the day of the update. And look at the last row: **data and access are always yours**.'
+    - check:
+        id: cloud-modelos-correcao
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Saiu uma correção urgente do sistema operacional. Em qual destes a sua equipe precisa cuidar da instalação?
+          en: An urgent operating system fix has come out. In which of these must your team take care of installing it?
+        options:
+          - id: vm
+            correct: true
+            text: { pt: Na máquina virtual, en: On the virtual machine }
+          - id: app
+            text:
+              {
+                pt: 'Na aplicação que roda numa plataforma pronta (PaaS)',
+                en: 'In the application that runs on a ready-made platform (PaaS)',
+              }
+            feedback:
+              pt: Em PaaS, o sistema por baixo é do provedor. O seu código e as bibliotecas dele são seus.
+              en: In PaaS, the system underneath belongs to the provider. Your code and its libraries are yours.
+          - id: email
+            text:
+              { pt: 'No e-mail por assinatura (SaaS)', en: 'In the email by subscription (SaaS)' }
+            feedback:
+              pt: Em SaaS você nem vê o sistema operacional.
+              en: In SaaS you do not even see the operating system.
+        explanation:
+          pt: Quem escolheu o sistema operacional cuida dele. Isso só acontece em IaaS.
+          en: Whoever chose the operating system looks after it. That only happens in IaaS.
+    - heading: { pt: Três perguntas para classificar, en: Three questions to classify }
+    - list:
+        - {
+            pt: 'Eu entro no sistema operacional e instalo programas? É **IaaS**.',
+            en: 'Do I get into the operating system and install programs? It is **IaaS**.',
+          }
+        - {
+            pt: 'Eu entrego só o meu código ou os meus dados a uma plataforma? É **PaaS**.',
+            en: 'Do I hand over only my code or my data to a platform? It is **PaaS**.',
+          }
+        - {
+            pt: 'Eu só abro e uso? É **SaaS**.',
+            en: 'Do I just open it and use it? It is **SaaS**.',
+          }
+      ordered: true
+    - text:
+        pt: 'Bancos administrados, como o Amazon RDS e o Azure SQL Database, costumam entrar em PaaS: o provedor cuida do servidor, e você cuida das tabelas, das consultas e de quem acessa.'
+        en: 'Managed databases, such as Amazon RDS and Azure SQL Database, are usually counted as PaaS: the provider looks after the server, and you look after the tables, the queries and who has access.'
+    - warning:
+        pt: 'Em SaaS, a conta de quem saiu da empresa **não se fecha sozinha**, e um arquivo compartilhado com "qualquer pessoa com o link" continua aberto. Nenhum fornecedor sabe quem deveria ter acesso. Isso é com vocês.'
+        en: 'In SaaS, the account of someone who left the company **does not close by itself**, and a file shared with "anyone with the link" stays open. No vendor knows who should have access. That part is up to you.'
+    - tip:
+        pt: 'Na dúvida entre dois modelos, comece pelo que deixa **menos trabalho** com a equipe e suba só se faltar controle. Uma máquina virtual resolve quase tudo, e cobra isso em manutenção.'
+        en: 'When in doubt between two models, start with the one that leaves **less work** with the team and move only if you lack control. A virtual machine solves almost anything, and charges for it in maintenance.'
+  practice:
+    - id: cloud-modelos-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada situação ao modelo.
+        en: Match each situation with the model.
+      pairs:
+        - id: iaas
+          left:
+            {
+              text:
+                {
+                  pt: 'Criar um servidor Linux e instalar tudo nele',
+                  en: 'Create a Linux server and install everything on it',
+                },
+            }
+          right: { text: IaaS }
+          feedback:
+            {
+              pt: Quem instala tudo recebeu só a infraestrutura.,
+              en: Whoever installs everything only got the infrastructure.,
+            }
+        - id: paas
+          left:
+            {
+              text:
+                {
+                  pt: 'Enviar o código do site, e a plataforma o coloca no ar',
+                  en: 'Send the code of the site, and the platform puts it online',
+                },
+            }
+          right: { text: PaaS }
+          feedback:
+            {
+              pt: 'Você traz o código, e a plataforma faz o resto.',
+              en: 'You bring the code, and the platform does the rest.',
+            }
+        - id: saas
+          left:
+            {
+              text:
+                {
+                  pt: 'Assinar um editor de documentos que abre no navegador',
+                  en: 'Subscribe to a document editor that opens in the browser',
+                },
+            }
+          right: { text: SaaS }
+          feedback:
+            { pt: O programa já está pronto para usar., en: The program is already ready to use. }
+      explanation:
+        pt: 'Pergunte o que você recebeu: uma máquina, um lugar para o código ou um programa pronto.'
+        en: 'Ask what you were given: a machine, a place for your code or a finished program.'
+    - id: cloud-modelos-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: Complete o inventário com a sigla do modelo de cada serviço.
+        en: Fill in the inventory with the acronym of the model of each service (maquina virtual is virtual machine, codigo is code, assinatura is subscription).
+      code: |-
+        maquina virtual com Windows Server: [[1]]
+        plataforma que roda o nosso codigo:  [[2]]
+        e-mail por assinatura:               [[3]]
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [IaaS]
+          near:
+            - answer: PaaS
+              feedback:
+                pt: Aqui você cuida do Windows Server. Em PaaS, o provedor cuidaria do sistema.
+                en: Here you look after Windows Server. In PaaS, the provider would look after the system.
+        - id: '2'
+          accept: [PaaS]
+          near:
+            - answer: IaaS
+              feedback:
+                pt: Você entrega só o código, sem cuidar da máquina.
+                en: You hand over only the code, without looking after the machine.
+            - answer: SaaS
+              feedback:
+                pt: O código é de vocês. Em SaaS, o programa seria do fornecedor.
+                en: The code is yours. In SaaS, the program would belong to the vendor.
+        - id: '3'
+          accept: [SaaS]
+          near:
+            - answer: PaaS
+              feedback:
+                pt: Ninguém enviou código nenhum. O e-mail já veio pronto.
+                en: No one sent any code. The email came ready.
+      wrongFeedback:
+        pt: As siglas são IaaS, PaaS e SaaS. Olhe o que você recebe em cada linha.
+        en: The acronyms are IaaS, PaaS and SaaS. Look at what you get on each line.
+      explanation:
+        pt: Um inventário com essa coluna responde rápido quem precisa agir quando sai uma falha de segurança.
+        en: An inventory with this column quickly tells who must act when a security flaw comes out.
+    - id: cloud-modelos-vf-conta
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: num serviço SaaS, o fornecedor é quem decide quais funcionários da sua empresa têm acesso.'
+        en: 'True or false: in a SaaS service, the vendor is the one who decides which employees of your company have access.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Em qualquer modelo, quem dá e tira acesso é a empresa que usa.
+        en: It is false. In any model, the company using it gives and removes access.
+      justifications:
+        - id: contas
+          correct: true
+          text:
+            {
+              pt: Contas e permissões ficam sempre com o cliente,
+              en: Accounts and permissions always stay with the customer,
+            }
+        - id: sem-contas
+          text:
+            {
+              pt: Serviços SaaS não usam contas individuais por pessoa,
+              en: SaaS services do not use individual accounts for each person,
+            }
+          feedback:
+            pt: Usam, sim. É por elas que se sabe quem fez o quê.
+            en: They do. That is how you know who did what.
+        - id: provedor
+          text:
+            {
+              pt: 'Só o suporte do fornecedor consegue criar contas',
+              en: 'Only the vendor support can create accounts',
+            }
+          feedback:
+            pt: O administrador da sua empresa cria e remove contas no painel do serviço.
+            en: The administrator in your company creates and removes accounts in the service console.
+      explanation:
+        pt: Por isso a saída de um funcionário precisa de uma lista de serviços a conferir, inclusive os que ninguém instalou.
+        en: That is why an employee leaving needs a list of services to check, including the ones no one installed.
+    - id: cloud-modelos-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'O dicionário diz o que fica com o cliente em cada modelo. O que o código mostra?'
+        en: 'The dictionary says what stays with the customer in each model (sistema is operating system, dados is data). What does the code print?'
+      code: |-
+        cliente = {
+            "IaaS": ["sistema", "aplicacao", "dados"],
+            "PaaS": ["aplicacao", "dados"],
+            "SaaS": ["dados"],
+        }
+        for modelo in cliente:
+            if "sistema" in cliente[modelo]:
+                print(modelo)
+      options:
+        - id: iaas
+          correct: true
+          code: IaaS
+        - id: dois
+          code: |-
+            IaaS
+            PaaS
+          feedback:
+            pt: A lista do PaaS começa em aplicacao. O sistema é do provedor.
+            en: The PaaS list starts at aplicacao (application). The system belongs to the provider.
+        - id: todos
+          code: |-
+            IaaS
+            PaaS
+            SaaS
+          feedback:
+            pt: Isso valeria para "dados", que aparece nas três listas.
+            en: That would hold for "dados", which appears in all three lists.
+        - id: nenhum
+          text: { pt: Nada, en: Nothing }
+          feedback:
+            pt: A primeira lista tem "sistema", então pelo menos um nome aparece.
+            en: The first list has "sistema", so at least one name shows up.
+      explanation:
+        pt: O filtro responde à pergunta de quem precisa instalar correções do sistema. Só a linha do IaaS passa.
+        en: The filter answers the question of who must install system fixes. Only the IaaS line passes.
+    - id: cloud-modelos-antigo
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Um programa de 2012 só funciona numa versão específica do Windows Server e com um driver próprio instalado. Vocês precisam tirá-lo da sala de TI. Qual modelo serve?'
+        en: 'A program from 2012 only works on a specific version of Windows Server and with its own driver installed. You need to move it out of the IT room. Which model fits?'
+      options:
+        - id: iaas
+          correct: true
+          text: { pt: 'IaaS, com uma máquina virtual', en: 'IaaS, with a virtual machine' }
+        - id: paas
+          text:
+            {
+              pt: 'PaaS, porque dá menos trabalho com o sistema',
+              en: 'PaaS, because it means less work with the system',
+            }
+          feedback:
+            pt: Dá menos trabalho justamente porque você não escolhe o sistema nem instala driver.
+            en: It means less work precisely because you do not choose the system or install a driver.
+        - id: saas
+          text:
+            {
+              pt: 'SaaS, enviando o programa ao fornecedor do e-mail',
+              en: 'SaaS, by sending the program to the email vendor',
+            }
+          feedback:
+            pt: SaaS entrega programas do fornecedor. Ele não hospeda o seu.
+            en: SaaS delivers programs of the vendor. It does not host yours.
+      explanation:
+        pt: Exigência de sistema e driver pede controle total. O preço é continuar cuidando de atualização, e um sistema muito antigo talvez nem receba mais correções.
+        en: Needing a given system and driver calls for full control. The trade-off is that you keep looking after updates, and a very old system may no longer get fixes at all.
+    - id: cloud-modelos-bug-tarefas
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O site da empresa roda em **PaaS**. Esta é a lista de quem faz o quê. Qual linha está com a pessoa errada?'
+        en: 'The company site runs on **PaaS**. This is the list of who does what (provedor is provider, nossa equipe is our team). Which line has the wrong owner?'
+      code: |-
+        trocar disco com defeito: provedor
+        atualizar o sistema operacional: provedor
+        corrigir falha no codigo do site: provedor
+        remover acesso de quem saiu: nossa equipe
+      bugLine: 3
+      fix: 'corrigir falha no codigo do site: nossa equipe'
+      lineFeedback:
+        '2':
+          pt: Está certo. Em PaaS, o sistema por baixo é do provedor.
+          en: This is right. In PaaS, the system underneath belongs to the provider.
+        '4':
+          pt: Está certo. Acesso é sempre com o cliente.
+          en: This is right. Access is always with the customer.
+      wrongFeedback:
+        pt: Esta linha está certa. Pergunte o que vocês entregaram à plataforma.
+        en: This line is right. Ask what you handed over to the platform.
+      explanation:
+        pt: O provedor mantém a plataforma no ar, mas não conhece o código que você enviou. Uma falha nele fica aberta até a sua equipe corrigir.
+        en: The provider keeps the platform running, but does not know the code you sent. A flaw in it stays open until your team fixes it.
+    - id: cloud-modelos-escolha
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Duas pessoas cuidam de toda a TI de uma clínica. Elas precisam de agenda de consultas, algo que muitos fornecedores já oferecem. O que avaliar primeiro?'
+        en: 'Two people look after all the IT of a clinic. They need an appointment schedule, something many vendors already offer. What should they look at first?'
+      options:
+        - id: saas
+          correct: true
+          text:
+            {
+              pt: 'Um SaaS de agenda, conferindo como ele protege e exporta os dados',
+              en: 'A scheduling SaaS, checking how it protects and exports the data',
+            }
+        - id: iaas
+          text:
+            {
+              pt: 'Uma máquina virtual, para instalar um sistema de agenda e ter controle de cada detalhe',
+              en: 'A virtual machine, to install a scheduling system and control every detail',
+            }
+          feedback:
+            pt: Atualizar, fazer backup e proteger essa máquina cairia sobre as mesmas duas pessoas.
+            en: Updating, backing up and protecting that machine would fall on the same two people.
+        - id: paas
+          text:
+            {
+              pt: 'Um PaaS, para escrever a própria agenda do zero',
+              en: 'A PaaS, to write their own schedule from scratch',
+            }
+          feedback:
+            pt: Escrever e manter um sistema é o maior trabalho de todos, para algo que já existe pronto.
+            en: Writing and maintaining a system is the most work of all, for something that already exists.
+      explanation:
+        pt: Para uma necessidade comum e uma equipe pequena, o pronto costuma ganhar. Como são dados de saúde, a escolha do fornecedor e o controle de acesso pedem cuidado extra.
+        en: For a common need and a small team, ready-made usually wins. Since this is health data, choosing the vendor and controlling access need extra care.
+    - id: cloud-modelos-saida
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'A empresa usa e-mail SaaS, um site em PaaS e uma máquina virtual com o sistema financeiro. Uma pessoa da TI, com acesso a tudo, sai hoje. Descreva o que a sua equipe faz em cada um dos três e o que não precisa fazer.'
+        en: 'The company uses SaaS email, a site on PaaS and a virtual machine with the finance system. Someone from IT, with access to everything, leaves today. Describe what your team does in each of the three and what it does not need to do.'
+      modelAnswer:
+        pt: '**E-mail:** bloquear a conta, encerrar as sessões e passar a caixa ao responsável. **Site em PaaS:** tirar a pessoa do painel e trocar os tokens de publicação que ela conhecia. **Máquina virtual:** remover o usuário do sistema operacional, as chaves de acesso e o login do financeiro, e trocar senhas compartilhadas. Também tirar a conta dela no provedor de nuvem. Não é preciso mexer em equipamento nem no sistema por baixo do e-mail e do site, que são dos fornecedores.'
+        en: '**Email:** block the account, end the sessions and hand the mailbox to the person in charge. **Site on PaaS:** remove the person from the console and change the publishing tokens they knew. **Virtual machine:** remove the operating system user, the access keys and the finance login, and change shared passwords. Also remove their account at the cloud provider. There is no need to touch equipment or the system under the email and the site, which belong to the vendors.'
+      rubric:
+        - { pt: Remove o acesso nos três serviços, en: Removes access in the three services }
+        - {
+            pt: 'Lembra do sistema operacional, que só existe para vocês na máquina virtual',
+            en: 'Remembers the operating system, which is only yours on the virtual machine',
+          }
+        - {
+            pt: 'Troca senhas, chaves ou tokens que a pessoa conhecia',
+            en: 'Changes passwords, keys or tokens the person knew',
+          }
+        - { pt: Diz o que fica com os fornecedores, en: Says what stays with the vendors }
+      explanation:
+        pt: Os três modelos pedem trabalho com acesso. A diferença está em quantas camadas há para conferir, e a máquina virtual tem mais.
+        en: All three models need work on access. The difference is how many layers there are to check, and the virtual machine has more.
+  takeaways:
+    - pt: 'IaaS entrega a máquina, PaaS roda o seu código e SaaS entrega o programa pronto.'
+      en: 'IaaS gives you the machine, PaaS runs your code and SaaS gives you the finished program.'
+    - pt: Só em IaaS o sistema operacional é trabalho seu.
+      en: Only in IaaS is the operating system your job.
+    - pt: 'Em todos os modelos, dados, contas e permissões são responsabilidade sua.'
+      en: 'In every model, data, accounts and permissions are your responsibility.'
+
+- id: cloud-regioes-disponibilidade
+  topic: cloud
+  level: 3
+  group: { pt: Usar a nuvem com cuidado, en: Using the cloud with care }
+  title:
+    pt: Regiões, zonas e o que fazer quando uma falha
+    en: Regions, zones and what to do when one fails
+  summary:
+    pt: Escolha onde rodar um sistema e evite que uma única falha derrube tudo.
+    en: Choose where to run a system and keep a single failure from bringing everything down.
+  objectives:
+    - pt: Diferenciar região de zona de disponibilidade
+      en: Tell a region from an availability zone
+    - pt: Identificar o ponto único de falha de um desenho simples
+      en: Identify the single point of failure in a simple design
+    - pt: Explicar por que uma réplica não substitui um backup
+      en: Explain why a replica does not replace a backup
+  intro:
+    pt: 'O sistema de ponto está na nuvem, com dois servidores. Numa manhã, falta energia em um datacenter do provedor e os dois caem juntos. "Mas não eram dois, justamente para isso?" Eram, só que no mesmo prédio. Onde as cópias ficam importa tanto quanto quantas são.'
+    en: 'The time clock system is in the cloud, with two servers. One morning, a data center of the provider loses power and both go down together. "But were there not two, exactly for this?" There were, only in the same building. Where the copies are matters as much as how many there are.'
+  content:
+    - heading: { pt: 'Primeiro a região, depois a zona', en: 'First the region, then the zone' }
+    - text:
+        pt: 'Uma **região** é uma área geográfica onde o provedor tem datacenters. Tanto a AWS quanto o Azure têm uma no estado de São Paulo. Uma **zona de disponibilidade** é um ou mais datacenters dentro da região, com energia, refrigeração e rede próprias. As zonas ficam perto o bastante para trocar dados rápido, e separadas para não caírem juntas.'
+        en: 'A **region** is a geographic area where the provider has data centers. Both AWS and Azure have one in the state of São Paulo. An **availability zone** is one or more data centers inside the region, with their own power, cooling and network. The zones are close enough to exchange data quickly, and separate so they do not fail together.'
+    - table:
+        head:
+          [
+            { pt: O que falhou, en: What failed },
+            { pt: O que mantém o sistema no ar, en: What keeps the system up },
+          ]
+        rows:
+          - [
+              { pt: Um servidor, en: One server },
+              { pt: Outro servidor ligado, en: Another server running },
+            ]
+          - [
+              { pt: Uma zona, en: One zone },
+              { pt: Servidores em outra zona, en: Servers in another zone },
+            ]
+          - [
+              { pt: A região inteira, en: The whole region },
+              {
+                pt: Uma cópia do sistema em outra região,
+                en: A copy of the system in another region,
+              },
+            ]
+    - check:
+        id: cloud-regioes-duas-zonas
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Um site tem dois servidores. Qual arranjo continua no ar se uma zona inteira cair?'
+          en: 'A site has two servers. Which arrangement stays up if a whole zone goes down?'
+        options:
+          - id: zonas
+            correct: true
+            text: { pt: Um servidor em cada zona, en: One server in each zone }
+          - id: mesma
+            text:
+              {
+                pt: 'Os dois na mesma zona, em máquinas físicas diferentes',
+                en: 'Both in the same zone, on different physical machines',
+              }
+            feedback:
+              pt: Isso protege da quebra de uma máquina. Se a zona cai, leva as duas.
+              en: That protects against one machine breaking. If the zone goes down, it takes both.
+          - id: maior
+            text:
+              {
+                pt: 'Um servidor só, com o dobro da capacidade',
+                en: 'A single server, with twice the capacity',
+              }
+            feedback:
+              pt: Mais força não ajuda quando o prédio fica sem energia.
+              en: More power does not help when the building has no electricity.
+        explanation:
+          pt: A cópia só protege se não depender da mesma coisa que o original. Pergunte sempre o que as duas têm em comum.
+          en: A copy only protects you if it does not depend on the same thing as the original. Always ask what the two have in common.
+    - heading: { pt: Como escolher a região, en: How to choose the region }
+    - list:
+        - {
+            pt: '**Distância.** Quanto mais longe, maior a demora de cada ida e volta, a **latência**. Usuários no Brasil sentem a diferença de um sistema em outro continente.',
+            en: '**Distance.** The farther away, the longer each round trip takes, which is the **latency**. Users in Brazil notice the difference with a system on another continent.',
+          }
+        - {
+            pt: '**Regras.** Leis e contratos podem dizer em que país os dados ficam, ou o que é preciso para mandá-los para fora. Pergunte a quem cuida disso na empresa.',
+            en: '**Rules.** Laws and contracts may say in which country the data must be, or what is needed to send it abroad. Ask whoever handles this in the company.',
+          }
+        - {
+            pt: '**Oferta e custo.** Nem todo serviço existe em toda região, e o preço varia entre elas.',
+            en: '**Services and cost.** Not every service exists in every region, and the price varies between them.',
+          }
+    - heading: { pt: Quem percebe a falha, en: What notices the failure }
+    - text:
+        pt: 'Dois servidores precisam de alguém na frente para dividir os pedidos: o **balanceador de carga**. Ele testa cada servidor o tempo todo. Quando um para de responder, os pedidos vão só para o outro, e o usuário quase não nota.'
+        en: 'Two servers need something in front to split the requests: the **load balancer**. It tests each server all the time. When one stops answering, the requests go only to the other, and the user hardly notices.'
+    - text:
+        pt: 'Procure agora o **ponto único de falha**: a peça que, sozinha, derruba tudo. Dois servidores em duas zonas que usam um banco de dados numa zona só ainda dependem dela.'
+        en: 'Now look for the **single point of failure**: the piece that brings everything down on its own. Two servers in two zones that use a database in a single zone still depend on that zone.'
+    - check:
+        id: cloud-regioes-ponto-unico
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: 'Um balanceador divide os pedidos entre servidores nas zonas A e B. O banco de dados está só na zona A. A zona A cai. O que acontece?'
+          en: 'A load balancer splits the requests between servers in zones A and B. The database is only in zone A. Zone A goes down. What happens?'
+        options:
+          - id: sem-banco
+            correct: true
+            text:
+              {
+                pt: 'O servidor da zona B responde, mas fica sem o banco',
+                en: 'The server in zone B answers, but has no database',
+              }
+          - id: normal
+            text:
+              {
+                pt: 'Tudo segue normal, porque há servidores em duas zonas',
+                en: 'Everything goes on as usual, because there are servers in two zones',
+              }
+            feedback:
+              pt: Os servidores estão em duas zonas, mas os dados não.
+              en: The servers are in two zones, but the data is not.
+          - id: move
+            text:
+              {
+                pt: 'O provedor muda o banco para a zona B sozinho, em qualquer caso',
+                en: 'The provider moves the database to zone B by itself, in every case',
+              }
+            feedback:
+              pt: Isso só acontece se você tiver configurado uma cópia do banco em outra zona.
+              en: That only happens if you set up a copy of the database in another zone.
+        explanation:
+          pt: Um sistema é tão disponível quanto a peça mais frágil de que ele depende. Bancos administrados costumam oferecer uma réplica em outra zona, que é preciso ativar.
+          en: A system is only as available as the weakest piece it depends on. Managed databases usually offer a replica in another zone, which you must turn on.
+    - warning:
+        pt: '**Réplica não é backup.** A réplica copia tudo na hora, inclusive o erro. Se alguém apaga uma tabela, ela some das duas. O backup guarda como os dados **eram** e permite voltar.'
+        en: '**A replica is not a backup.** The replica copies everything right away, including mistakes. If someone deletes a table, it is gone from both. The backup keeps the data as it **was** and lets you go back.'
+    - tip:
+        pt: 'Nem tudo precisa de duas zonas. Pergunte ao dono do sistema: **quanto tempo ele pode ficar fora** e **quantos dados podemos perder**? A resposta diz quanto de proteção vale a pena.'
+        en: 'Not everything needs two zones. Ask the owner of the system: **how long can it be down** and **how much data can we lose**? The answer tells you how much protection is worth it.'
+  practice:
+    - id: cloud-regioes-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada termo ao que ele quer dizer.
+        en: Match each term with its meaning.
+      pairs:
+        - id: regiao
+          left: { text: { pt: Região, en: Region } }
+          right:
+            {
+              text:
+                {
+                  pt: Área geográfica com datacenters do provedor,
+                  en: Geographic area with data centers of the provider,
+                },
+            }
+          feedback:
+            {
+              pt: 'A região é o maior dos dois lugares, como uma área do país.',
+              en: 'The region is the larger of the two places, such as an area of the country.',
+            }
+        - id: zona
+          left: { text: { pt: Zona de disponibilidade, en: Availability zone } }
+          right:
+            {
+              text:
+                {
+                  pt: 'Parte da região com energia e rede próprias',
+                  en: 'Part of the region with its own power and network',
+                },
+            }
+          feedback:
+            {
+              pt: A zona fica dentro da região e falha separada das outras.,
+              en: The zone is inside the region and fails separately from the others.,
+            }
+        - id: latencia
+          left: { text: { pt: Latência, en: Latency } }
+          right:
+            { text: { pt: Demora para o dado ir e voltar, en: Time for data to go and come back } }
+          feedback:
+            {
+              pt: 'Latência é tempo de viagem, e cresce com a distância.',
+              en: 'Latency is travel time, and it grows with distance.',
+            }
+        - id: balanceador
+          left: { text: { pt: Balanceador de carga, en: Load balancer } }
+          right:
+            {
+              text:
+                {
+                  pt: Divide os pedidos entre servidores que respondem,
+                  en: Splits the requests among servers that answer,
+                },
+            }
+          feedback:
+            {
+              pt: 'O balanceador fica na frente dos servidores, escolhendo quem atende.',
+              en: 'The load balancer sits in front of the servers, choosing which one answers.',
+            }
+      explanation:
+        pt: 'Do maior para o menor: a região contém zonas, e as zonas contêm os datacenters onde os servidores rodam.'
+        en: 'From largest to smallest: the region contains zones, and the zones contain the data centers where the servers run.'
+    - id: cloud-regioes-ordem
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Este é o log de um balanceador no dia em que a zona A falhou e depois voltou. Ponha as linhas em ordem.'
+        en: 'This is the log of a load balancer on the day zone A failed and then came back (pedidos means requests, sem resposta means no answer, voltou a responder means answering again). Put the lines in order.'
+      lines:
+        - 'pedidos: zona A e zona B'
+        - 'teste: zona A sem resposta'
+        - 'pedidos: apenas zona B'
+        - 'teste: zona A voltou a responder'
+        - 'pedidos: zona A e zona B, normalizado'
+      wrongFeedback:
+        pt: O balanceador só muda o destino dos pedidos depois que um teste mostra a mudança.
+        en: The load balancer only changes where requests go after a test shows the change.
+      explanation:
+        pt: 'Primeiro o teste, depois a decisão, na ida e na volta. Entre a falha e o teste seguinte, alguns pedidos ainda podem dar erro.'
+        en: 'First the test, then the decision, both ways. Between the failure and the next test, some requests may still fail.'
+    - id: cloud-regioes-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete em Python: o site está no ar se **pelo menos uma** zona de servidores responde **e** o banco responde.'
+        en: 'Fill in, in Python: the site is up if **at least one** server zone answers **and** the database (banco) answers.'
+      code: 'no_ar = (zona_a [[1]] zona_b) [[2]] banco'
+      blanks:
+        - id: '1'
+          accept: [or]
+          near:
+            - answer: and
+              feedback:
+                pt: Com and, o site só estaria no ar com as duas zonas de pé. Aqui basta uma.
+                en: With and, the site would only be up with both zones running. One is enough here.
+        - id: '2'
+          accept: [and]
+          near:
+            - answer: or
+              feedback:
+                pt: Com or, o site contaria como no ar só com o banco, sem nenhum servidor.
+                en: With or, the site would count as up with only the database and no server.
+      wrongFeedback:
+        pt: Use uma palavra para "basta um" e outra para "precisa dos dois".
+        en: Use one word for "one is enough" and another for "both are needed".
+      explanation:
+        pt: 'Peças com cópia entram com `or`. Peças sem cópia entram com `and`, e cada `and` é um ponto único de falha.'
+        en: 'Pieces with a copy go in with `or`. Pieces without a copy go in with `and`, and each `and` is a single point of failure.'
+    - id: cloud-regioes-vf-replica
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com uma réplica do banco em outra zona, dá para recuperar uma tabela apagada por engano ontem.'
+        en: 'True or false: with a replica of the database in another zone, you can recover a table deleted by mistake yesterday.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A tabela foi apagada também na réplica.
+        en: It is false. The table was deleted from the replica too.
+      justifications:
+        - id: copia-erro
+          correct: true
+          text:
+            {
+              pt: 'A réplica repete toda mudança, inclusive a errada',
+              en: 'The replica repeats every change, including the wrong one',
+            }
+        - id: outra-zona
+          text:
+            {
+              pt: 'A réplica só guarda as tabelas mais usadas, e essa pode ter ficado de fora',
+              en: 'The replica only keeps the most used tables, and this one may have been left out',
+            }
+          feedback:
+            pt: A réplica leva o banco inteiro. O problema é que ela acompanha o estado atual.
+            en: The replica carries the whole database. The trouble is that it follows the current state.
+        - id: provedor
+          text:
+            {
+              pt: 'Só o provedor tem permissão para ler uma réplica',
+              en: 'Only the provider is allowed to read a replica',
+            }
+          feedback:
+            pt: Permissão não é a questão. Mesmo lendo a réplica, a tabela não estaria lá.
+            en: Permission is not the point. Even reading the replica, the table would not be there.
+      explanation:
+        pt: A réplica protege contra falha de equipamento e de zona. Contra erro humano e ataque, quem ajuda é o backup, testado e guardado separado.
+        en: The replica protects against equipment and zone failures. Against human error and attacks, what helps is a backup, tested and stored separately.
+    - id: cloud-regioes-capacidade
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O sistema precisa de 3 servidores para aguentar o movimento. A zona A cai. O que o código mostra?'
+        en: 'The system needs 3 servers to handle the load. Zone A goes down. What does the code print (servidores means servers, restantes means remaining)?'
+      code: |-
+        servidores = {"zona A": 2, "zona B": 2}
+        del servidores["zona A"]
+        restantes = sum(servidores.values())
+        print(restantes, restantes >= 3)
+      options:
+        - id: dois-falso
+          correct: true
+          code: 2 False
+        - id: quatro
+          code: 4 True
+          feedback:
+            pt: Quatro era antes da falha. O del tirou os dois da zona A.
+            en: Four was before the failure. The del line removed the two in zone A.
+        - id: dois-verdadeiro
+          code: 2 True
+          feedback:
+            pt: Restam 2, e 2 não chega a 3. A comparação dá False.
+            en: There are 2 left, and 2 does not reach 3. The comparison gives False.
+        - id: um
+          code: 1 False
+          feedback:
+            pt: Restou uma zona, mas ela tem dois servidores. O sum soma os valores.
+            en: One zone is left, but it has two servers. The sum adds the values.
+      explanation:
+        pt: O site continua no ar, porém lento ou recusando pedidos. Planeje a capacidade contando com uma zona a menos. Aqui, 3 servidores em cada zona resolveriam.
+        en: The site stays up, but slow or refusing requests. Plan capacity assuming one zone is missing. Here, 3 servers in each zone would do.
+    - id: cloud-regioes-bug-reserva
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O banco principal fica na zona A. A reserva existe para assumir se essa zona cair. Qual linha do desenho não cumpre isso?'
+        en: 'The main database is in zone A. The standby (reserva) exists to take over if that zone goes down. Which line of the design fails to do that?'
+      code: |-
+        regiao: sao-paulo
+        servidores: zona-a, zona-b
+        banco_principal: zona-a
+        banco_reserva: zona-a
+        backup: outra regiao
+      bugLine: 4
+      fix: 'banco_reserva: zona-b'
+      lineFeedback:
+        '2':
+          pt: Está certo. Há servidores nas duas zonas.
+          en: This is right. There are servers in both zones.
+        '5':
+          pt: Está certo. O backup em outra região protege até da perda desta.
+          en: This is right. The backup in another region protects even against losing this one.
+      wrongFeedback:
+        pt: Esta linha está certa. Risque tudo o que está na zona A e veja o que falta.
+        en: This line is right. Cross out everything in zone A and see what is missing.
+      explanation:
+        pt: Principal e reserva na mesma zona caem juntos. O backup em outra região salvaria os dados, mas restaurar leva tempo, e o sistema ficaria fora enquanto isso.
+        en: Main and standby in the same zone go down together. The backup in another region would save the data, but restoring takes time, and the system would be down meanwhile.
+    - id: cloud-regioes-qual-proteger
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O orçamento só dá para manter um sistema em duas zonas. Os candidatos são o cardápio do refeitório, o ambiente de testes e o registro de atendimento do pronto-socorro. Qual critério decide?'
+        en: 'The budget only allows one system to run in two zones. The candidates are the cafeteria menu, the test environment and the emergency room records. Which criterion decides?'
+      options:
+        - id: impacto
+          correct: true
+          text:
+            {
+              pt: 'O prejuízo de cada um ficar fora do ar',
+              en: 'The harm caused by each one being down',
+            }
+        - id: acessos
+          text:
+            {
+              pt: 'O número de acessos por dia, porque mais acessos quer dizer mais importância',
+              en: 'The number of visits per day, because more visits means more importance',
+            }
+          feedback:
+            pt: O cardápio pode ganhar em acessos, e ninguém se machuca se ele sumir por uma hora.
+            en: The menu may win on visits, and no one gets hurt if it is gone for an hour.
+        - id: antigo
+          text:
+            {
+              pt: 'A idade do sistema, começando pelo mais antigo',
+              en: 'The age of the system, starting with the oldest',
+            }
+          feedback:
+            pt: A idade não diz o que acontece quando ele para.
+            en: Age does not say what happens when it stops.
+      explanation:
+        pt: O pronto-socorro não pode esperar, então ele leva as duas zonas. Os outros dois ficam bem com um backup e um tempo de recuperação maior.
+        en: The emergency room cannot wait, so it gets the two zones. The other two are fine with a backup and a longer recovery time.
+    - id: cloud-regioes-revisar
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'Um colega desenhou assim o sistema de chamados: dois servidores na zona A, um banco de dados na zona A e o backup diário gravado no disco desse mesmo banco. Ele diz que "está redundante". Aponte os problemas e proponha a mudança mais importante.'
+        en: 'A colleague designed the ticket system like this: two servers in zone A, one database in zone A and the daily backup written to the disk of that same database. They say it "is redundant". Point out the problems and propose the most important change.'
+      modelAnswer:
+        pt: 'Os dois servidores protegem da quebra de uma máquina, e isso é bom. Mas tudo depende da zona A. Se ela cai, vão junto servidores, banco e backup. O banco também é único, e o backup some com o disco que devia proteger. Eu começaria pelo **backup**: gravar em outro lugar, de preferência em outra região, e testar a restauração, porque perder os dados não tem volta. Depois, um servidor e uma réplica do banco na zona B.'
+        en: 'The two servers protect against one machine breaking, and that is good. But everything depends on zone A. If it goes down, servers, database and backup go with it. The database is also a single one, and the backup disappears with the disk it should protect. I would start with the **backup**: write it somewhere else, preferably in another region, and test restoring it, because losing the data cannot be undone. Then, a server and a replica of the database in zone B.'
+      rubric:
+        - {
+            pt: Percebe que tudo depende de uma zona só,
+            en: Notices that everything depends on a single zone,
+          }
+        - {
+            pt: Percebe que o backup está junto do que protege,
+            en: Notices that the backup is next to what it protects,
+          }
+        - {
+            pt: 'Propõe uma mudança e diz por que vem primeiro',
+            en: 'Proposes a change and says why it comes first',
+          }
+        - {
+            pt: Reconhece o que já está bom no desenho,
+            en: Acknowledges what is already good in the design,
+          }
+      explanation:
+        pt: Um sistema fora do ar volta. Dados perdidos, não. Por isso o backup costuma vir antes da segunda zona.
+        en: A system that is down comes back. Lost data does not. That is why the backup usually comes before the second zone.
+  takeaways:
+    - pt: A região é a área. As zonas são partes dela que falham separadas.
+      en: The region is the area. The zones are parts of it that fail separately.
+    - pt: Duas cópias só protegem se não dependerem da mesma coisa.
+      en: Two copies only protect you if they do not depend on the same thing.
+    - pt: Réplica protege de falha. Backup protege também de erro e de exclusão.
+      en: A replica protects against failure. A backup also protects against mistakes and deletion.
+
+- id: cloud-responsabilidade-custo
+  topic: cloud
+  level: 3
+  group: { pt: Usar a nuvem com cuidado, en: Using the cloud with care }
+  title:
+    pt: Responsabilidade compartilhada e a conta do mês
+    en: Shared responsibility and the monthly bill
+  summary:
+    pt: Saiba o que você precisa proteger e ache o recurso esquecido antes da fatura.
+    en: Know what you must protect and find the forgotten resource before the bill does.
+  objectives:
+    - pt: Separar a segurança que é do provedor da que é do cliente
+      en: Separate the security that belongs to the provider from the customer's
+    - pt: Identificar o que continua cobrando depois que uma máquina é desligada
+      en: Identify what keeps being charged after a machine is turned off
+    - pt: Aplicar etiquetas, alertas e datas de remoção a um ambiente de teste
+      en: Apply tags, alerts and removal dates to a test environment
+  intro:
+    pt: 'A fatura da nuvem veio maior, e ninguém sabe por quê. Procurando, você acha uma máquina chamada `teste2`, ligada há quatro meses, com a porta de acesso remoto aberta para a internet inteira. O provedor não errou em nada. Um recurso esquecido custa duas vezes: na conta e na segurança.'
+    en: 'The cloud bill came in higher, and no one knows why. Looking around, you find a machine called `teste2`, on for four months, with its remote access port open to the whole internet. The provider did nothing wrong. A forgotten resource costs twice: on the bill and in security.'
+  content:
+    - heading: { pt: Cada um cuida da sua parte, en: Each side looks after its part }
+    - text:
+        pt: 'O provedor protege **a nuvem**: prédios, equipamentos e o sistema que cria as máquinas virtuais. Você protege **o que coloca na nuvem**: dados, acessos e configurações. O nome disso é **responsabilidade compartilhada**.'
+        en: 'The provider protects **the cloud**: buildings, equipment and the system that creates the virtual machines. You protect **what you put in the cloud**: data, access and settings. This is called **shared responsibility**.'
+    - table:
+        head: [{ pt: Situação, en: Situation }, { pt: De quem é, en: Whose it is }]
+        rows:
+          - [
+              {
+                pt: Alguém entra no datacenter sem autorização,
+                en: Someone enters the data center without permission,
+              },
+              { pt: Provedor, en: Provider },
+            ]
+          - [
+              { pt: Uma pasta de arquivos ficou pública, en: A file folder was left public },
+              { pt: Você, en: You },
+            ]
+          - [
+              {
+                pt: 'Uma senha de administrador é fraca e sem segundo fator',
+                en: 'An administrator password is weak and has no second factor',
+              },
+              { pt: Você, en: You },
+            ]
+          - [
+              {
+                pt: 'Uma máquina virtual está sem atualização',
+                en: 'A virtual machine has no updates',
+              },
+              { pt: Você, en: You },
+            ]
+    - check:
+        id: cloud-custo-pasta-publica
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Uma área de armazenamento com currículos foi configurada como pública, e os arquivos vazaram. Onde estava a falha?'
+          en: 'A storage area with résumés was set as public, and the files leaked. Where was the failure?'
+        options:
+          - id: cliente
+            correct: true
+            text:
+              {
+                pt: 'Na configuração feita pelo cliente',
+                en: 'In the settings made by the customer',
+              }
+          - id: provedor
+            text:
+              {
+                pt: 'No provedor, que devia impedir qualquer vazamento',
+                en: 'In the provider, which should prevent any leak',
+              }
+            feedback:
+              pt: O provedor fez o que foi pedido, deixar público. Ele não sabe que eram currículos.
+              en: The provider did what it was asked, make it public. It does not know those were résumés.
+          - id: nuvem
+            text:
+              {
+                pt: 'Na nuvem em si, que é menos segura que um servidor local',
+                en: 'In the cloud itself, which is less secure than a local server',
+              }
+            feedback:
+              pt: Uma pasta aberta num servidor local vazaria do mesmo jeito.
+              en: An open folder on a local server would leak in the same way.
+        explanation:
+          pt: Quem decide quem lê os dados é o cliente. Os provedores avisam e bloqueiam muita coisa por padrão, mas a última palavra é da configuração.
+          en: The customer decides who can read the data. Providers warn and block many things by default, but the settings have the last word.
+    - heading: { pt: O que faz a conta andar, en: What makes the bill grow }
+    - list:
+        - {
+            pt: '**Tempo ligado** de máquinas e bancos de dados.',
+            en: '**Time running** for machines and databases.',
+          }
+        - {
+            pt: '**Espaço guardado** em discos, cópias e backups, em uso ou não.',
+            en: '**Space stored** in disks, copies and backups, used or not.',
+          }
+        - {
+            pt: '**Dados que saem** da nuvem para a internet.',
+            en: '**Data going out** of the cloud to the internet.',
+          }
+        - {
+            pt: '**Quantidade de usos**, em serviços cobrados por pedido ou por execução.',
+            en: '**Number of uses**, in services charged per request or per run.',
+          }
+    - code: |-
+        sempre_ligada = 24 * 30   # horas num mês de 30 dias
+        so_expediente = 8 * 22    # 8 horas em 22 dias úteis
+
+        print(sempre_ligada, so_expediente)   # 720 176
+      lang: Python
+      caption:
+        pt: A mesma máquina de testes, com e sem hora para desligar.
+        en: The same test machine, with and without a time to turn off (always on, and only during working hours).
+    - warning:
+        pt: '**Desligar não é apagar.** Com a máquina desligada, o **disco** continua guardado e cobrado. E no Azure, desligar por dentro do Windows ou do Linux não basta: a máquina segue reservada e cobrando até aparecer como **desalocada** no portal.'
+        en: '**Turning off is not deleting.** With the machine off, the **disk** is still stored and charged. And in Azure, shutting down from inside Windows or Linux is not enough: the machine stays reserved and charging until it shows as **deallocated** in the portal.'
+    - check:
+        id: cloud-custo-desligada
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O teste acabou. Você desligou a máquina pelo painel, e ela não será mais usada. O que ainda pode aparecer na conta?'
+          en: 'The test is over. You turned the machine off in the console, and it will not be used again. What may still show on the bill?'
+        options:
+          - id: disco
+            correct: true
+            text: { pt: O disco e as cópias dela, en: Its disk and its copies }
+          - id: nada
+            text:
+              {
+                pt: 'Nada, porque só se paga pelo que está ligado',
+                en: 'Nothing, because you only pay for what is on',
+              }
+            feedback:
+              pt: Vale para o tempo de máquina. O espaço em disco é medido mesmo sem uso.
+              en: That is true for machine time. Disk space is measured even when unused.
+          - id: multa
+            text:
+              {
+                pt: 'Uma multa por encerrar o uso antes do fim do mês',
+                en: 'A fee for ending the use before the end of the month',
+              }
+            feedback:
+              pt: No uso sob demanda não há prazo mínimo assim. O que resta é o que continua guardado.
+              en: On-demand use has no minimum term like that. What remains is what is still stored.
+        explanation:
+          pt: Se não vai mais usar, apague a máquina e confira discos, cópias e endereços IP reservados. Muitas vezes eles ficam para trás.
+          en: If you will not use it again, delete the machine and check disks, copies and reserved IP addresses. They are often left behind.
+    - heading: { pt: Para nada ser esquecido, en: So nothing is forgotten }
+    - list:
+        - {
+            pt: '**Etiquete** tudo ao criar: dono, projeto e até quando.',
+            en: '**Tag** everything when you create it: owner, project and until when.',
+          }
+        - {
+            pt: '**Crie um alerta** de orçamento logo no primeiro dia.',
+            en: '**Set a budget alert** on the very first day.',
+          }
+        - {
+            pt: '**Programe** o desligamento do que só serve no expediente.',
+            en: '**Schedule** the shutdown of what is only needed in working hours.',
+          }
+        - {
+            pt: '**Revise** uma vez por mês o que não tem dono.',
+            en: '**Review** once a month what has no owner.',
+          }
+    - tip:
+        pt: 'O alerta de orçamento **avisa**, mas, por padrão, não desliga nada. Mande para um lugar que alguém lê, como o canal da equipe, e combine quem age.'
+        en: 'A budget alert **warns you**, but by default it turns nothing off. Send it somewhere people read, such as the team channel, and agree on who acts.'
+  practice:
+    - id: cloud-custo-quem
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada controle ao problema que ele evita.
+        en: Match each control with the problem it prevents.
+      pairs:
+        - id: etiqueta
+          left: { text: { pt: Etiqueta com o nome do dono, en: Tag with the name of the owner } }
+          right:
+            {
+              text:
+                { pt: Ninguém saber de quem é o recurso, en: No one knowing whose resource it is },
+            }
+          feedback:
+            {
+              pt: A etiqueta diz a quem perguntar antes de apagar.,
+              en: The tag says who to ask before deleting.,
+            }
+        - id: alerta
+          left: { text: { pt: Alerta de orçamento, en: Budget alert } }
+          right:
+            {
+              text:
+                {
+                  pt: Descobrir o gasto só quando a fatura chega,
+                  en: Finding out about the cost only when the bill arrives,
+                },
+            }
+          feedback: { pt: O alerta antecipa a notícia., en: The alert brings the news earlier. }
+        - id: agenda
+          left: { text: { pt: Desligamento programado às 19h, en: Shutdown scheduled for 7 p.m. } }
+          right:
+            {
+              text:
+                {
+                  pt: Pagar por máquina de teste de madrugada,
+                  en: Paying for a test machine overnight,
+                },
+            }
+          feedback:
+            {
+              pt: A programação corta as horas em que ninguém usa.,
+              en: The schedule cuts the hours when no one uses it.,
+            }
+        - id: mfa
+          left:
+            {
+              text:
+                {
+                  pt: Segundo fator na conta de administrador,
+                  en: Second factor on the administrator account,
+                },
+            }
+          right:
+            {
+              text:
+                {
+                  pt: Alguém entrar só com a senha vazada,
+                  en: Someone getting in with just the leaked password,
+                },
+            }
+          feedback:
+            {
+              pt: O segundo fator pede algo além da senha.,
+              en: The second factor asks for something besides the password.,
+            }
+      explanation:
+        pt: 'Os quatro ficam do seu lado da responsabilidade compartilhada. O provedor oferece as ferramentas, e alguém da equipe precisa ligá-las.'
+        en: 'All four are on your side of the shared responsibility. The provider offers the tools, and someone on the team must turn them on.'
+    - id: cloud-custo-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Duas máquinas de teste iguais rodaram 5 dias. Uma ficou ligada o tempo todo, a outra só 8 horas por dia. O que o código mostra?'
+        en: 'Two identical test machines ran for 5 days. One stayed on all the time, the other only 8 hours a day. What does the code print (dias means days)?'
+      code: |-
+        dias = 5
+        sempre = 24 * dias
+        expediente = 8 * dias
+        print(sempre - expediente)
+      options:
+        - id: oitenta
+          correct: true
+          code: '80'
+        - id: cento-vinte
+          code: '120'
+          feedback:
+            pt: 120 é o total da que ficou sempre ligada. O print mostra a diferença.
+            en: 120 is the total of the one that was always on. The print shows the difference.
+        - id: quarenta
+          code: '40'
+          feedback:
+            pt: 40 são as horas da que segue o expediente.
+            en: 40 is the hours of the one that follows working hours.
+        - id: dezesseis
+          code: '16'
+          feedback:
+            pt: 16 é a diferença de um dia só. São cinco.
+            en: 16 is the difference for a single day. There are five.
+      explanation:
+        pt: 'São 80 horas ligadas sem ninguém usar, em uma semana e em uma máquina. O desperdício na nuvem costuma ser assim, pequeno e repetido.'
+        en: 'That is 80 hours running with no one using it, in one week and on one machine. Waste in the cloud is usually like this, small and repeated.'
+    - id: cloud-custo-etiquetas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Este código lista os recursos sem dono, para a revisão do mês. Complete.'
+        en: 'This code lists the resources with no owner (dono), for the monthly review. Fill it in.'
+      code: |-
+        recursos = [
+            {"nome": "site", "dono": "Ana"},
+            {"nome": "teste2", "dono": None},
+        ]
+        [[1]] recurso in recursos:
+            if recurso["dono"] [[2]] None:
+                print(recurso["nome"])
+      blanks:
+        - id: '1'
+          accept: [for]
+          near:
+            - answer: while
+              feedback:
+                pt: O while repete enquanto uma condição vale. Para passar por cada item de uma lista, é outra palavra.
+                en: A while repeats as long as a condition holds. To go through each item of a list, it is another word.
+        - id: '2'
+          accept: [is, '==']
+          near:
+            - answer: is not
+              feedback:
+                pt: Assim apareceriam os que têm dono. A revisão procura os que não têm.
+                en: Then the ones with an owner would show. The review looks for the ones without.
+            - answer: '='
+              feedback:
+                pt: Um sinal só guarda valor. Aqui é uma comparação.
+                en: A single sign stores a value. This is a comparison.
+      wrongFeedback:
+        pt: Falta a palavra que percorre a lista ou a comparação com None.
+        en: The word that goes through the list or the comparison with None is missing.
+      explanation:
+        pt: 'O resultado é `teste2`. Sem dono não quer dizer sem uso, então pergunte à equipe antes de apagar.'
+        en: 'The result is `teste2`. No owner does not mean no use, so ask the team before deleting it.'
+    - id: cloud-custo-vf-alerta
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: criado o alerta de orçamento, os recursos param sozinhos quando o valor é atingido.'
+        en: 'True or false: once the budget alert is created, resources stop by themselves when the amount is reached.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O alerta comum só manda um aviso.
+        en: It is false. An ordinary alert only sends a warning.
+      justifications:
+        - id: avisa
+          correct: true
+          text:
+            {
+              pt: 'Ele avisa, e parar algo exige uma pessoa ou uma automação à parte',
+              en: 'It warns, and stopping something takes a person or separate automation',
+            }
+        - id: fim-mes
+          text:
+            {
+              pt: 'Ele para tudo, mas só no último dia do mês, quando a fatura é fechada',
+              en: 'It stops everything, but only on the last day of the month, when the bill is closed',
+            }
+          feedback:
+            pt: Ele não para nada em dia nenhum. O uso continua até alguém agir.
+            en: It stops nothing on any day. The usage goes on until someone acts.
+        - id: provedor
+          text:
+            {
+              pt: 'O provedor liga para a empresa e pede autorização',
+              en: 'The provider calls the company and asks for permission',
+            }
+          feedback:
+            pt: O aviso vai para os contatos que você cadastrou, em geral por e-mail.
+            en: The warning goes to the contacts you registered, usually by email.
+      explanation:
+        pt: Isso é proposital. Parar tudo por causa de um valor poderia derrubar um sistema importante. O aviso dá tempo de decidir.
+        en: This is on purpose. Stopping everything because of an amount could bring down an important system. The warning gives you time to decide.
+    - id: cloud-custo-bug-porta
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'Estas são as regras de rede de um servidor do site. `0.0.0.0/0` quer dizer "qualquer lugar da internet", e a porta 3389 é a da Área de Trabalho Remota. Qual linha é perigosa?'
+        en: 'These are the network rules of a site server (permitir means allow, negar means deny). `0.0.0.0/0` means "anywhere on the internet", and port 3389 is Remote Desktop. Which line is dangerous?'
+      code: |-
+        permitir porta 443 de 0.0.0.0/0
+        permitir porta 3389 de 0.0.0.0/0
+        permitir porta 5432 da rede interna
+        negar todo o resto
+      bugLine: 2
+      fix: permitir porta 3389 da VPN
+      lineFeedback:
+        '1':
+          pt: Está certo. A 443 é o https, e um site público precisa ser aberto por qualquer um.
+          en: This is right. 443 is https, and a public site must be reachable by anyone.
+        '3':
+          pt: Está certo. O banco só atende quem está na rede interna.
+          en: This is right. The database only answers the internal network.
+        '4':
+          pt: Está certo. Negar o que não foi liberado é o padrão mais seguro.
+          en: This is right. Denying what was not allowed is the safest default.
+      wrongFeedback:
+        pt: Esta linha está certa. Pergunte quem precisa usar cada porta.
+        en: This line is right. Ask who needs to use each port.
+      explanation:
+        pt: O acesso remoto é só para a equipe. Aberto para a internet, ele recebe tentativas de senha o tempo todo. O provedor aplica a regra como foi escrita, e escrevê-la bem é com você.
+        en: Remote access is only for the team. Open to the internet, it gets password attempts all the time. The provider applies the rule as written, and writing it well is up to you.
+    - id: cloud-custo-continua
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Você **apagou** uma máquina virtual há dois meses, e a conta ainda mostra gasto de armazenamento daquele projeto. Onde procurar primeiro?'
+        en: 'You **deleted** a virtual machine two months ago, and the bill still shows storage costs for that project. Where do you look first?'
+      options:
+        - id: discos
+          correct: true
+          text: { pt: Em discos soltos e cópias antigas, en: At unattached disks and old copies }
+        - id: ligada
+          text:
+            {
+              pt: 'Na própria máquina, que deve ter ligado de novo sozinha',
+              en: 'At the machine itself, which must have turned on again by itself',
+            }
+          feedback:
+            pt: Uma máquina apagada não volta. E o gasto é de armazenamento, não de tempo ligado.
+            en: A deleted machine does not come back. And the cost is for storage, not for running time.
+        - id: rede
+          text:
+            {
+              pt: 'Na rede, porque dados saindo da nuvem contam como armazenamento',
+              en: 'At the network, because data leaving the cloud counts as storage',
+            }
+          feedback:
+            pt: Saída de dados aparece em outra linha da conta. Aqui algo continua guardado.
+            en: Outgoing data shows on another line of the bill. Here something is still stored.
+      explanation:
+        pt: Disco e cópia são recursos à parte. Conforme a configuração, eles sobrevivem à máquina. Antes de apagar, confirme que ninguém conta com aquela cópia.
+        en: Disks and copies are separate resources. Depending on the settings, they outlast the machine. Before deleting, confirm that no one is counting on that copy.
+    - id: cloud-custo-treinamento
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A equipe vai criar 10 máquinas para um treinamento de dois dias. O que evita, com mais segurança, que elas virem uma surpresa na fatura?'
+        en: 'The team will create 10 machines for a two-day training. What prevents them most reliably from becoming a surprise on the bill?'
+      options:
+        - id: grupo
+          correct: true
+          text:
+            {
+              pt: 'Criar todas juntas, com etiqueta, e já agendar a remoção',
+              en: 'Create them all together, with a tag, and schedule the removal right away',
+            }
+        - id: lembrar
+          text:
+            {
+              pt: 'Pedir que cada participante se lembre de apagar a sua no fim do segundo dia',
+              en: 'Ask each participant to remember to delete theirs at the end of the second day',
+            }
+          feedback:
+            pt: Basta uma pessoa sair mais cedo. Memória não é um controle.
+            en: It only takes one person leaving early. Memory is not a control.
+        - id: menores
+          text:
+            {
+              pt: 'Escolher máquinas menores, que custam menos por hora',
+              en: 'Choose smaller machines, which cost less per hour',
+            }
+          feedback:
+            pt: Ajuda na conta dos dois dias, mas uma máquina pequena esquecida cobra por meses.
+            en: It helps with the two days, but a small forgotten machine keeps charging for months.
+      explanation:
+        pt: 'A decisão de apagar fica tomada no dia em que todos estão atentos. Num grupo só, discos e endereços vão embora junto, sem sobra.'
+        en: 'The decision to delete is made on the day everyone is paying attention. In a single group, disks and addresses go away together, with nothing left over.'
+    - id: cloud-custo-teste2
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Você achou a máquina `teste2`: ligada há quatro meses, sem etiqueta, com o acesso remoto aberto para a internet. Escreva o que faz, em ordem, e o que propõe para não acontecer de novo.'
+        en: 'You found the machine `teste2`: on for four months, with no tag, with remote access open to the internet. Write what you do, in order, and what you propose so it does not happen again.'
+      modelAnswer:
+        pt: '1) Fechar agora o acesso remoto para a internet, porque é o risco mais urgente. 2) Perguntar à equipe de quem é e ver no registro de atividades quem criou. 3) Procurar sinais de acesso estranho e, se houver, chamar a segurança **antes** de mexer mais. 4) Sem dono e sem uso, guardar uma cópia, desligar e combinar uma data para apagar tudo, inclusive o disco. Para evitar: etiqueta de dono e validade obrigatória, alerta de orçamento e revisão mensal. Sem procurar culpado, porque faltava uma regra.'
+        en: '1) Close the remote access to the internet now, because it is the most urgent risk. 2) Ask the team whose it is and check the activity log for who created it. 3) Look for signs of strange access and, if there are any, call security **before** touching anything else. 4) With no owner and no use, keep a copy, turn it off and agree on a date to delete everything, including the disk. To prevent it: a required tag with owner and expiry, a budget alert and a monthly review. With no hunt for someone to blame, because a rule was missing.'
+      rubric:
+        - { pt: Fecha o acesso exposto primeiro, en: Closes the exposed access first }
+        - { pt: Procura o dono antes de apagar, en: Looks for the owner before deleting }
+        - {
+            pt: Inclui o disco e as cópias na limpeza,
+            en: Includes the disk and the copies in the cleanup,
+          }
+        - {
+            pt: Propõe um controle que não depende de memória,
+            en: Proposes a control that does not depend on memory,
+          }
+      explanation:
+        pt: Segurança vem antes da economia, e perguntar vem antes de apagar. O controle proposto é o que impede a próxima `teste3`.
+        en: Security comes before savings, and asking comes before deleting. The proposed control is what prevents the next `teste3`.
+  takeaways:
+    - pt: 'O provedor protege a nuvem. Dados, acessos e configurações são com você.'
+      en: 'The provider protects the cloud. Data, access and settings are up to you.'
+    - pt: Desligar uma máquina não apaga o disco dela, e o disco continua cobrando.
+      en: Turning a machine off does not delete its disk, and the disk keeps charging.
+    - pt: 'Todo recurso nasce com dono, data para acabar e alerta de orçamento.'
+      en: 'Every resource is born with an owner, an end date and a budget alert.'

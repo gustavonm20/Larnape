@@ -159,12 +159,16 @@ export const milestonesFileSchema = z
  * reviewed hundreds of times, so they carry their own translation instead of
  * going through the interface dictionary.
  */
-export const bilingualSchema = z
-  .object({
-    pt: z.string().trim().min(1).max(600),
-    en: z.string().trim().min(1).max(600),
-  })
-  .strict();
+const bilingualOf = (max: number) => {
+  const text = z.string().trim().min(1).max(max);
+  // One plain string is the same text in both languages: an English sentence in an
+  // English lesson, a command, a proper name.
+  return z.union([
+    text.transform((value) => ({ pt: value, en: value })),
+    z.object({ pt: text, en: text }).strict(),
+  ]);
+};
+export const bilingualSchema = bilingualOf(600);
 export type Bilingual = z.infer<typeof bilingualSchema>;
 
 export const DECK_TOPICS = [...FUNDAMENTAL_IDS, 'english'] as const;
@@ -204,13 +208,11 @@ export const decksFileSchema = z
   });
 
 // ---------------------------------------------------------------------------
-// Exercises and episodes (Phase 2.4)
+// Exercises and lessons (docs/adr/0020 and 0023)
 // ---------------------------------------------------------------------------
 
 /** Longer prose, for the content scene. */
-const longBilingualSchema = z
-  .object({ pt: z.string().trim().min(1).max(1500), en: z.string().trim().min(1).max(1500) })
-  .strict();
+const longBilingualSchema = bilingualOf(1500);
 
 /** Code is the same in both languages. */
 const codeSchema = z.string().min(1).max(2000);
@@ -252,6 +254,9 @@ const pairSideSchema = z.union([
   z.object({ code: z.string().min(1).max(200) }).strict(),
 ]);
 
+/** English to be read aloud by the browser's own voice (Web Speech API). */
+const spokenSchema = z.string().trim().min(1).max(300);
+
 const exerciseBase = {
   id: slugSchema,
   topic: z.enum(DECK_TOPICS),
@@ -267,7 +272,13 @@ export const BLANK_PATTERN = /\[\[(\d+)\]\]/g;
 
 export const exerciseSchema = z.discriminatedUnion('type', [
   z
-    .object({ ...exerciseBase, type: z.literal('multiple-choice'), options: choicesSchema })
+    .object({
+      ...exerciseBase,
+      type: z.literal('multiple-choice'),
+      /** English read aloud by the browser before the question ("listen and choose"). */
+      audio: spokenSchema.optional(),
+      options: choicesSchema,
+    })
     .strict(),
   z
     .object({
@@ -313,6 +324,8 @@ export const exerciseSchema = z.discriminatedUnion('type', [
       /** Said for a wrong blank without a specific note. */
       wrongFeedback: bilingualSchema,
       caseSensitive: z.boolean().default(true),
+      /** Plain sentences instead of code (English lessons): shown as text, not as code. */
+      prose: z.boolean().default(false),
     })
     .strict()
     .refine(
@@ -413,6 +426,30 @@ export const exerciseSchema = z.discriminatedUnion('type', [
       rubric: z.array(bilingualSchema).min(2).max(5),
     })
     .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('dictation'),
+      /** Listen and write. Case and punctuation do not count. */
+      audio: spokenSchema,
+      /** Other ways to write the same thing ("I am" for "I'm"). */
+      accept: z.array(spokenSchema).max(6).default([]),
+      wrongFeedback: bilingualSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...exerciseBase,
+      type: z.literal('build-sentence'),
+      /** The words in the right order; the player shuffles them with the extra ones. */
+      words: z.array(z.string().trim().min(1).max(40)).min(3).max(14),
+      /** Words that do not belong. */
+      extra: z.array(z.string().trim().min(1).max(40)).max(4).default([]),
+      /** Other right orders, as whole sentences made only of the words above. */
+      accept: z.array(spokenSchema).max(4).default([]),
+      wrongFeedback: bilingualSchema,
+    })
+    .strict(),
 ]);
 export type Exercise = z.infer<typeof exerciseSchema>;
 
@@ -422,58 +459,172 @@ export const exercisesFileSchema = z
     message: 'Os ids dos exercícios são únicos.',
   });
 
+/**
+ * A piece of the reading. Texts take a small markup: `code` and **bold**
+ * (client/src/features/study/RichText.tsx), never HTML.
+ */
 const contentBlockSchema = z.union([
+  z.object({ heading: bilingualSchema }).strict(),
   z.object({ text: longBilingualSchema }).strict(),
-  z.object({ code: codeSchema, lang: z.string().min(1).max(20).optional() }).strict(),
+  z
+    .object({ list: z.array(bilingualSchema).min(2).max(10), ordered: z.boolean().default(false) })
+    .strict(),
+  z
+    .object({
+      code: codeSchema,
+      lang: z.string().min(1).max(20).optional(),
+      caption: bilingualSchema.optional(),
+    })
+    .strict(),
+  z.object({ tip: longBilingualSchema }).strict(),
+  z.object({ warning: longBilingualSchema }).strict(),
+  z
+    .object({
+      table: z
+        .object({
+          head: z.array(bilingualSchema).min(2).max(5),
+          rows: z.array(z.array(bilingualSchema).min(2).max(5)).min(1).max(12),
+        })
+        .strict()
+        .refine((t) => t.rows.every((row) => row.length === t.head.length), {
+          message: 'Toda linha da tabela tem o mesmo número de colunas do cabeçalho.',
+        }),
+    })
+    .strict(),
+  /** A question in the middle of the reading: recalling right away helps it stick. */
+  z.object({ check: exerciseSchema }).strict(),
+  /** English lessons: a conversation, line by line, with audio and translation. */
+  z
+    .object({
+      dialogue: z
+        .object({
+          title: bilingualSchema,
+          lines: z
+            .array(
+              z
+                .object({
+                  who: z.string().trim().min(1).max(30),
+                  en: spokenSchema,
+                  pt: spokenSchema,
+                })
+                .strict(),
+            )
+            .min(2)
+            .max(16),
+        })
+        .strict(),
+    })
+    .strict(),
+  /** English lessons: words with their meaning and an example, both with audio. */
+  z
+    .object({
+      vocab: z
+        .array(
+          z
+            .object({
+              term: z.string().trim().min(1).max(80),
+              pt: z.string().trim().min(1).max(160),
+              example: spokenSchema,
+              examplePt: spokenSchema,
+            })
+            .strict(),
+        )
+        .min(2)
+        .max(14),
+    })
+    .strict(),
 ]);
 export type ContentBlock = z.infer<typeof contentBlockSchema>;
 
 /**
- * An episode and its five scenes (plan §5): Anteriormente em… (the recap and the
- * objectives), Ensaio (a warm-up), Conteúdo, Prática and Corte final (takeaways).
+ * A lesson (docs/adr/0023): the reading, with questions in the middle, then the
+ * practice and what to take with you. Lessons of a topic have a suggested order
+ * (the order in the file), and none of them is ever locked.
  */
-export const episodeSchema = z
+export const lessonSchema = z
   .object({
     id: slugSchema,
     topic: z.enum(DECK_TOPICS),
-    /** Test content of Phase 2, before the real episodes of Phase 3. */
-    sample: z.boolean().default(false),
     /** How advanced it is, 1 to 5: a placement result above it lets the person skip it. */
-    level: z.number().int().min(1).max(5).default(1),
-    when: whenSchema.optional(),
+    level: z.number().int().min(1).max(5),
+    /** The part of the topic it belongs to, shown as a heading in the topic page. */
+    group: bilingualSchema,
     title: bilingualSchema,
+    /** One sentence for the list of lessons. */
+    summary: bilingualSchema,
     /** Each starts with an observable verb (identificar, explicar, executar…). */
-    objectives: z.array(bilingualSchema).min(1).max(5),
-    previously: longBilingualSchema,
-    rehearsal: z.array(slugSchema).min(1).max(4),
-    content: z.array(contentBlockSchema).min(1).max(20),
-    practice: z.array(slugSchema).min(1).max(12),
-    finalCut: z.array(bilingualSchema).min(1).max(5),
+    objectives: z.array(bilingualSchema).min(2).max(4),
+    /** Why it matters, with a situation the person can picture. */
+    intro: longBilingualSchema,
+    content: z.array(contentBlockSchema).min(4).max(40),
+    practice: z.array(exerciseSchema).min(6).max(16),
+    takeaways: z.array(bilingualSchema).min(3).max(6),
   })
-  .strict()
-  .refine(
-    (e) => {
-      const all = [...e.rehearsal, ...e.practice];
-      return new Set(all).size === all.length;
-    },
-    { message: 'Um exercício aparece uma vez só por episódio.' },
-  );
-export type Episode = z.infer<typeof episodeSchema>;
+  .strict();
+export type Lesson = z.infer<typeof lessonSchema>;
 
-export const episodesFileSchema = z
-  .array(episodeSchema)
-  .refine((list) => new Set(list.map((e) => e.id)).size === list.length, {
-    message: 'Os ids dos episódios são únicos.',
+export const lessonsFileSchema = z.array(lessonSchema).min(1);
+
+/** Every exercise of a lesson: the questions of the reading, then the practice. */
+export function lessonExercises(lesson: Lesson): Exercise[] {
+  return [
+    ...lesson.content.flatMap((block) => ('check' in block ? [block.check] : [])),
+    ...lesson.practice,
+  ];
+}
+
+/**
+ * A YouTube video that explains a topic (content/videos.yaml). Each one was
+ * opened and checked on `verifiedOn`: title, channel and length come from YouTube.
+ */
+export const videoSchema = z
+  .object({
+    /** The YouTube id, as in youtube.com/watch?v=… */
+    id: z.string().regex(/^[\w-]{11}$/),
+    topic: z.enum(DECK_TOPICS),
+    /** The lessons it goes with; empty shows it only in the topic page. */
+    lessons: z.array(slugSchema).max(6).default([]),
+    title: z.string().trim().min(1).max(200),
+    channel: z.string().trim().min(1).max(100),
+    minutes: z.number().int().min(1).max(900),
+    /** The language spoken. */
+    language: z.enum(['pt', 'en']),
+    /** Whether YouTube lets other pages play it. */
+    embeddable: z.boolean(),
+    verifiedOn: isoDateSchema,
+    /** Why it is worth watching, and which part when it is long. */
+    why: bilingualSchema,
+  })
+  .strict();
+export type Video = z.infer<typeof videoSchema>;
+
+export const videosFileSchema = z
+  .array(videoSchema)
+  .refine((list) => new Set(list.map((v) => v.id)).size === list.length, {
+    message: 'Os ids dos vídeos são únicos.',
   });
 
-/** Checks what the schemas cannot see alone: references between the two files. */
-export function crossCheckEpisodes(episodes: readonly Episode[], exercises: readonly Exercise[]) {
-  const ids = new Set(exercises.map((e) => e.id));
+const repeated = (ids: readonly string[]) => [
+  ...new Set(ids.filter((id, i) => ids.indexOf(id) !== i)),
+];
+
+/** Checks what the schemas cannot see alone: ids across files and the lessons a video names. */
+export function crossCheckLessons(
+  lessons: readonly Lesson[],
+  bank: readonly Exercise[],
+  videos: readonly Video[],
+): string[] {
   const problems: string[] = [];
-  for (const episode of episodes) {
-    for (const ref of [...episode.rehearsal, ...episode.practice]) {
-      if (!ids.has(ref))
-        problems.push(`episodios.yaml › ${episode.id}: exercício "${ref}" não existe.`);
+  for (const id of repeated(lessons.map((l) => l.id))) {
+    problems.push(`licoes › a lição "${id}" aparece mais de uma vez.`);
+  }
+  for (const id of repeated([...bank, ...lessons.flatMap(lessonExercises)].map((e) => e.id))) {
+    problems.push(`licoes › o exercício "${id}" aparece mais de uma vez.`);
+  }
+  const known = new Set(lessons.map((l) => l.id));
+  for (const video of videos) {
+    for (const ref of video.lessons) {
+      if (!known.has(ref)) problems.push(`videos.yaml › ${video.id}: a lição "${ref}" não existe.`);
     }
   }
   return problems;

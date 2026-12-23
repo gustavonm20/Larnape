@@ -1,12 +1,12 @@
 /**
- * Grading of the 9 exercise types (briefing §7.1 E, Phase 2.4). Pure: the player
+ * Grading of the 11 exercise types (briefing §7.1 E, docs/adr/0023). Pure: the player
  * grades on the spot and sends the result as an attempt.
  *
  * Every grade says what was wrong in words: the feedback of the chosen wrong
  * option, of the wrong blank or of the wrong pair. Parts count: a fill-in with
  * two of three blanks right scores 2/3, so the mastery of a topic moves in steps.
  */
-import type { ExerciseView } from '../schemas/episode.ts';
+import type { ExerciseView } from '../schemas/lesson.ts';
 
 export type ExerciseAnswer =
   | { type: 'multiple-choice'; choice: string }
@@ -17,7 +17,9 @@ export type ExerciseAnswer =
   | { type: 'match-pairs'; matches: Record<string, string> }
   | { type: 'find-bug'; line: number }
   | { type: 'type-command'; command: string }
-  | { type: 'open-answer'; text: string; checked: number[] };
+  | { type: 'open-answer'; text: string; checked: number[] }
+  | { type: 'dictation'; text: string }
+  | { type: 'build-sentence'; words: string[] };
 
 export interface Grade {
   correct: boolean;
@@ -36,6 +38,50 @@ export function normalizeAnswer(text: string, caseSensitive = true): string {
   const straight = text.replace(/[“”„‟]/g, '"').replace(/[‘’‚‛]/g, "'");
   const collapsed = straight.trim().replace(/\s+/g, ' ');
   return caseSensitive ? collapsed : collapsed.toLowerCase();
+}
+
+/** Languages in which SELECT and select, or Get-Service and get-service, are the same. */
+const CASELESS_SHELLS = new Set(['PowerShell', 'SQL']);
+
+/** A typed command: letter case only counts where it does for real, and always inside quotes. */
+function normalizeCommand(command: string, shell: string): string {
+  const text = normalizeAnswer(command);
+  if (!CASELESS_SHELLS.has(shell)) return text;
+  return text.replace(/'[^']*'|"[^"]*"|[^'"]+/g, (part) =>
+    /^['"]/.test(part) ? part : part.toLowerCase(),
+  );
+}
+
+/** The words of a spoken sentence: case, punctuation and the kind of apostrophe do not count. */
+export function spokenWords(text: string): string[] {
+  return normalizeAnswer(text, false)
+    .replace(/[^\p{L}\p{N}'\s-]/gu, ' ')
+    .split(/[\s-]+/)
+    .map((word) => word.replace(/^'+|'+$/g, ''))
+    .filter(Boolean);
+}
+
+/** How many words of `given` appear in `right` in the same order. */
+function wordsInOrder(right: readonly string[], given: readonly string[]): number {
+  let row = new Array<number>(given.length + 1).fill(0);
+  for (const word of right) {
+    const next = [0];
+    for (let j = 1; j <= given.length; j++) {
+      next[j] = word === given[j - 1] ? row[j - 1]! + 1 : Math.max(row[j]!, next[j - 1]!);
+    }
+    row = next;
+  }
+  return row[given.length]!;
+}
+
+/** The share of the best accepted sentence that came out right, from 0 to 1. */
+function sentenceScore(accepted: readonly string[], given: readonly string[]): number {
+  return Math.max(
+    ...accepted.map((sentence) => {
+      const right = spokenWords(sentence);
+      return wordsInOrder(right, given) / Math.max(right.length, given.length, 1);
+    }),
+  );
 }
 
 const unique = (list: string[]): string[] => [...new Set(list)];
@@ -118,9 +164,10 @@ export function gradeExercise(exercise: ExerciseView, answer: ExerciseAnswer): G
     }
     case 'type-command': {
       const { command } = answer as Extract<ExerciseAnswer, { type: 'type-command' }>;
-      const given = normalizeAnswer(command);
-      if (exercise.accept.some((a) => normalizeAnswer(a) === given)) return whole(true, []);
-      const near = exercise.near.find((n) => normalizeAnswer(n.answer) === given);
+      const norm = (text: string) => normalizeCommand(text, exercise.shell);
+      const given = norm(command);
+      if (exercise.accept.some((a) => norm(a) === given)) return whole(true, []);
+      const near = exercise.near.find((n) => norm(n.answer) === given);
       return whole(false, [near ? near.feedback : exercise.wrongFeedback]);
     }
     case 'open-answer': {
@@ -128,6 +175,17 @@ export function gradeExercise(exercise: ExerciseView, answer: ExerciseAnswer): G
       const valid = new Set(checked.filter((i) => i >= 0 && i < exercise.rubric.length));
       const score = share(valid.size, exercise.rubric.length);
       return { correct: score >= OPEN_ANSWER_PASS - 1e-9, score, feedback: [] };
+    }
+    case 'dictation': {
+      const { text } = answer as Extract<ExerciseAnswer, { type: 'dictation' }>;
+      const score = sentenceScore([exercise.audio, ...exercise.accept], spokenWords(text));
+      return { correct: score === 1, score, feedback: score === 1 ? [] : [exercise.wrongFeedback] };
+    }
+    case 'build-sentence': {
+      const { words } = answer as Extract<ExerciseAnswer, { type: 'build-sentence' }>;
+      const accepted = [exercise.words.join(' '), ...exercise.accept];
+      const score = sentenceScore(accepted, spokenWords(words.join(' ')));
+      return { correct: score === 1, score, feedback: score === 1 ? [] : [exercise.wrongFeedback] };
     }
   }
 }
@@ -202,6 +260,10 @@ export function rightAnswerText(
       return exercise.accept[0] ?? '';
     case 'open-answer':
       return exercise.modelAnswer;
+    case 'dictation':
+      return exercise.audio;
+    case 'build-sentence':
+      return exercise.words.join(' ');
   }
 }
 

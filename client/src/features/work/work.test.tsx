@@ -9,6 +9,8 @@ import type { TicketView } from '../../../../shared/schemas/work.ts';
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -23,6 +25,7 @@ function ticket(parts: Partial<TicketView> = {}): TicketView {
     title: 'Impressora não imprime',
     type: 'service',
     category: 'Impressora',
+    room: '',
     status: 'new',
     priority: 2,
     createdAt: '2026-12-14T15:00:00.000Z',
@@ -50,31 +53,27 @@ describe('modo Trabalho', () => {
     installFakeApi({ people: [person()] });
     const user = userEvent.setup();
     renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Gus.' });
-
-    const modes = screen.getByRole('group', { name: 'Modo' });
+    const modes = await screen.findByRole('group', { name: 'Modo' });
     expect(within(modes).getByRole('button', { name: 'Estudo' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
     await user.click(within(modes).getByRole('button', { name: 'Trabalho' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trabalho' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Criar chamado' })).toBeTruthy();
     expect(localStorage.getItem('larnape:mode')).toBe('work');
-    await waitFor(() => expect(document.title).toBe('Anotações'));
+    await waitFor(() => expect(document.title).toBe('Chamados'));
     // The work menu, with common names only, and no sound toggle.
-    expect(screen.getAllByRole('link', { name: /Chamados/ }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /Ensaios/ })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /Anotações/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /Revisão/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /sons/ })).toBeNull();
 
     // Opening the app again on this device goes straight to the Trabalho.
     cleanup();
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trabalho' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Criar chamado' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Estudo' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas, Gus.' }),
-    ).toBeTruthy();
-    expect(localStorage.getItem('larnape:mode')).toBe('study');
+    await waitFor(() => expect(localStorage.getItem('larnape:mode')).toBe('study'));
+    expect(screen.queryByRole('heading', { level: 1, name: 'Criar chamado' })).toBeNull();
   });
 
   it('saves a quick note in the inbox with "n" and organizes it into the tree', async () => {
@@ -83,8 +82,8 @@ describe('modo Trabalho', () => {
       workNotes: [fakeNote({ id: A, title: 'Procedimentos' })],
     });
     const user = userEvent.setup();
-    renderApp('/trabalho/anotacoes');
-    await screen.findByRole('heading', { level: 1, name: 'Anotações' });
+    renderApp('/trabalho/anotacoes/organizar');
+    await screen.findByRole('heading', { level: 1, name: 'Organizar anotações' });
 
     await user.keyboard('n');
     const dialog = await screen.findByRole('dialog', { name: 'Nota rápida' });
@@ -128,8 +127,8 @@ describe('modo Trabalho', () => {
       ],
     });
     const user = userEvent.setup();
-    renderApp('/trabalho/anotacoes');
-    await screen.findByRole('heading', { level: 1, name: 'Anotações' });
+    renderApp('/trabalho/anotacoes/organizar');
+    await screen.findByRole('heading', { level: 1, name: 'Organizar anotações' });
 
     await user.click(screen.getByRole('button', { name: 'Organizar “Notebook 42”' }));
     expect(
@@ -163,8 +162,8 @@ describe('modo Trabalho', () => {
       ],
     });
     const user = userEvent.setup();
-    renderApp('/trabalho/anotacoes');
-    await screen.findByRole('heading', { level: 1, name: 'Anotações' });
+    renderApp('/trabalho/anotacoes/organizar');
+    await screen.findByRole('heading', { level: 1, name: 'Organizar anotações' });
 
     await user.click(screen.getByRole('button', { name: 'Organizar “Reuniões”' }));
     await user.click(screen.getByRole('button', { name: 'Mandar para a lixeira' }));
@@ -231,8 +230,36 @@ describe('modo Trabalho', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'in-progress' });
   });
 
+  it('edits the room in the complete ticket, and shows it when another device changed it', async () => {
+    const { state, calls } = installFakeApi({
+      people: [person()],
+      tickets: [ticket({ room: 'Sala 1' })],
+    });
+    const user = userEvent.setup();
+    const { client } = renderApp('/trabalho/chamados/1');
+    const room = await screen.findByLabelText<HTMLInputElement>(/^Sala ou local/);
+    expect(room.value).toBe('Sala 1');
+    await user.clear(room);
+    await user.type(room, 'Sala 12');
+    await user.click(screen.getByRole('button', { name: 'Salvar o chamado' }));
+    await screen.findByText('Chamado salvo.');
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      room: 'Sala 12',
+      base: { room: 'Sala 1' },
+    });
+    expect(screen.getByText(/^Campos alterados: sala ou local/)).toBeTruthy();
+
+    await user.type(room, ' B');
+    state.tickets![0] = { ...state.tickets![0]!, room: 'Recepção' };
+    await client.invalidateQueries({ queryKey: ['work'] });
+    await user.click(
+      await screen.findByRole('button', { name: 'Usar esta versão: Sala ou local' }),
+    );
+    expect(room.value).toBe('Recepção');
+  });
+
   it('copies a clean text of the ticket, with a manual way when the clipboard is refused', async () => {
-    installFakeApi({ people: [person()], tickets: [ticket()] });
+    installFakeApi({ people: [person()], tickets: [ticket({ room: '2º andar' })] });
     const user = userEvent.setup();
     renderApp('/trabalho/chamados/1');
     await screen.findByRole('heading', { level: 1, name: 'Impressora não imprime' });
@@ -249,6 +276,7 @@ describe('modo Trabalho', () => {
         'Categoria: Impressora',
         'Prioridade: 2 (alta)',
         'Status: Novo',
+        'Sala ou local: 2º andar',
         'Solicitante: Financeiro',
         '',
         'Descrição:',
@@ -338,17 +366,20 @@ describe('modo Trabalho', () => {
     });
     const user = userEvent.setup();
     const { router } = renderApp('/trabalho');
-    await screen.findByRole('heading', { level: 1, name: 'Trabalho' });
     expect(await screen.findByRole('link', { name: 'Impressora não imprime' })).toBeTruthy();
+    await user.type(screen.getByLabelText('Sala'), 'Sala 3');
+    await user.click(screen.getByRole('button', { name: 'Criar chamado' }));
+    await screen.findByText('Chamado criado');
 
-    await user.click(screen.getAllByRole('button', { name: 'Nota rápida' })[0]!);
-    const dialog = await screen.findByRole('dialog', { name: 'Nota rápida' });
-    await user.type(within(dialog).getByLabelText('Anotação'), 'Trocar cabo da sala 3');
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar na caixa de entrada' }));
-    await screen.findByText('Nota guardada na caixa de entrada.');
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Abas do Trabalho' })).getByRole('link', {
+        name: 'Anotações',
+      }),
+    );
+    await user.type(await screen.findByLabelText('Escreva sua anotação'), 'Trocar o cabo');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Anotação guardada.');
 
-    await user.click(screen.getByRole('button', { name: 'Começar o diário de hoje' }));
-    await screen.findByRole('heading', { level: 1, name: /Diário do turno/ });
     await router.navigate(`/trabalho/anotacoes/${A}`);
     expect(await screen.findByText(/Parece uma senha/)).toBeTruthy();
     await router.navigate('/trabalho/chamados');

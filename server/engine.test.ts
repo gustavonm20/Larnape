@@ -104,6 +104,40 @@ describe('learning engine', () => {
     expect(activity.bestScore).toBe(1);
   });
 
+  it('pays the scenes of a lesson once, even when it is left and resumed', async () => {
+    const { episode } = await engineApp();
+    const left = { minutes: 1, scenesCompleted: 2, completed: false };
+    const sceneXp = (r: { json: { xp: { type: string; amount: number }[] } }) =>
+      r.json.xp.find((g) => g.type === 'scene')?.amount ?? 0;
+    expect(sceneXp(await episode('s1-e01', [], left))).toBe(20);
+    expect(sceneXp(await episode('s1-e01', [], left))).toBe(0);
+    const finish = { minutes: 1, scenesCompleted: 5, completed: true };
+    expect(sceneXp(await episode('s1-e01', [], finish))).toBe(30);
+    // Finished: doing the whole lesson again is worth the points again.
+    expect(sceneXp(await episode('s1-e01', [], finish))).toBe(50);
+  });
+
+  it('looks at every visit of a lesson before saying it is mastered', async () => {
+    const { episode } = await engineApp();
+    const wrong = { correct: false, score: 0 };
+    await episode(
+      's1-e01',
+      [
+        { exerciseId: 'a', ...wrong },
+        { exerciseId: 'b', ...wrong },
+      ],
+      {
+        minutes: 5,
+        scenesCompleted: 2,
+        completed: false,
+      },
+    );
+    const resumed = await episode('s1-e01', [{ exerciseId: 'c' }]);
+    expect(resumed.json).toMatchObject({ activityDone: true, mastered: false });
+    const again = await episode('s1-e01', [{ exerciseId: 'a' }, { exerciseId: 'b' }]);
+    expect(again.json.mastered).toBe(true);
+  });
+
   it('keeps answers solved by an AI out of mastery and first-try XP', async () => {
     const { call, episode } = await engineApp();
     const result = await episode('s1-e01', [{ aiUse: 'solution' }], {

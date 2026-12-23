@@ -1,0 +1,1189 @@
+# Vídeos do YouTube que explicam os temas (docs/adr/0023).
+# Cada um foi aberto e conferido em verifiedOn: id, título, canal e duração vêm do
+# próprio YouTube. Nada entra aqui sem conferência (CLAUDE.md, "Nunca inventar").
+# Confira de novo com: npm run videos:check
+#
+# Validado por shared/schemas/content.ts (videosFileSchema).
+
+- id: 'DUYnl5CS0Po'
+  topic: sql
+  lessons: [sql-select-where, sql-ordenar-limitar]
+  title: 'Consultas SQL na Prática usando SELECT, DISTINCT, WHERE e LIMIT | SQL Para Análise de Dados EP. 1'
+  channel: 'Programação Dinâmica'
+  minutes: 15
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Monta consultas com SELECT, FROM, WHERE, AND, OR e LIMIT sobre dados públicos brasileiros. Você vê o resultado mudar a cada filtro.'
+    en: 'Builds queries with SELECT, FROM, WHERE, AND, OR and LIMIT on Brazilian public data. You see the result change with each filter.'
+
+- id: 'cerkGuFNPGY'
+  topic: sql
+  lessons: [sql-ordenar-limitar]
+  title: 'Order By, ordenando os registros - Curso de SQL - Aula 22'
+  channel: 'CFBCursos'
+  minutes: 13
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Uma aula só sobre ORDER BY, para ver como a consulta muda a ordem das linhas.'
+    en: 'A lesson only about ORDER BY, to see how the query changes the order of the rows.'
+
+- id: 'VRPsBvN4hyY'
+  topic: sql
+  lessons: [sql-contar-agrupar]
+  title: 'Como usar GROUP BY, HAVING e CASE em consultas SQL na prática | SQL para Análise de Dados EP.4'
+  channel: 'Programação Dinâmica'
+  minutes: 21
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Agrupa dados reais de eleições com GROUP BY (a partir de 5:05) e filtra os grupos com HAVING (11:11). A parte de CASE, depois de 13:06, pode ficar para outro dia.'
+    en: 'Groups real election data with GROUP BY (from 5:05) and filters the groups with HAVING (11:11). The part about CASE, after 13:06, can wait.'
+
+- id: 'Lt8Hry6N334'
+  topic: sql
+  lessons: [sql-join]
+  title: 'SQL Joins Nunca Foram Tão Fáceis! INNER, LEFT, RIGHT e FULL JOIN com Exemplos Práticos'
+  channel: 'Canal TI'
+  minutes: 6
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explica em menos de 6 minutos o que cada JOIN traz e o que deixa de fora, partindo das chaves que ligam as tabelas.'
+    en: 'Explains in under 6 minutes what each JOIN brings and what it leaves out, starting from the keys that link the tables.'
+
+- id: 'wXViczeTr6Q'
+  topic: sql
+  lessons: [sql-inserir-alterar]
+  title: 'Curso MySQL #07 - Manipulando Linhas (UPDATE, DELETE e TRUNCATE)'
+  channel: 'Curso em Vídeo'
+  minutes: 27
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Aula inteira sobre alterar e apagar linhas com UPDATE, DELETE e TRUNCATE no MySQL. Boa para ver os três em ação antes de usar no trabalho.'
+    en: 'A full class on changing and removing rows with UPDATE, DELETE and TRUNCATE in MySQL. Good for seeing all three in action before using them at work.'
+
+- id: 'FPNvKqGHe0A'
+  topic: sql
+  lessons: [sql-modelagem]
+  title: 'Diferença entre Chave Primária e Chave Estrangeira? Entendendo chaves nos bancos de dados'
+  channel: 'Programação Dinâmica'
+  minutes: 10
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Mostra a ideia por trás das chaves primária e estrangeira e a diferença entre elas, que é a base para ligar tabelas.'
+    en: 'Shows the idea behind primary and foreign keys and how they differ, which is the base for linking tables.'
+
+- id: 'TOFZQ5wm1UI'
+  topic: sql
+  lessons: [sql-modelagem]
+  title: 'Normalização de Dados em Bancos de Dados (1FN, 2FN, 3FN)'
+  channel: 'DesCOMPlica, Oliba!'
+  minutes: 18
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Passa pelas três primeiras formas normais, as regras usadas para separar tabelas e não repetir dados.'
+    en: 'Goes through the first three normal forms, the rules used to split tables and avoid repeated data.'
+
+- id: 'dpanYy8IrcU'
+  topic: sql
+  lessons: []
+  title: 'Minicurso de SQL (Saia do Zero em 1 Hora)'
+  channel: 'Código Fonte TV'
+  minutes: 61
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Curso de uma hora que cria tabelas e consulta de ponta a ponta. Se já fez as primeiras lições, comece em 34:12 (WHERE, LIKE e ORDER BY) e siga para JOIN em 39:17 e agrupamento em 49:22.'
+    en: 'A one-hour course that creates tables and queries them end to end. If you have done the first lessons, start at 34:12 (WHERE, LIKE and ORDER BY), then JOIN at 39:17 and grouping at 49:22.'
+
+- id: 'Ns3gMxgXpVo'
+  topic: python
+  lessons: [python-variaveis-tipos]
+  title: 'Variáveis e tipos de dados em Python (Curso para iniciantes - Aula 5)'
+  channel: 'Didática Tech'
+  minutes: 14
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Separa o = de guardar um valor do == de comparar, faz contas com variáveis e apresenta int, float e string.'
+    en: 'Separates the = that stores a value from the == that compares, does sums with variables and introduces int, float and string.'
+
+- id: 'y03PKvxdnPc'
+  topic: python
+  lessons: [python-decisoes]
+  title: 'Python If Else: Estrutura de Condição (Explicação Completa)'
+  channel: 'Programador Viking'
+  minutes: 8
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explicação curta, em 8 minutos, de como o Python escolhe um caminho com if e else.'
+    en: 'A short, 8-minute explanation of how Python picks a path with if and else.'
+
+- id: 'gZBV7FlHDtg'
+  topic: python
+  lessons: [python-decisoes]
+  title: 'tudo na vida é if ou else... (só que python)'
+  channel: 'Lan Code'
+  minutes: 27
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Vai do if ao elif (10:34), com comparações e operadores lógicos, e termina com exercícios em 18:58. O tom é de piada, o conteúdo é organizado.'
+    en: 'Goes from if to elif (10:34), with comparisons and logical operators, and ends with exercises at 18:58. The tone is playful, the content is well organized.'
+
+- id: 'n5ETibjJcAE'
+  topic: python
+  lessons: [python-lacos-listas]
+  title: 'Loops em PYTHON sem enrolação pra facilitar sua vida (for e while)'
+  channel: 'Lan Code'
+  minutes: 17
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Mostra o for com range, como percorrer itens, o while e quando usar break e continue. Os exercícios começam em 15:09.'
+    en: 'Shows for with range, how to go through items, while, and when to use break and continue. The exercises start at 15:09.'
+
+- id: 'NJzzyMiq2ro'
+  topic: python
+  lessons: [python-funcoes]
+  title: 'Pra você que nunca entendeu FUNÇÕES no PYTHON'
+  channel: 'Lan Code'
+  minutes: 21
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Do primeiro def até parâmetros (4:09) e retorno (6:54). Se for sua primeira vez, pare em 11:18 e volte depois para os argumentos variáveis.'
+    en: 'From the first def to parameters (4:09) and return values (6:54). If it is your first time, stop at 11:18 and come back later for variable arguments.'
+
+- id: 'u8piwlScXT8'
+  topic: python
+  lessons: [python-funcoes]
+  title: 'Como usar def no Python - Funções Explicadas em 10min'
+  channel: 'Hashtag Programação'
+  minutes: 11
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Outra explicação de def, em 11 minutos, para quando a primeira não encaixou.'
+    en: 'Another explanation of def, in 11 minutes, for when the first one did not click.'
+
+- id: 'YwENuegbpEM'
+  topic: python
+  lessons: [python-dicionarios]
+  title: 'Como Trabalhar com Dicionários em Python - (Exemplos Práticos)'
+  channel: 'Hashtag Programação'
+  minutes: 13
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Trabalha com dicionários por meio de exemplos práticos, em 13 minutos.'
+    en: 'Works with dictionaries through practical examples, in 13 minutes.'
+
+- id: 'ue5gTZNWn8Q'
+  topic: python
+  lessons: [python-arquivos-erros]
+  title: 'COMO LER E ESCREVER ARQUIVOS COM PYTHON!! - Função Open'
+  channel: 'Lan Code'
+  minutes: 8
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Abre, lê e escreve arquivos em 8 minutos, com a parte de acentos em 2:02 e o with, que fecha o arquivo sozinho, em 3:58.'
+    en: 'Opens, reads and writes files in 8 minutes, with accented characters at 2:02 and the with block, which closes the file for you, at 3:58.'
+
+- id: 'h01u7A3lWZY'
+  topic: python
+  lessons: [python-arquivos-erros]
+  title: 'Try e Except no Python - Tratamento de Erros no Python'
+  channel: 'Hashtag Programação'
+  minutes: 19
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Dedicado ao try e ao except: como tratar um erro sem que o programa pare no meio.'
+    en: 'All about try and except: how to handle an error without the program stopping halfway.'
+
+- id: '4p7axLXXBGU'
+  topic: python
+  lessons: []
+  title: 'Aprenda Python em 10min (para Iniciantes)'
+  channel: 'Hashtag Programação'
+  minutes: 12
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Visão geral da linguagem em 12 minutos, para quem ainda não escreveu nada em Python e quer saber o que vem pela frente.'
+    en: 'A 12-minute overview of the language, for anyone who has not written any Python yet and wants to know what lies ahead.'
+
+- id: 'DqTITcMq68k'
+  topic: git
+  lessons: [git-primeiros-commits]
+  title: 'O QUE É GIT E GITHUB? - definição e conceitos importantes 1/2'
+  channel: 'Rafaella Ballerini'
+  minutes: 16
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explica com calma o que é Git, o que é GitHub e os termos que aparecem nos comandos, antes de digitar qualquer coisa.'
+    en: 'Calmly explains what Git is, what GitHub is and the terms used in the commands, before typing anything.'
+
+- id: 'bwXN_XVMRf0'
+  topic: git
+  lessons: [git-desfazer]
+  title: 'Curso de Git e GitHub - Desfazendo Alterações e Salvando o Dia com restore e reset - Aula 04'
+  channel: 'CFBCursos'
+  minutes: 16
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Usa git restore e git reset para desfazer mudanças no arquivo, na área de staging e no último commit, conferindo com git status.'
+    en: 'Uses git restore and git reset to undo changes in the file, in the staging area and in the last commit, checking with git status.'
+
+- id: 'FdZecVxzJbk'
+  topic: git
+  lessons: [git-desfazer]
+  title: 'Git Tutorial: Fixing Common Mistakes and Undoing Bad Commits'
+  channel: 'Corey Schafer'
+  minutes: 22
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Parte de enganos comuns, como commit com mensagem errada ou no branch errado, e corrige cada um. Mostra também quando usar revert em vez de reset. A gravação é de 2015: hoje existe também o git restore.'
+    en: 'Starts from common mistakes, such as a commit with the wrong message or on the wrong branch, and fixes each one. It also shows when to use revert instead of reset. Recorded in 2015: today there is also git restore.'
+
+- id: 'gcOhd8rvBOc'
+  topic: git
+  lessons: [git-branches]
+  title: 'GIT BRANCH E GIT MERGE - Git e GitHub #03'
+  channel: 'Gustavo Caetano'
+  minutes: 17
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Cria branches e junta as mudanças com git merge, explicando para que serve cada passo.'
+    en: 'Creates branches and joins the changes with git merge, explaining what each step is for.'
+
+- id: 'XX-Kct0PfFc'
+  topic: git
+  lessons: [git-branches, git-pull-request-conflito]
+  title: 'Git & GitHub Tutorial for Beginners #9 - Merging Branches (& conflicts)'
+  channel: 'Net Ninja'
+  minutes: 8
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Em 8 minutos, junta um branch e provoca um conflito de propósito para mostrar como resolver. O branch principal aparece com o nome antigo, master.'
+    en: 'In 8 minutes, merges a branch and causes a conflict on purpose to show how to solve it. The main branch appears under its old name, master.'
+
+- id: 'yxvqLBHZfXk'
+  topic: git
+  lessons: [git-github-remoto]
+  title: 'How to clone, push, and pull with git (beginners GitHub tutorial)'
+  channel: 'Tony Teaches Tech'
+  minutes: 12
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Faz o ciclo completo com o GitHub: clonar, enviar com push e receber com pull.'
+    en: 'Does the full cycle with GitHub: clone, send with push and receive with pull.'
+
+- id: 'GgedJcK014s'
+  topic: git
+  lessons: [git-github-remoto]
+  title: 'COMO FAZER GIT PULL - Git e GitHub #05'
+  channel: 'Gustavo Caetano'
+  minutes: 10
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Foca no git pull: como trazer para a sua máquina o que mudou no GitHub.'
+    en: 'Focuses on git pull: how to bring what changed on GitHub to your machine.'
+
+- id: 'nCKdihvneS0'
+  topic: git
+  lessons: [git-pull-request-conflito]
+  title: 'How to create a pull request in 4 min | GitHub for Beginners'
+  channel: 'GitHub'
+  minutes: 4
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'O próprio GitHub mostra um pull request do começo ao fim em 4 minutos, com dicas para criar um bom pedido em 2:27.'
+    en: 'GitHub itself shows a pull request from start to finish in 4 minutes, with tips on creating a good one at 2:27.'
+
+- id: 'FSzHRPa-zl4'
+  topic: git
+  lessons: [git-pull-request-conflito]
+  title: 'Curso gratuito Git e Github #11 - Resolvendo conflitos'
+  channel: 'Tiago Matos'
+  minutes: 12
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Aula só sobre resolver conflitos, em português.'
+    en: 'A class only about solving conflicts, in Portuguese.'
+
+- id: 'pyM5QLS2h6M'
+  topic: git
+  lessons: []
+  title: 'APRENDA GIT e GITHUB DO ZERO - guia completo'
+  channel: 'Fernanda Kipper'
+  minutes: 37
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Guia de 37 minutos que junta tudo. Commits em 11:06, histórico em 15:14, branches em 18:10 e GitHub em 22:50.'
+    en: 'A 37-minute guide that puts it all together. Commits at 11:06, history at 15:14, branches at 18:10 and GitHub at 22:50.'
+
+- id: 'uZeMQz89pfw'
+  topic: linux
+  lessons: [linux-navegar]
+  title: '20 comandos mais importantes para iniciantes no Linux - 1 a 10'
+  channel: 'Bóson Treinamentos'
+  minutes: 12
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Os dez primeiros comandos para quem está começando no terminal, um por um.'
+    en: 'The first ten commands for anyone starting out in the terminal, one by one.'
+
+- id: 'wV9dSf096Jk'
+  topic: linux
+  lessons: [linux-ler-filtrar]
+  title: 'Comandos head e tail - Visualizar partes de arquivos de texto on terminal do Linux'
+  channel: 'Bóson Treinamentos'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Mostra head e tail para ler só o começo ou o fim de um arquivo, o que ajuda muito com logs grandes.'
+    en: 'Shows head and tail to read only the start or the end of a file, which helps a lot with big logs.'
+
+- id: 'X3YkRxrxhnI'
+  topic: linux
+  lessons: [linux-ler-filtrar]
+  title: 'Grep: O GUIA COMPLETO para Buscar e Filtrar Textos no Linux'
+  channel: 'LinuxProativo'
+  minutes: 15
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Ensina o grep para achar linhas em arquivos e na saída de outros comandos.'
+    en: 'Teaches grep to find lines in files and in the output of other commands.'
+
+- id: 'sq6pd18X63Q'
+  topic: linux
+  lessons: [linux-permissoes]
+  title: 'Permissões no Linux de forma simples: Entenda o CHMOD'
+  channel: 'Diolinux'
+  minutes: 15
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Traduz o rwx que aparece no terminal e usa o chmod para mudar permissões de arquivos e pastas.'
+    en: 'Translates the rwx you see in the terminal and uses chmod to change the permissions of files and folders.'
+
+- id: '-bEVlQv_O-8'
+  topic: linux
+  lessons: [linux-processos-servicos]
+  title: 'Gerenciamento de Processos de Linux- ps, top, htop, kill'
+  channel: 'LINUXtips'
+  minutes: 5
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Em 5 minutos, vê o que está rodando com ps, top e htop e encerra um processo com kill.'
+    en: 'In 5 minutes, sees what is running with ps, top and htop and ends a process with kill.'
+
+- id: 'Un83s9H6RLM'
+  topic: linux
+  lessons: [linux-processos-servicos]
+  title: 'Gerenciamento de Serviços com systemctl no Linux'
+  channel: 'Bóson Treinamentos'
+  minutes: 21
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Usa o systemctl para ver o estado de um serviço, parar, iniciar e reiniciar, e explica o que é o systemd.'
+    en: 'Uses systemctl to see the state of a service, stop, start and restart it, and explains what systemd is.'
+
+- id: 'cDcS6iL1G4I'
+  topic: linux
+  lessons: [linux-powershell-suporte]
+  title: 'Learn and use PowerShell with just three commands'
+  channel: 'TechThoughts'
+  minutes: 16
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Ensina a se virar no PowerShell com três comandos: Get-Command (3:17), Get-Help (5:16) e Get-Member (8:46). Com eles você descobre sozinho o comando de que precisa.'
+    en: 'Teaches you to find your way in PowerShell with three commands: Get-Command (3:17), Get-Help (5:16) and Get-Member (8:46). With them you can discover the command you need on your own.'
+
+- id: 'QZ2nyxzZXPY'
+  topic: linux
+  lessons: []
+  title: '30 Comandos do Terminal Linux BÁSICOS que você PRECISA SABER para ser um HACKER'
+  channel: 'Diolinux'
+  minutes: 34
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Uns 30 comandos do dia a dia em um vídeo só. Use como consulta: pause e repita cada um no seu terminal.'
+    en: 'About 30 everyday commands in a single video. Use it as a reference: pause and repeat each one in your terminal.'
+
+- id: 'HNQD0qJ0TC4'
+  topic: networking
+  lessons: [redes-caminho-pacote]
+  title: 'Como funciona a Internet? Parte 1: O protocolo IP'
+  channel: 'NICbrvideos'
+  minutes: 6
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Animação do NIC.br que mostra como a informação vira pacotes e atravessa a rede até o destino.'
+    en: 'An animation by NIC.br that shows how information becomes packets and crosses the network to its destination.'
+
+- id: 'rsl_-ndhm3s'
+  topic: networking
+  lessons: [redes-caminho-pacote]
+  title: 'COMUNICAÇÃO DE DADOS E REDES: como as camadas do TCP/IP são usadas pelos dispositivos'
+  channel: 'Professora Nattane'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Segue uma mensagem de um computador a outro e mostra o que cada camada acrescenta, e por que o roteador só olha até a camada de rede.'
+    en: 'Follows a message from one computer to another and shows what each layer adds, and why the router only looks up to the network layer.'
+
+- id: 'OLeV7SDZ7s4'
+  topic: networking
+  lessons: [redes-ip-mascara]
+  title: 'ENDEREÇO DE REDE E MÁSCARA DE REDE - como identificar?'
+  channel: 'Professora Nattane'
+  minutes: 5
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Em 5 minutos, usa a máscara para descobrir qual é o endereço da rede.'
+    en: 'In 5 minutes, uses the mask to find out the network address.'
+
+- id: 'wBBrO06HIP4'
+  topic: networking
+  lessons: [redes-ip-mascara]
+  title: 'Curso de Redes - O que é Máscara de Sub-Rede'
+  channel: 'Bóson Treinamentos'
+  minutes: 18
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explica com mais calma o que é a máscara de sub-rede e para que ela serve.'
+    en: 'Explains at a slower pace what a subnet mask is and what it is for.'
+
+- id: 'ACGuo26MswI'
+  topic: networking
+  lessons: [redes-dns]
+  title: 'Como funciona a Internet? Parte 3: DNS'
+  channel: 'NICbrvideos'
+  minutes: 7
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Animação do NIC.br sobre como um nome de site vira endereço IP e quem responde a cada pergunta no caminho.'
+    en: 'An animation by NIC.br on how a site name becomes an IP address and who answers each question along the way.'
+
+- id: 'D2tlmxb8lW0'
+  topic: networking
+  lessons: [redes-dhcp-gateway]
+  title: 'DHCP'
+  channel: 'Dicionário de Informática'
+  minutes: 3
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Resumo de 3 minutos sobre o que o DHCP faz quando um aparelho entra na rede.'
+    en: 'A 3-minute summary of what DHCP does when a device joins the network.'
+
+- id: 'EZA0yRLg1kQ'
+  topic: networking
+  lessons: [redes-dhcp-gateway]
+  title: 'DEFAULT GATEWAY - ou Gateway Padrão - O que é?'
+  channel: 'WeBBer Tutoriais'
+  minutes: 6
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Mostra o papel do gateway padrão: a porta por onde o tráfego sai da rede local.'
+    en: 'Shows the role of the default gateway: the door through which traffic leaves the local network.'
+
+- id: 'lu16y51_5so'
+  topic: networking
+  lessons: [redes-diagnostico, redes-dhcp-gateway]
+  title: 'Todos os comandos pra diagnosticar uma rede, explicados: ipconfig, ping, nslookup, tracert e mais'
+  channel: 'TI Ninja'
+  minutes: 13
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Percorre ipconfig, ping, nslookup, tracert e outros no Windows, dizendo o que cada resultado prova e o que não prova. Em 10:59 resolve um chamado inteiro. Tem divulgação de curso no começo.'
+    en: 'Goes through ipconfig, ping, nslookup, tracert and others on Windows, saying what each result proves and what it does not. At 10:59 it solves a whole ticket. There is a course plug near the start.'
+
+- id: 'vJV-GBZ6PeM'
+  topic: networking
+  lessons: [redes-diagnostico]
+  title: 'PING and TRACERT (traceroute) networking commands'
+  channel: 'PowerCert Animated Videos'
+  minutes: 5
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Animação curta que mostra o que o ping e o tracert fazem na rede enquanto você espera a resposta.'
+    en: 'A short animation that shows what ping and tracert do on the network while you wait for the answer.'
+
+- id: 'q0S75nKpmcw'
+  topic: networking
+  lessons: []
+  title: 'Redes de Computadores explicado de um jeito que você nunca viu'
+  channel: 'Professora Nattane'
+  minutes: 17
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Visão geral de redes para iniciantes, boa para ver antes da primeira lição do tema.'
+    en: 'An overview of networks for beginners, good to watch before the first lesson of the topic.'
+
+- id: '2uZBf4xaPug'
+  topic: security
+  lessons: [seguranca-senhas-mfa]
+  title: 'GERENCIADOR DE SENHAS: é seguro?'
+  channel: 'Starti'
+  minutes: 4
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Responde em 4 minutos se dá para confiar em um gerenciador de senhas e por que o bloco de notas não serve.'
+    en: 'Answers in 4 minutes whether you can trust a password manager and why a text file is not good enough.'
+
+- id: 'iPo-5q6I6M4'
+  topic: security
+  lessons: [seguranca-senhas-mfa]
+  title: 'Dois / Múltiplos Fatores de Autenticação (2FA/MFA)'
+  channel: 'SegInfoBrasil'
+  minutes: 13
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explica os três tipos de fator, algo que você sabe, tem ou é, e por que usar dois deles protege mais.'
+    en: 'Explains the three kinds of factor, something you know, have or are, and why using two of them protects you more.'
+
+- id: 'JORqP1IH2SM'
+  topic: security
+  lessons: [seguranca-phishing]
+  title: 'COMO RECONHECER UM E-MAIL FALSO'
+  channel: 'Bruno Siqueira - Simplificando Celular'
+  minutes: 5
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Passo a passo curto para conferir se uma mensagem recebida é verdadeira.'
+    en: 'A short step-by-step to check whether a message you received is genuine.'
+
+- id: 'mpXZo5ifYss'
+  topic: security
+  lessons: [seguranca-phishing]
+  title: 'O que é Phishing? Como detectar um site falso e não ser "pescado" (Dell Oficial)'
+  channel: 'Dell Suporte Brasil'
+  minutes: 4
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Define phishing e mostra como desconfiar de um site falso. O vídeo é de 2017, então os golpes mostrados são mais simples que os de hoje.'
+    en: 'Defines phishing and shows how to spot a fake site. The video is from 2017, so the scams it shows are simpler than those of today.'
+
+- id: '130ioey4isw'
+  topic: security
+  lessons: [seguranca-privilegio-minimo]
+  title: 'Principle of Least Privilege (POLP) Explained Simply'
+  channel: 'Heimdal®'
+  minutes: 5
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Explica por que nem todo usuário precisa ser administrador e como isso limita o estrago de uma conta invadida. É de uma empresa de segurança, mas a ideia vale para qualquer ferramenta.'
+    en: 'Explains why not every user needs to be an administrator and how that limits the damage of a compromised account. It comes from a security company, but the idea works with any tool.'
+
+- id: '2O8eUuK-bfM'
+  topic: security
+  lessons: [seguranca-atualizacao-backup]
+  title: 'Plano de Backup 3-2-1: Aprenda como usar na sua empresa 🔒'
+  channel: 'FourServ'
+  minutes: 7
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Monta um plano de backup 3-2-1, com cópias em lugares diferentes, pensando em uma empresa.'
+    en: 'Builds a 3-2-1 backup plan, with copies in different places, with a company in mind.'
+
+- id: 'sYlJ-wX36wE'
+  topic: security
+  lessons: [seguranca-incidente]
+  title: 'Resposta a Incidentes de Segurança: Do Alerta à Recuperação - Estudo'
+  channel: 'Hacker VS Golpista'
+  minutes: 6
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Resume em 6 minutos as fases da resposta a incidentes segundo o NIST, da preparação às lições aprendidas.'
+    en: 'Sums up in 6 minutes the phases of incident response according to NIST, from preparation to lessons learned.'
+
+- id: 'X2UiMLxRdhE'
+  topic: security
+  lessons: [seguranca-incidente]
+  title: 'Incident Response - CompTIA Security+ SY0-701 - 4.8'
+  channel: 'Professor Messer'
+  minutes: 9
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Aula do curso gratuito de Security+ sobre preparação, isolamento e recuperação. Boa também para treinar inglês técnico.'
+    en: 'A class from the free Security+ course on preparation, isolation and recovery. Also good practice for technical English.'
+
+- id: 'Gfh2bxe3hGU'
+  topic: security
+  lessons: []
+  title: 'AULA SEGURANÇA DA INFORMAÇÃO (aprenda o essencial em 35 Minutos)'
+  channel: 'Professora Nattane'
+  minutes: 41
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-22'
+  why:
+    pt: 'Aula de 41 minutos que organiza o tema: o que proteger, de quem e como. Boa para ver em duas partes.'
+    en: 'A 41-minute class that organizes the topic: what to protect, from whom and how. Good to watch in two sittings.'
+
+- id: 'CXzbUwK6lc8'
+  topic: http
+  lessons: [http-pedido-resposta, http-metodos-status]
+  title: 'Conceitos Essenciais: O Básico de HTTP'
+  channel: 'Cod3r Cursos'
+  minutes: 20
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Segue uma conexão do começo ao fim (5:43), abre um pedido e uma resposta (8:56) e compara GET com POST. Os grupos de status estão em 18:19.'
+    en: 'Follows a connection from start to finish (5:43), opens a request and a response (8:56) and compares GET with POST. The status groups are at 18:19.'
+
+- id: 'EJDCvW1AsIw'
+  topic: http
+  lessons: [http-metodos-status]
+  title: '#1 Introdução aos Verbos HTTP: GET, POST, PATCH, PUT, DELETE | Rest API'
+  channel: 'Refúgio Code'
+  minutes: 7
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica em 7 minutos o que cada método pede ao servidor e a diferença entre PUT e PATCH.'
+    en: 'Explains in 7 minutes what each method asks the server for and the difference between PUT and PATCH.'
+
+- id: 'qmpUfWN7hh4'
+  topic: http
+  lessons: [http-metodos-status]
+  title: 'HTTP Status Codes Explained In 5 Minutes'
+  channel: 'ByteByteGo'
+  minutes: 5
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Animação de 5 minutos sobre os códigos de status, boa para fixar as famílias 2xx, 3xx, 4xx e 5xx.'
+    en: 'A 5-minute animation about status codes, good for remembering the 2xx, 3xx, 4xx and 5xx families.'
+
+- id: '3MREC-YEQG4'
+  topic: http
+  lessons: [http-json-api]
+  title: 'Aprenda JSON em 6 Minutos: O Que é e Como Funciona (Teoria e Prática)'
+  channel: 'Canal TI'
+  minutes: 6
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Mostra em 6 minutos o que é JSON, as regras de escrita e um uso prático.'
+    en: 'Shows in 6 minutes what JSON is, the rules for writing it and a practical use.'
+
+- id: 'x_H2GgqjCZI'
+  topic: http
+  lessons: [http-json-api]
+  title: 'Aprenda APIs em 10 Minutos: Guia Rápido com Exemplos Práticos para Iniciantes'
+  channel: 'Diego Napoli'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica o que é uma API e faz chamadas de verdade a uma API pública, primeiro com uma ferramenta e depois com Python.'
+    en: 'Explains what an API is and makes real calls to a public API, first with a tool and then with Python.'
+
+- id: 'tfZih7N-g-M'
+  topic: http
+  lessons: [http-autenticacao]
+  title: 'Basic Auth, Bearer Tokens e JWT - Autenticação de API Explicada (Guia Definitivo)'
+  channel: 'Rota DevOps'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Compara Basic Auth, token Bearer e JWT, e explica por que Base64 não é criptografia e por que o HTTPS é indispensável.'
+    en: 'Compares Basic Auth, Bearer tokens and JWT, and explains why Base64 is not encryption and why HTTPS is essential.'
+
+- id: 'GcVtElYa17s'
+  topic: http
+  lessons: [http-autenticacao]
+  title: 'API Authentication EXPLAINED! 🔐 OAuth vs JWT vs API Keys 🚀'
+  channel: 'SoftsWeb'
+  minutes: 10
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Coloca chave de API, JWT e OAuth lado a lado e diz em que caso cada um faz sentido.'
+    en: 'Puts API keys, JWT and OAuth side by side and says when each one makes sense.'
+
+- id: 'jHuAYb2Ya4M'
+  topic: http
+  lessons: [http-testar-api]
+  title: 'Aprenda a usar o comando curl: tutorial com exemplos práticos'
+  channel: 'Simplificando Redes'
+  minutes: 3
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Primeiro contato com o curl em 3 minutos: ver uma página, salvar a resposta e conferir só o cabeçalho.'
+    en: 'A first look at curl in 3 minutes: see a page, save the response and check only the headers.'
+
+- id: 'fVmHqtjFzbA'
+  topic: http
+  lessons: [http-testar-api]
+  title: 'CURL API Testing Tutorial : How to Use CURL to Send API Requests?'
+  channel: 'The Testing Academy'
+  minutes: 11
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Faz pedidos GET, POST, PUT, PATCH e DELETE a uma API com curl, com um exemplo de cada.'
+    en: 'Makes GET, POST, PUT, PATCH and DELETE requests to an API with curl, with an example of each.'
+
+- id: 'PcHbyGVoqZk'
+  topic: http
+  lessons: []
+  title: 'Entendendo o protocolo HTTP'
+  channel: 'Refatorando'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Visão geral do protocolo HTTP em 9 minutos, para quem quer entender o assunto antes de começar as lições.'
+    en: 'A 9-minute overview of the HTTP protocol, for anyone who wants to understand the subject before starting the lessons.'
+
+- id: 'ntbpIfS44Gw'
+  topic: docker-cicd
+  lessons: [docker-imagem-container]
+  title: 'O mínimo que você precisa saber sobre Docker!'
+  channel: 'Diolinux'
+  minutes: 14
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Compara contêiner com máquina virtual, monta um laboratório e roda imagens do Docker Hub.'
+    en: 'Compares containers with virtual machines, sets up a lab and runs images from Docker Hub.'
+
+- id: 'IY-ceuwqnns'
+  topic: docker-cicd
+  lessons: [docker-imagem-container, docker-dockerfile]
+  title: 'Como funciona o Docker? (explicação SIMPLES)'
+  channel: 'Mayk Brito'
+  minutes: 11
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica imagem, contêiner e camadas em 11 minutos, e por que a ordem das camadas importa quando você constrói a imagem.'
+    en: 'Explains images, containers and layers in 11 minutes, and why the order of the layers matters when you build the image.'
+
+- id: 'SnSH8Ht3MIc'
+  topic: docker-cicd
+  lessons: [docker-dockerfile]
+  title: 'Build YOUR OWN Dockerfile, Image, and Container - Docker Tutorial'
+  channel: 'Techno Tim'
+  minutes: 18
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Começa com um Dockerfile vazio e chega a uma imagem própria rodando, com os comandos de construir e manter.'
+    en: 'Starts with an empty Dockerfile and ends with your own image running, with the commands to build and maintain it.'
+
+- id: '10YUI7KoBUg'
+  topic: docker-cicd
+  lessons: [docker-volumes-compose]
+  title: 'O que são volumes Docker'
+  channel: 'JLCP'
+  minutes: 8
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Introdução aos volumes: o que são, como funcionam e quais tipos existem.'
+    en: 'An introduction to volumes: what they are, how they work and which types there are.'
+
+- id: 'oyUjrni3Fno'
+  topic: docker-cicd
+  lessons: [docker-volumes-compose]
+  title: 'Docker Compose para iniciantes: Conceitos e exemplos'
+  channel: 'VirandoDev'
+  minutes: 14
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Monta um compose.yaml com serviços, portas e volumes, e explica como os contêineres conversam entre si.'
+    en: 'Builds a compose.yaml with services, ports and volumes, and explains how the containers talk to each other.'
+
+- id: 'MVIcrmeV_6c'
+  topic: docker-cicd
+  lessons: [docker-volumes-compose]
+  title: 'Docker Compose Tutorial - Docker in Practice || Docker Tutorial 9'
+  channel: 'TechWorld with Nana'
+  minutes: 13
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Transforma comandos docker run em um arquivo do Compose, linha por linha (1:22), e depois sobe os serviços (5:05).'
+    en: 'Turns docker run commands into a Compose file, line by line (1:22), and then starts the services (5:05).'
+
+- id: 'ddDJxFnv-qs'
+  topic: docker-cicd
+  lessons: [cicd-pipeline]
+  title: 'CI/CD Explained in 5 Minutes'
+  channel: 'TechWorld with Nana'
+  minutes: 5
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Conta em 5 minutos o caminho do código, do envio até quem usa, e compara com o jeito antigo de copiar arquivos à mão.'
+    en: 'Tells in 5 minutes the path of the code, from the push to the people using it, and compares it with the old way of copying files by hand.'
+
+- id: 'F51HlrEeedw'
+  topic: docker-cicd
+  lessons: [cicd-pipeline]
+  title: 'Criando um Workflow AUTOMATIZADO de CI com o Github Actions'
+  channel: 'Fernanda Kipper'
+  minutes: 15
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Cria um workflow do GitHub Actions que instala, constrói e testa o projeto a cada mudança enviada.'
+    en: 'Creates a GitHub Actions workflow that installs, builds and tests the project on every change you push.'
+
+- id: 'DdoncfOdru8'
+  topic: docker-cicd
+  lessons: []
+  title: 'APRENDA DOCKER DO ZERO | TUTORIAL COMPLETO COM DEPLOY'
+  channel: 'Fernanda Kipper'
+  minutes: 44
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Curso de 44 minutos que vai do zero até publicar uma aplicação com Docker. Melhor depois da lição de Dockerfile.'
+    en: 'A 44-minute course that goes from zero to publishing an application with Docker. Best after the Dockerfile lesson.'
+
+- id: 'HcDJdKfm5nA'
+  topic: testing
+  lessons: [testes-por-que, testes-unitario]
+  title: 'Descomplicando Testes Unitários! (Guia Rápido Para Iniciantes Na Programação)'
+  channel: 'Attekita Dev'
+  minutes: 13
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica o que é um teste de unidade, a ideia por trás dele e por que vale o esforço, falando com quem está começando.'
+    en: 'Explains what a unit test is, the idea behind it and why it is worth the effort, speaking to beginners.'
+
+- id: '5HBS5M97wXo'
+  topic: testing
+  lessons: [testes-por-que]
+  title: 'Testes Unitários, Integração e E2E: Você realmente sabe a diferença?'
+  channel: 'Full Cycle'
+  minutes: 14
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Compara testes de unidade, de integração e de ponta a ponta, e quando usar cada um.'
+    en: 'Compares unit, integration and end-to-end tests, and when to use each one.'
+
+- id: 'SPwcj137e0U'
+  topic: testing
+  lessons: [testes-unitario]
+  title: 'Uso básico de Pytest para Python'
+  channel: 'Gabriel Carneiro Jr'
+  minutes: 8
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Instala o pytest, escreve o primeiro teste (0:52) e quebra o código de propósito (2:33) para mostrar o teste avisando.'
+    en: 'Installs pytest, writes the first test (0:52) and breaks the code on purpose (2:33) to show the test catching it.'
+
+- id: '-IdzE1GoC-g'
+  topic: testing
+  lessons: [testes-casos-borda]
+  title: 'O que é partição de equivalência: O Guia Definitivo'
+  channel: 'Julio de Lima'
+  minutes: 22
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Ensina a dividir as entradas em grupos que se comportam igual, com exemplos passo a passo. É o ponto de partida para achar os valores de limite.'
+    en: 'Teaches you to split inputs into groups that behave the same, with step-by-step examples. It is the starting point for finding boundary values.'
+
+- id: 'KJFzZg-XA1k'
+  topic: testing
+  lessons: [testes-logica-passo-a-passo]
+  title: 'Aula 17 - Algoritmos - O teste de mesa na prática'
+  channel: 'Info Você'
+  minutes: 10
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Faz um teste de mesa com um exemplo simples: papel, caneta e o valor de cada variável a cada passo.'
+    en: 'Traces a simple example by hand: paper, pen and the value of each variable at every step.'
+
+- id: 'cdcB68uC-YU'
+  topic: testing
+  lessons: [testes-depurar]
+  title: 'Erros no Python que todo iniciante precisa entender'
+  channel: 'Leandro Hirt'
+  minutes: 7
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Ensina a ler o traceback do Python e mostra os erros mais comuns de quem começa, com o código errado e o conserto.'
+    en: 'Teaches you to read a Python traceback and shows the most common beginner errors, with the broken code and the fix.'
+
+- id: '5AY6EnC1yWM'
+  topic: testing
+  lessons: [testes-depurar]
+  title: 'Como Debugar Python com o VSCode? [Fácil e Rápido]'
+  channel: 'Hashtag Programação'
+  minutes: 17
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Mostra como usar o depurador do VS Code com Python, para acompanhar o programa em vez de adivinhar.'
+    en: 'Shows how to use the VS Code debugger with Python, to follow the program instead of guessing.'
+
+- id: 'pZvhZ-Lr-PE'
+  topic: testing
+  lessons: []
+  title: 'O mínimo que você deveria saber sobre testes unitários - #30diasdepython'
+  channel: 'Eduardo Mendes'
+  minutes: 45
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Base de testes de unidade com pytest em 45 minutos, para aprofundar depois das duas primeiras lições.'
+    en: 'The basics of unit testing with pytest in 45 minutes, to go deeper after the first two lessons.'
+
+- id: 'ymZo-ZwXFw8'
+  topic: cloud
+  lessons: [cloud-o-que-e]
+  title: 'O que é cloud computing e como funciona? (Computação em Nuvem)'
+  channel: 'Eu TI Ensino'
+  minutes: 5
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica em 5 minutos o que é computação em nuvem e como ela funciona, sem exigir base técnica.'
+    en: 'Explains in 5 minutes what cloud computing is and how it works, with no technical background needed.'
+
+- id: '97l0Ahu2efE'
+  topic: cloud
+  lessons: [cloud-o-que-e]
+  title: 'Cloud Computing (Computação em Nuvem) // Dicionário do Programador'
+  channel: 'Código Fonte TV'
+  minutes: 11
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Conta como a nuvem surgiu, os conceitos principais e onde ela já aparece no dia a dia.'
+    en: 'Tells how the cloud came about, its main concepts and where it already shows up in daily life.'
+
+- id: '5czsMlRc7Wk'
+  topic: cloud
+  lessons: [cloud-modelos-servico]
+  title: 'IaaS, PaaS e SaaS na Computação em Nuvem'
+  channel: 'Dicionário de Informática'
+  minutes: 10
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Um professor explica IaaS, PaaS e SaaS em 10 minutos.'
+    en: 'A teacher explains IaaS, PaaS and SaaS in 10 minutes.'
+
+- id: '-3W3AMNccms'
+  topic: cloud
+  lessons: [cloud-modelos-servico]
+  title: 'SaaS, IaaS, PaaS ☁️ | O que é? Como funciona? - Modelos de Computação em Nuvem'
+  channel: 'Canal TI'
+  minutes: 5
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Resumo de 5 minutos com as diferenças e vantagens de cada modelo, bom para revisar.'
+    en: 'A 5-minute summary of the differences and advantages of each model, good for review.'
+
+- id: '4VIOuatXN6Y'
+  topic: cloud
+  lessons: [cloud-regioes-disponibilidade]
+  title: 'As Regiões e Zonas de Disponibilidade da AWS explicadas de forma simples e prática! | Coffops'
+  channel: 'Coffops'
+  minutes: 11
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Explica regiões (1:25) e zonas de disponibilidade (4:00) usando a AWS como exemplo. O que vem depois de 5:38 é um extra.'
+    en: 'Explains regions (1:25) and availability zones (4:00) using AWS as the example. What comes after 5:38 is a bonus.'
+
+- id: 'HghMQgK6LnQ'
+  topic: cloud
+  lessons: [cloud-responsabilidade-custo]
+  title: 'Segurança na Cloud AWS: Entenda o Modelo de Responsabilidade Compartilhada'
+  channel: 'Douglas Mugnos'
+  minutes: 9
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Separa o que é trabalho do provedor e o que é seu quando o assunto é segurança, com a AWS como exemplo.'
+    en: 'Separates what is the job of the provider and what is yours when it comes to security, with AWS as the example.'
+
+- id: 'WtokD2JD7K8'
+  topic: cloud
+  lessons: [cloud-responsabilidade-custo]
+  title: 'Create AWS Budgets to be Alerted of Billing Thresholds'
+  channel: 'Tiny Technical Tutorials'
+  minutes: 4
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Cria um orçamento na AWS que avisa por e-mail quando o gasto passa do limite. A tela é de 2022 e pode ter mudado.'
+    en: 'Creates an AWS budget that emails you when spending passes a limit. The screens are from 2022 and may have changed.'
+
+- id: 'ai9bWeihYWM'
+  topic: english
+  lessons: [ingles-apresentar-se]
+  title: 'Como se apresentar em inglês no trabalho?'
+  channel: 'Experteacher'
+  minutes: 8
+  language: pt
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'Dá exemplos prontos de apresentação em inglês para o ambiente de trabalho, explicados em português.'
+    en: 'Gives ready examples of introducing yourself in English at work, explained in Portuguese.'
+
+- id: '1AmS9h8g3E4'
+  topic: english
+  lessons: [ingles-apresentar-se]
+  title: 'Introduce yourself and make some friends - 04 - English at Work'
+  channel: 'BBC Learning English'
+  minutes: 4
+  language: en
+  embeddable: true
+  verifiedOn: '2026-12-23'
+  why:
+    pt: 'No primeiro dia de trabalho, uma personagem se apresenta aos colegas com frases como "I''ve just joined the team". A transcrição está na descrição do vídeo.'
+    en: 'On her first day at work, a character introduces herself to her colleagues with phrases such as "I''ve just joined the team". The transcript is in the video description.'

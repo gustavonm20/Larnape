@@ -73,7 +73,7 @@ export function DeadlineSummary({ deadline }: { deadline: Deadline }) {
   const { t, date } = useI18n();
   return (
     <p className="text-muted">
-      {t('Prazo do seu roteiro:')} <strong className="text-text">{date(deadline.date)}</strong> (
+      {t('Prazo do seu plano:')} <strong className="text-text">{date(deadline.date)}</strong> (
       {t(DEADLINE_REASONS[deadline.reason](deadline))}).
     </p>
   );

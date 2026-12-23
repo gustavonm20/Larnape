@@ -1,252 +1,254 @@
 /**
- * Início, laid out like the evening on a TV channel (docs/adr/0017):
- * - "No ar hoje": a big screen in the color of today's series. The one bold
- *   element of the page.
- * - Sua grade: the week as color bars.
- * - The report of the week, the current season and what comes next.
- * The screen opens today's episode: the first unfinished one on today's topic
- *   (sample episodes for now; the catalog with its rows arrives in Phase 3).
+ * Estudar: "what do you want to study today?" (docs/adr/0023).
+ * - The suggestion of the day on the one big color screen, with the reason.
+ * - Every other topic right below, one tap away: the person chooses.
+ * - Short ways to review, and the week. Seasons and milestones live in the plan page.
  */
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
-import { BAR_FILL, PageHeader } from '../../components/ui/Strip.tsx';
+import { Icon, type IconName } from '../../components/ui/Icon.tsx';
+import { BAR_FILL, DayBreak, PageHeader } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { api, errorMessage, queryKeys, useActivePerson, usePlan } from '../../lib/api.ts';
+import { api, errorMessage, queryKeys, useActivePerson, useProgress } from '../../lib/api.ts';
+import { cn } from '../../lib/cn.ts';
+import { topicLabel, topicSeries } from '../../lib/topics.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { isoWeekday } from '../../../../shared/domain/calendar.ts';
-import {
-  FOCUS_SERIES,
-  STUDY_FOCUS_LABELS,
-  type StudyFocus,
-  type WeekdayKey,
-} from '../../../../shared/domain/catalog.ts';
-import { FOCUS_TOPICS } from '../../../../shared/domain/director.ts';
-import type { EpisodeSummary } from '../../../../shared/schemas/episode.ts';
-import { MilestoneCard, SeasonCard, currentSeason, seasonTone } from '../roteiro/parts.tsx';
+import type { StudyToday, TopicSummary } from '../../../../shared/schemas/lesson.ts';
+import { hasTechInterest } from '../../../../shared/schemas/profile.ts';
+import { RichText } from '../study/RichText.tsx';
+import { reasonText, topicPath } from '../study/topics.ts';
+import { LINK, SCREEN } from '../study/ui.ts';
 import { Boletim } from './Boletim.tsx';
 import { WeekGrade } from './WeekGrade.tsx';
 
-/** Today's episode: the first unfinished one on today's topic, or else the first unfinished one. */
-export function todaysEpisode(
-  episodes: readonly EpisodeSummary[],
-  focus: StudyFocus,
-): EpisodeSummary | null {
-  const open = episodes.filter((e) => e.status === 'not-started' || e.status === 'in-progress');
-  const topics: readonly string[] = FOCUS_TOPICS[focus];
-  return open.find((e) => topics.includes(e.topic)) ?? open[0] ?? null;
-}
+export function HomePage() {
+  usePageTitle('Estudar');
+  const { t } = useI18n();
+  const person = useActivePerson();
+  const query = useQuery({ queryKey: queryKeys.study, queryFn: api.study });
 
-const ACTION =
-  'inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-bold no-underline transition-colors duration-150';
+  if (query.isLoadingError) {
+    return (
+      <Callout tone="danger" role="alert">
+        {errorMessage(query.error, t)}
+      </Callout>
+    );
+  }
+  if (query.isPending || !person) return <Spinner />;
 
-/** Today's screen: what is on, in the color of its series, with what you can do now. */
-function OnAir({
-  today,
-  focus,
-  unplugged,
-  focusLabel,
-  detail,
-  tone,
-}: {
-  today: string;
-  focus: StudyFocus;
-  focusLabel: string;
-  detail: string;
-  tone: keyof typeof BAR_FILL;
-  /** The weekly unplugged day: the desplugada comes first (plan §6). */
-  unplugged: boolean;
-}) {
-  const { t, weekday } = useI18n();
-  const review = useQuery({ queryKey: queryKeys.review, queryFn: api.review });
-  const episodes = useQuery({ queryKey: queryKeys.episodes, queryFn: api.episodes });
-  const toReview = review.data ? review.data.counts.due + review.data.counts.newToday : 0;
-  const episode = !unplugged && episodes.data ? todaysEpisode(episodes.data, focus) : null;
-  const filled = `${ACTION} bg-ink text-white hover:bg-[#2f3a55]`;
-  const outlined = `${ACTION} border-2 border-ink text-ink hover:bg-ink/10`;
+  const study = query.data;
+  const { settings, profile } = person;
+  const suggested = study.topics.find((s) => s.topic === study.recommended) ?? null;
+  const others = study.topics.filter((s) => s !== suggested);
+  const theme = profile.otherTheme.trim();
 
   return (
-    <section
-      aria-labelledby="no-ar"
-      className={`scanlines relative overflow-hidden rounded-[var(--radius-screen)] px-6 py-8 text-ink sm:px-10 sm:py-12 ${BAR_FILL[tone]}`}
-    >
-      <p className="flex items-center gap-2.5 text-sm font-bold">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-ink" />
-        {t('No ar hoje, {weekday}', { weekday: weekday(today) })}
-      </p>
-      <h2
-        id="no-ar"
-        className="mt-4 max-w-[16ch] text-[clamp(2.1rem,1.2rem+3.6vw,4rem)] leading-[1.02] font-bold tracking-[-0.03em]"
-      >
-        {focusLabel}
-      </h2>
-      <p className="mt-4 max-w-[44ch] text-lg text-ink-muted">{detail}</p>
-      {episode && (
-        <p className="mt-6 max-w-[44ch] text-lg">
-          <span className="text-ink-muted">{t('Episódio:')}</span> <strong>{episode.title}</strong>
-        </p>
+    <div className="space-y-12">
+      <PageHeader
+        title={t('O que você quer estudar hoje?')}
+        lead={study.restDay ? t('Hoje é sua folga planejada: estudar é opcional.') : undefined}
+      />
+
+      {!hasTechInterest(profile) && (
+        <Callout>
+          {theme
+            ? t(
+                'Ainda não há lições de {theme}. As de tecnologia e de inglês abaixo estão abertas para você.',
+                { theme },
+              )
+            : t(
+                'Ainda não há lições do seu tema. As de tecnologia e de inglês abaixo estão abertas para você.',
+              )}
+        </Callout>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        {unplugged && (
-          <Link to="/desplugada" className={filled}>
-            <Icon name="target" />
-            {t('Começar a desplugada')}
-          </Link>
-        )}
-        {episode && (
-          <Link to={`/episodio/${episode.id}`} className={filled}>
-            <Icon name="play" />
-            {/* The player starts at the first scene, so it never promises to resume. */}
-            {t('Assistir o episódio')}
-          </Link>
-        )}
-        {toReview > 0 ? (
-          <Link to="/ensaios" className={episode || unplugged ? outlined : filled}>
-            <Icon name="cards" />
-            {toReview === 1
-              ? t('Revisar 1 card nos Ensaios')
-              : t('Revisar {n} cards nos Ensaios', { n: toReview })}
-          </Link>
+      {suggested && <Suggestion study={study} summary={suggested} />}
+
+      {others.length > 0 && (
+        <section aria-labelledby="outros-temas" className="space-y-4">
+          <DayBreak as="h2" id="outros-temas">
+            {t('Ou escolha outro tema')}
+          </DayBreak>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((summary) => (
+              <TopicChoice key={summary.topic} summary={summary} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <QuickActions
+        studied={study.topics.some((s) => s.lastPractice !== null || s.done > 0)}
+        unpluggedToday={isoWeekday(study.today) === settings.unpluggedWeekday}
+      />
+
+      <WeekGrade rhythm={settings.rhythm} today={study.today} />
+      <WeekNumbers />
+    </div>
+  );
+}
+
+function Suggestion({ study, summary }: { study: StudyToday; summary: TopicSummary }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { topic, next, reasons } = summary;
+  const begun = next?.status === 'in-progress';
+  return (
+    <section aria-labelledby="sugestao" className={cn(SCREEN, BAR_FILL[topicSeries(topic)])}>
+      <p className="font-bold text-ink-muted">
+        {t('Sugestão de hoje. Escolha outro tema se preferir.')}
+      </p>
+      <h2
+        id="sugestao"
+        className="mt-3 max-w-[18ch] text-[clamp(2rem,1.2rem+3.4vw,3.8rem)] leading-[1.03] tracking-[-0.03em]"
+      >
+        {t(topicLabel(topic))}
+      </h2>
+      {reasons.length > 0 && (
+        // Two reasons are enough to understand why.
+        <p className="mt-3 max-w-[48ch] text-lg text-ink-muted">
+          {reasons
+            .slice(0, 2)
+            .map((reason) => reasonText(reason, study.today, i18n))
+            .join(' ')}
+        </p>
+      )}
+      <p className="mt-5 max-w-[48ch] text-lg">
+        {next ? (
+          <>
+            <strong>
+              <RichText text={next.title} />
+            </strong>
+            {', '}
+            {t('{n} min', { n: next.minutes })}
+          </>
         ) : (
-          <Link to="/roteiro" className={episode || unplugged ? outlined : filled}>
-            <Icon name="map" />
-            {t('Abrir o roteiro')}
+          t('Você concluiu todas as lições deste tema.')
+        )}
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        {next && (
+          <Link to={`/licao/${next.id}`} className={LINK.onScreen}>
+            <Icon name="play" />
+            {begun ? t('Continuar a lição') : t('Começar a lição')}
           </Link>
         )}
-        {!episode && !unplugged && (
-          <Link to="/ensaios/baralhos" className={outlined}>
-            {t('Baralhos e cards')}
-          </Link>
-        )}
+        <Link to={`/treino/${topic}`} className={next ? LINK.onScreenQuiet : LINK.onScreen}>
+          {t('Treinar exercícios')}
+        </Link>
+        <Link to={topicPath(topic)} className={cn(LINK.plain, 'px-3 text-ink')}>
+          {t('Ver todas as lições')}
+        </Link>
       </div>
     </section>
   );
 }
 
-/** The other ways to practice: the placement test and the takes to redo. */
-function PracticeLinks() {
+function TopicChoice({ summary }: { summary: TopicSummary }) {
   const { t } = useI18n();
-  const room = useQuery({ queryKey: queryKeys.editRoom, queryFn: api.editRoom });
-  const takes = room.data?.pending.length ?? 0;
-  const link = 'inline-flex min-h-11 items-center gap-2 font-bold';
+  const { topic, next, done, lessons } = summary;
   return (
-    <nav aria-label={t('Outras práticas')} className="flex flex-wrap gap-x-6 px-1">
-      <Link to="/sala-de-edicao" className={link}>
-        <Icon name="scissors" />
-        {takes === 0
-          ? t('Sala de edição')
-          : takes === 1
-            ? t('Sala de edição: 1 tomada para refazer')
-            : t('Sala de edição: {n} tomadas para refazer', { n: takes })}
+    <li>
+      <Link
+        to={topicPath(topic)}
+        className="flex h-full gap-3 rounded-[var(--radius-row)] border border-line bg-surface p-3 text-text no-underline transition-colors duration-150 hover:border-text"
+      >
+        <span aria-hidden className={cn('w-2 rounded-full', BAR_FILL[topicSeries(topic)])} />
+        <span className="min-w-0 flex-1 py-1">
+          <strong className="block text-lg leading-snug">{t(topicLabel(topic))}</strong>
+          <span className="block text-sm text-muted">
+            {t('{n} de {total} lições', { n: done, total: lessons })}
+          </span>
+          <span className="mt-1.5 block text-sm">
+            {next ? <RichText text={next.title} /> : t('Tudo concluído')}
+          </span>
+        </span>
       </Link>
-      <Link to="/nivelamento" className={link}>
-        <Icon name="target" />
-        {t('Nivelamento')}
-      </Link>
-      <Link to="/desplugada" className={link}>
-        <Icon name="flag" />
-        {t('Sessão desplugada')}
-      </Link>
+    </li>
+  );
+}
+
+function QuickActions({
+  studied,
+  unpluggedToday,
+}: {
+  /** The mixed round only has something to mix after the first lesson. */
+  studied: boolean;
+  unpluggedToday: boolean;
+}) {
+  const { t } = useI18n();
+  const review = useQuery({ queryKey: queryKeys.review, queryFn: api.review });
+  const room = useQuery({ queryKey: queryKeys.editRoom, queryFn: api.editRoom });
+  const cards = review.data ? review.data.counts.due + review.data.counts.newToday : 0;
+  const wrong = room.data?.pending.length ?? 0;
+
+  const actions: Array<{ to: string; icon: IconName; label: string }> = [
+    {
+      to: '/ensaios',
+      icon: 'cards',
+      label: cards > 0 ? t('Revisar cards ({n})', { n: cards }) : t('Revisão'),
+    },
+    ...(studied
+      ? [{ to: '/treino/mixed', icon: 'refresh' as const, label: t('Treino misturado') }]
+      : []),
+    ...(wrong > 0
+      ? [
+          {
+            to: '/sala-de-edicao',
+            icon: 'scissors' as const,
+            label: t('Refazer erros ({n})', { n: wrong }),
+          },
+        ]
+      : []),
+    { to: '/nivelamento', icon: 'target', label: t('Teste de nível') },
+    {
+      to: '/desplugada',
+      icon: 'flag',
+      label: unpluggedToday ? t('Sessão desplugada (é hoje)') : t('Sessão desplugada'),
+    },
+  ];
+  return (
+    <nav aria-label={t('Outras formas de praticar')} className="flex flex-wrap gap-2">
+      {actions.map(({ to, icon, label }) => (
+        <Link
+          key={to}
+          to={to}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-bold text-text no-underline hover:border-text hover:bg-raised"
+        >
+          <Icon name={icon} size={18} />
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }
 
-export function HomePage() {
-  usePageTitle('Início');
-  const { t, date } = useI18n();
-  const person = useActivePerson();
-  const plan = usePlan();
-
-  if (plan.isPending || !person) return <Spinner />;
-  if (plan.isLoadingError) {
-    return (
-      <Callout tone="danger" role="alert">
-        {errorMessage(plan.error, t)}
-      </Callout>
-    );
-  }
-
-  const { today, plan: roteiro, milestones } = plan.data;
-  const { settings } = person;
-  const weekday = isoWeekday(today);
-  const focus = settings.rhythm[String(weekday) as WeekdayKey];
-  const season = currentSeason(roteiro.seasons, today) ?? roteiro.seasons[0];
-  const next = milestones.filter((m) => !m.doneAt && m.date >= today).slice(0, 3);
-  const unplugged = weekday === settings.unpluggedWeekday;
-
+/** The week in one line; the whole report is one tap behind. */
+function WeekNumbers() {
+  const { t } = useI18n();
+  const progress = useProgress();
+  const [open, setOpen] = useState(false);
+  if (!progress.data) return null;
+  const { daily, weekly } = progress.data;
+  const { minutes, target } = weekly.thisWeek;
   return (
-    <div className="space-y-14">
-      <PageHeader title={t('Boas-vindas, {name}.', { name: person.name })} lead={date(today)} />
-
-      <div className="space-y-3">
-        <OnAir
-          today={today}
-          focus={focus}
-          unplugged={unplugged && focus !== 'rest'}
-          tone={FOCUS_SERIES[focus] ?? 'plain'}
-          focusLabel={t(STUDY_FOCUS_LABELS[focus])}
-          detail={
-            focus === 'rest'
-              ? t('Folga planejada: descansar também faz parte do plano.')
-              : unplugged
-                ? t('Dia da sessão desplugada: sem IA, sem dicas e sem consulta.')
-                : t('Um episódio de {n} min no seu ritmo.', { n: settings.episodeMinutes })
-          }
-        />
-        <p className="max-w-[65ch] px-1 text-sm text-muted">
-          {t(
-            'Por enquanto, os episódios são de amostra; os de verdade chegam na Fase 3. Cada um abre quando você conclui o anterior, e o Diretor vai escolher o do dia entre os que estão abertos.',
-          )}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p>
+          {target > 0
+            ? t('Nesta semana: {minutes} de {target} min planejados.', { minutes, target })
+            : t('Nesta semana: {minutes} min.', { minutes })}{' '}
+          {daily.current > 1 && t('{n} dias seguidos.', { n: daily.current })}
         </p>
-        <PracticeLinks />
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t('Esconder os números') : t('Ver os números da semana')}
+        </Button>
       </div>
-
-      <WeekGrade rhythm={settings.rhythm} today={today} />
-
-      <Boletim />
-
-      {season && (
-        <section aria-labelledby="temporada-atual" className="space-y-4">
-          <h2 id="temporada-atual" className="text-xl">
-            {t('Temporada atual')}
-          </h2>
-          <SeasonCard
-            season={season}
-            today={today}
-            compact
-            tone={seasonTone(roteiro.seasons.indexOf(season))}
-          />
-        </section>
-      )}
-
-      {next.length > 0 && (
-        <section aria-labelledby="proximos-marcos" className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="proximos-marcos" className="text-xl">
-              {t('Próximos marcos')}
-            </h2>
-            <Link to="/roteiro" className="inline-flex min-h-11 items-center text-sm font-bold">
-              {t('Ver o roteiro completo')}
-            </Link>
-          </div>
-          <ol className="grid gap-2">
-            {next.map((milestone) => (
-              <li key={milestone.id}>
-                <MilestoneCard milestone={milestone} today={today} compact />
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <aside className="rounded-[var(--radius-card)] border border-line p-5 text-sm text-muted sm:p-6">
-        <strong className="text-text">{t('Lembrete do relatório:')}</strong>{' '}
-        {t(
-          'a IA é professora particular, não autora. Pergunte “por quê”, tente depurar sozinho antes de pedir ajuda e nunca entregue código que você não sabe explicar.',
-        )}
-      </aside>
+      {open && <Boletim />}
     </div>
   );
 }

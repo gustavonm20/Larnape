@@ -5,17 +5,15 @@
  * a card number gets a warning, never a block.
  */
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Badge, Callout, Spinner } from '../../components/ui/Card.tsx';
 import { TextField } from '../../components/ui/Field.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
 import { DayBreak } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { errorMessage, useAppState } from '../../lib/api.ts';
 import type { WorkNote } from '../../../../shared/schemas/work.ts';
 import {
-  firstLine,
   moveInto,
   noteTitle,
   useApplyMoves,
@@ -28,10 +26,12 @@ import { Conflicts, LeaveGuard } from './DraftGuards.tsx';
 import { useDraft } from './useDraft.ts';
 import { TEMPLATES, templateBody, type TemplateId } from './labels.ts';
 import {
+  BackToNotes,
   ConfirmTrash,
   MoveDialog,
   NewTicketDialog,
   SensitiveHints,
+  ticketDraftFromNote,
   useWorkTitle,
   type TicketDraft,
 } from './parts.tsx';
@@ -54,22 +54,12 @@ export function NotePage() {
   if (!note) {
     return (
       <div className="space-y-4">
-        <BackLink />
+        <BackToNotes />
         <Callout tone="danger">{t('Anotação não encontrada.')}</Callout>
       </div>
     );
   }
   return <NoteEditor key={note.id} note={note} notes={notes.data} />;
-}
-
-function BackLink() {
-  const { t } = useI18n();
-  return (
-    <Link to="/trabalho/anotacoes" className="inline-flex min-h-11 items-center gap-2 font-bold">
-      <Icon name="arrowLeft" />
-      {t('Anotações')}
-    </Link>
-  );
 }
 
 const parseTags = (text: string) =>
@@ -94,9 +84,6 @@ const sameText = (key: keyof NoteDraft, a: string, b: string) =>
     : key === 'title'
       ? a.trim() === b.trim()
       : parseTags(a).join(',') === parseTags(b).join(',');
-
-/** A ticket's description is shorter than a note may be. */
-const TICKET_TEXT = 10_000;
 
 function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
   const { t, date } = useI18n();
@@ -156,36 +143,9 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
     setSelection(field.value.slice(field.selectionStart, field.selectionEnd));
   }
 
-  function noticeIfLong(text: string) {
-    if (text.length <= TICKET_TEXT) return;
-    setNotice(
-      t(
-        'O texto é longo: o chamado leva os primeiros {n} caracteres e a ligação com esta anotação.',
-        {
-          n: TICKET_TEXT,
-        },
-      ),
-    );
-  }
-
-  function ticketFromNote() {
-    noticeIfLong(body.trim());
-    setTicketDraft({
-      title: title.trim() || firstLine(body),
-      description: body.trim().slice(0, TICKET_TEXT),
-      source: { kind: 'note', id: note.id },
-    });
-  }
-
   function ticketFromSelection() {
-    const excerpt = selection.trim();
-    if (!excerpt) return;
-    noticeIfLong(excerpt);
-    setTicketDraft({
-      title: firstLine(excerpt),
-      description: excerpt.slice(0, TICKET_TEXT),
-      source: { kind: 'note', id: note.id, excerpt: excerpt.slice(0, 4_000) },
-    });
+    if (selection.trim() === '') return;
+    setTicketDraft(ticketDraftFromNote(note, selection));
   }
 
   const error = patch.error ?? moves.error ?? remove.error ?? restore.error;
@@ -194,8 +154,8 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <BackLink />
-        <h1 className="text-3xl break-words sm:text-4xl">{name}</h1>
+        <BackToNotes />
+        <h1 className="text-[clamp(1.6rem,1.1rem+2vw,2.5rem)] leading-tight break-words">{name}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           {note.inbox && <Badge icon="inbox">{t('Na caixa de entrada')}</Badge>}
           {note.archivedAt && <Badge icon="archive">{t('Arquivada')}</Badge>}
@@ -316,7 +276,10 @@ function NoteEditor({ note, notes }: { note: WorkNote; notes: WorkNote[] }) {
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button icon="ticket" onClick={ticketFromNote}>
+          <Button
+            icon="ticket"
+            onClick={() => setTicketDraft(ticketDraftFromNote({ id: note.id, title, body }))}
+          >
             {t('Criar chamado desta anotação')}
           </Button>
           <Button

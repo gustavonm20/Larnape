@@ -1,0 +1,2609 @@
+# Lições de Python (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: python-variaveis-tipos
+  topic: python
+  level: 1
+  group: { pt: Primeiros programas, en: First programs }
+  title:
+    pt: Guardar valores em variáveis e entender os tipos
+    en: Store values in variables and understand types
+  summary:
+    pt: Dê nome aos valores, monte mensagens e converta texto em número.
+    en: Name your values, build messages and turn text into numbers.
+  objectives:
+    - pt: Criar variáveis e usá-las dentro de um texto
+      en: Create variables and use them inside a text
+    - pt: Identificar se um valor é número, texto ou verdadeiro/falso
+      en: Identify whether a value is a number, a text or true/false
+    - pt: Converter texto em número antes de fazer conta
+      en: Convert text to a number before doing math
+  intro:
+    pt: 'Você precisa avisar 30 pessoas: "Olá, Ana. O computador da sala 201 ficou pronto.". Só mudam o nome e a sala. Copiar, colar e trocar à mão cansa, e uma hora o Bruno recebe a mensagem da Ana. Com duas variáveis, o texto se monta sozinho.'
+    en: 'You need to tell 30 people: "Olá, Ana. O computador da sala 201 ficou pronto." (Hi, Ana. The computer in room 201 is ready.) Only the name and the room change. Copying, pasting and swapping by hand is tiring, and sooner or later Bruno gets Ana''s message. With two variables, the text builds itself.'
+  content:
+    - heading: { pt: Um nome para cada valor, en: A name for each value }
+    - code: |-
+        nome = "Ana"
+        sala = 201
+        print(f"Olá, {nome}. O computador da sala {sala} ficou pronto.")
+      lang: Python
+      caption:
+        pt: 'Mostra: Olá, Ana. O computador da sala 201 ficou pronto.'
+        en: 'Prints: Olá, Ana. O computador da sala 201 ficou pronto.'
+    - text:
+        pt: 'Uma **variável** é um nome que guarda um valor. O `=` quer dizer "guarde", não "é igual". O `f` antes das aspas permite pôr variáveis entre chaves, dentro do texto. E o `print` mostra o resultado na tela.'
+        en: 'A **variable** is a name that holds a value. The `=` means "store", not "is equal". The `f` before the quotes lets you put variables in braces, inside the text. And `print` shows the result on the screen.'
+    - text:
+        pt: 'Se você guardar outro valor no mesmo nome, o novo toma o lugar do antigo. O Python executa as linhas de cima para baixo, uma por vez.'
+        en: 'If you store another value under the same name, the new one takes the place of the old one. Python runs the lines from top to bottom, one at a time.'
+    - check:
+        id: python-variaveis-tipos-troca
+        type: predict-output
+        difficulty: 1
+        prompt:
+          pt: O computador mudou de sala no meio do programa. O que aparece?
+          en: The computer changed rooms halfway through the program. What shows up?
+        code: |-
+          sala = 201
+          aviso = f"Levar para a sala {sala}"
+          sala = 305
+          print(aviso)
+        options:
+          - id: antiga
+            correct: true
+            code: Levar para a sala 201
+          - id: nova
+            code: Levar para a sala 305
+            feedback:
+              pt: O texto foi montado na linha 2, quando sala ainda era 201. Mudar depois não refaz o texto.
+              en: The text was built on line 2, when sala was still 201. Changing it later does not rebuild the text.
+          - id: chaves
+            code: Levar para a sala {sala}
+            feedback:
+              pt: Isso aconteceria sem o f antes das aspas. Com ele, as chaves viram o valor.
+              en: That would happen without the f before the quotes. With it, the braces become the value.
+        explanation:
+          pt: Cada linha usa o que existe naquele momento. A linha 3 muda sala, mas o aviso já estava pronto.
+          en: Each line uses what exists at that moment. Line 3 changes sala, but aviso was already built.
+    - heading: { pt: Todo valor tem um tipo, en: Every value has a type }
+    - table:
+        head:
+          - { pt: Tipo, en: Type }
+          - { pt: Exemplo, en: Example }
+          - { pt: Serve para, en: Used for }
+        rows:
+          - [int, '201', { pt: Números inteiros, en: Whole numbers }]
+          - [
+              float,
+              '7.5',
+              {
+                pt: 'Números com casas decimais, sempre com ponto',
+                en: 'Numbers with decimals, always with a dot',
+              },
+            ]
+          - [str, '"201"', { pt: 'Texto, entre aspas', en: 'Text, in quotes' }]
+          - [bool, 'True', { pt: 'Verdadeiro ou falso (True ou False)', en: 'True or false' }]
+    - code: |-
+        print(2 + 3)      # 5
+        print("2" + "3")  # 23
+      lang: Python
+      caption:
+        pt: Com números, o + soma. Com textos, ele cola um no outro. O que vem depois do # é comentário.
+        en: With numbers, + adds. With texts, it glues them together. Whatever comes after # is a comment.
+    - warning:
+        pt: 'O que vem de um arquivo, de uma planilha CSV ou do `input()` chega como **texto**, mesmo que pareça número. `"25" + 5` para o programa com `TypeError`, porque o Python não mistura texto e número por conta própria.'
+        en: 'Whatever comes from a file, a CSV spreadsheet or `input()` arrives as **text**, even if it looks like a number. `"25" + 5` stops the program with a `TypeError`, because Python does not mix text and numbers on its own.'
+    - heading: { pt: Converter de propósito, en: Convert on purpose }
+    - code: |-
+        minutos = int("25") + 5
+        print(minutos)  # 30
+
+        horas = float("7,5".replace(",", "."))
+        print(horas * 2)  # 15.0
+      lang: Python
+    - text:
+        pt: '`int()` transforma em inteiro, `float()` em decimal e `str()` em texto. Planilha brasileira usa vírgula, e o Python só aceita ponto: por isso o `replace`, que troca um caractere por outro. Se o texto não for um número, como `int("201A")`, o erro é `ValueError`.'
+        en: '`int()` turns it into a whole number, `float()` into a decimal and `str()` into text. Brazilian spreadsheets use a comma, and Python only accepts a dot: hence `replace`, which swaps one character for another. If the text is not a number, as in `int("201A")`, the error is `ValueError`.'
+    - check:
+        id: python-variaveis-tipos-converter
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: '`livre = "120"` veio de um arquivo. Qual linha mostra 150?'
+          en: '`livre = "120"` came from a file. Which line prints 150?'
+        options:
+          - id: int-antes
+            correct: true
+            code: print(int(livre) + 30)
+          - id: sem-converter
+            code: print(livre + 30)
+            feedback:
+              pt: Texto mais número dá TypeError. Falta converter o texto.
+              en: Text plus a number gives a TypeError. The text still needs converting.
+          - id: str
+            code: print(livre + str(30))
+            feedback:
+              pt: Agora os dois são texto, e o + cola. Aparece 12030.
+              en: Now both are text, and + glues them. You get 12030.
+          - id: int-depois
+            code: print(int(livre + 30))
+            feedback:
+              pt: O Python resolve primeiro o que está dentro dos parênteses, livre + 30, e para ali com TypeError.
+              en: Python first works out what is inside the parentheses, livre + 30, and stops there with a TypeError.
+        explanation:
+          pt: Converta primeiro, some depois. int(livre) vira 120, e 120 + 30 é uma conta de verdade.
+          en: Convert first, add later. int(livre) becomes 120, and 120 + 30 is real math.
+    - text:
+        pt: 'A divisão tem duas formas. `7 / 2` dá `3.5`, sempre um `float`. `7 // 2` dá `3`, só a parte inteira. Use `//` quando meia unidade não existe, como caixas ou licenças.'
+        en: 'Division comes in two forms. `7 / 2` gives `3.5`, always a `float`. `7 // 2` gives `3`, only the whole part. Use `//` when half a unit does not exist, such as boxes or licenses.'
+    - tip:
+        pt: 'Uma conta saiu estranha? `print(type(valor))` mostra o tipo. Se aparecer `str` onde você esperava um número, achou o problema.'
+        en: 'Did the math come out strange? `print(type(valor))` shows the type. If you see `str` where you expected a number, you have found the problem.'
+  practice:
+    - id: python-variaveis-tipos-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete para mostrar: bruno errou a senha 3 vezes'
+        en: 'Fill in to print: bruno errou a senha 3 vezes (bruno got the password wrong 3 times)'
+      code: |-
+        usuario = "bruno"
+        tentativas = 3
+        print([[1]]"{[[2]]} errou a senha {tentativas} vezes")
+      blanks:
+        - id: '1'
+          accept: [f, F]
+          near:
+            - answer: '$'
+              feedback:
+                pt: O $ é de outras linguagens. Em Python, a letra antes das aspas é f.
+                en: The $ belongs to other languages. In Python, the letter before the quotes is f.
+        - id: '2'
+          accept: [usuario]
+          near:
+            - answer: bruno
+              feedback:
+                pt: Entre as chaves vai o nome da variável, não o valor. Não existe uma variável chamada bruno.
+                en: The braces take the name of the variable, not the value. There is no variable called bruno.
+            - answer: '"usuario"'
+              feedback:
+                pt: Com aspas seria o texto "usuario". Sem elas, o Python busca o valor guardado.
+                en: In quotes it would be the text "usuario". Without them, Python looks up the stored value.
+      wrongFeedback:
+        pt: Falta a letra que ativa as chaves ou o nome da variável que guarda o usuário.
+        en: The letter that activates the braces or the name of the variable that holds the user is missing.
+      explanation:
+        pt: O f liga a troca. Cada nome entre chaves é substituído pelo valor guardado naquele momento.
+        en: The f turns the swap on. Each name in braces is replaced by the value stored at that moment.
+    - id: python-variaveis-tipos-pares-contas
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada conta ao resultado que ela mostra.
+        en: Match each expression with the result it shows.
+      pairs:
+        - id: soma
+          left: { code: 10 + 4 }
+          right: { code: '14' }
+          feedback:
+            pt: Dois números sem aspas. O + soma.
+            en: Two numbers with no quotes. + adds.
+        - id: cola
+          left: { code: '"10" + "4"' }
+          right: { code: '104' }
+          feedback:
+            pt: As aspas fazem dos dois um texto, e o + cola um no outro.
+            en: The quotes make both of them text, and + glues them together.
+        - id: divide
+          left: { code: 10 / 4 }
+          right: { code: '2.5' }
+          feedback:
+            pt: A barra simples mantém as casas decimais.
+            en: The single slash keeps the decimals.
+        - id: inteira
+          left: { code: 10 // 4 }
+          right: { code: '2' }
+          feedback:
+            pt: Duas barras ficam só com a parte inteira.
+            en: Two slashes keep only the whole part.
+      explanation:
+        pt: O sinal é só metade da história. O tipo dos valores decide o que ele faz.
+        en: The sign is only half of the story. The type of the values decides what it does.
+    - id: python-variaveis-tipos-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Um arquivo trouxe a memória do computador como texto. Monte o programa que calcula e mostra o dobro.
+        en: A file brought the memory of the computer as text. Build the program that works out and prints twice as much.
+      lines:
+        - texto = "16"
+        - memoria = int(texto)
+        - dobro = memoria * 2
+        - print(f"Com o dobro, {dobro} GB")
+      wrongFeedback:
+        pt: Cada linha usa um nome criado antes dela. Veja quem depende de quem.
+        en: Each line uses a name created before it. See which one depends on which.
+      explanation:
+        pt: Uma variável precisa existir antes de ser usada. Se a ordem estiver errada, o Python para com NameError.
+        en: A variable has to exist before it is used. If the order is wrong, Python stops with a NameError.
+    - id: python-variaveis-tipos-bug-f
+      type: find-bug
+      difficulty: 2
+      prompt:
+        pt: 'O programa devia mostrar "Livre: 70 GB", mas mostra "Livre: {livre} GB". Qual linha tem o erro?'
+        en: 'The program should print "Livre: 70 GB" (free), but it prints "Livre: {livre} GB". Which line has the mistake?'
+      code: |-
+        total = 250
+        usado = 180
+        livre = total - usado
+        print("Livre: {livre} GB")
+      bugLine: 4
+      fix: 'print(f"Livre: {livre} GB")'
+      lineFeedback:
+        '3':
+          pt: A conta está certa, 250 - 180 dá 70. O valor só não chegou à tela.
+          en: The math is right, 250 - 180 is 70. The value just never reached the screen.
+      wrongFeedback:
+        pt: Esta linha está certa. As chaves apareceram na tela, então olhe quem monta o texto.
+        en: This line is right. The braces showed up on the screen, so look at what builds the text.
+      explanation:
+        pt: Sem o f, as chaves são caracteres comuns. O Python não avisa, porque o texto é válido do mesmo jeito.
+        en: Without the f, braces are ordinary characters. Python does not warn you, because the text is still valid.
+    - id: python-variaveis-tipos-patrimonio
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O patrimônio colado no notebook é `00123`. Como guardar esse código?'
+        en: 'The asset tag on the laptop is `00123`. How do you store that code?'
+      options:
+        - id: str
+          correct: true
+          code: patrimonio = "00123"
+        - id: int
+          code: patrimonio = 123
+          feedback:
+            pt: Os zeros da esquerda fazem parte do código. Como número, eles somem, e a busca pela etiqueta falha.
+            en: The leading zeros are part of the code. As a number, they disappear, and searching for the tag fails.
+        - id: int-converte
+          code: patrimonio = int("00123")
+          feedback:
+            pt: O int devolve 123, sem os zeros da etiqueta.
+            en: int returns 123, without the zeros on the tag.
+        - id: zeros
+          code: patrimonio = 00123
+          feedback:
+            pt: O Python nem roda. Um número inteiro não pode começar com zero.
+            en: Python will not even run it. A whole number cannot start with a zero.
+      explanation:
+        pt: 'Pergunte se você vai somar ou só identificar. Patrimônio, telefone e CEP identificam, então são texto.'
+        en: 'Ask whether you will add it up or just identify something. Asset tags, phone numbers and postal codes identify, so they are text.'
+    - id: python-variaveis-tipos-copia
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        limite = 80
+        alerta = limite
+        limite = 90
+        print(alerta, limite)
+      options:
+        - id: certo
+          correct: true
+          code: 80 90
+        - id: junto
+          code: 90 90
+          feedback:
+            pt: A linha 2 guardou o valor 80, não uma ligação com limite. A mudança da linha 3 não chega a alerta.
+            en: Line 2 stored the value 80, not a link to limite. The change on line 3 does not reach alerta.
+        - id: antigo
+          code: 80 80
+          feedback:
+            pt: A linha 3 troca o valor de limite. No print, ele já vale 90.
+            en: Line 3 replaces the value of limite. By the time of the print, it is already 90.
+      explanation:
+        pt: O = guarda o valor que o lado direito tem naquele instante. Não é uma fórmula de planilha, que se recalcula sozinha.
+        en: The = stores the value the right side has at that instant. It is not a spreadsheet formula, which recalculates by itself.
+    - id: python-variaveis-tipos-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega leu de um CSV os minutos de dois chamados, `"30"` e `"45"`, e somou com `+`. O total saiu 3045. Explique o que houve e como corrigir.'
+        en: 'A colleague read the minutes of two tickets from a CSV, `"30"` and `"45"`, and added them with `+`. The total came out as 3045. Explain what happened and how to fix it.'
+      modelAnswer:
+        pt: 'Os valores de um CSV chegam como texto, e com textos o `+` cola em vez de somar. Por isso "30" e "45" viraram "3045", sem nenhum erro. A correção é converter cada um antes da conta: `int("30") + int("45")`, que dá 75.'
+        en: 'Values from a CSV arrive as text, and with texts `+` glues instead of adding. So "30" and "45" became "3045", with no error. The fix is to convert each one before the math: `int("30") + int("45")`, which gives 75.'
+      rubric:
+        - pt: Diz que os valores lidos são texto, não número
+          en: Says that the values read are text, not numbers
+        - pt: Explica que, com textos, o + junta um ao outro
+          en: Explains that, with texts, + joins one to the other
+        - pt: Converte cada valor com int antes de somar
+          en: Converts each value with int before adding
+      explanation:
+        pt: Este erro é traiçoeiro porque o programa não para. Um total absurdo é a única pista.
+        en: This mistake is sneaky because the program does not stop. An absurd total is the only clue.
+    - id: python-variaveis-tipos-caixas
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Você vai despachar 17 teclados em caixas de 5. O que aparece na tela?'
+        en: 'You are shipping 17 keyboards in boxes of 5. What shows up on the screen?'
+      code: |-
+        teclados = 17
+        por_caixa = 5
+        cheias = teclados // por_caixa
+        sobra = teclados - cheias * por_caixa
+        print(cheias, sobra)
+      options:
+        - id: certo
+          correct: true
+          code: 3 2
+        - id: decimal
+          code: 3.4 0.0
+          feedback:
+            pt: Isso viria da divisão com uma barra só. As duas barras descartam a parte quebrada.
+            en: That would come from dividing with a single slash. The two slashes drop the fractional part.
+        - id: arredonda
+          code: 4 -3
+          feedback:
+            pt: O // não arredonda para cima. Ele fica com a parte inteira, que é 3.
+            en: The // does not round up. It keeps the whole part, which is 3.
+      explanation:
+        pt: 17 // 5 dá 3 caixas cheias. Elas levam 15 teclados, e sobram 2 para uma quarta caixa.
+        en: 17 // 5 gives 3 full boxes. They hold 15 keyboards, and 2 are left for a fourth box.
+    - id: python-variaveis-tipos-temperatura
+      type: fill-code
+      difficulty: 4
+      prompt:
+        pt: 'O sensor da sala dos servidores grava a temperatura com vírgula, como texto. Complete para mostrar 24.5.'
+        en: 'The sensor in the server room saves the temperature with a comma, as text. Fill in to print 24.5.'
+      code: |-
+        leitura = "23,5"
+        temperatura = [[1]](leitura.[[2]](",", "."))
+        print(temperatura + 1)
+      blanks:
+        - id: '1'
+          accept: [float]
+          near:
+            - answer: int
+              feedback:
+                pt: O int não aceita "23.5" e dá ValueError. Para casas decimais, use float.
+                en: int does not accept "23.5" and gives a ValueError. For decimals, use float.
+            - answer: str
+              feedback:
+                pt: Com str continua sendo texto, e texto + 1 dá TypeError.
+                en: With str it is still text, and text + 1 gives a TypeError.
+        - id: '2'
+          accept: [replace]
+          near:
+            - answer: swap
+              feedback:
+                pt: A ideia é trocar, mas em Python o nome é replace.
+                en: Swapping is the idea, but in Python the name is replace.
+      wrongFeedback:
+        pt: Primeiro a vírgula vira ponto, depois o texto vira número decimal.
+        en: First the comma becomes a dot, then the text becomes a decimal number.
+      explanation:
+        pt: O Python resolve de dentro para fora. O replace devolve "23.5", e o float transforma isso no número 23.5.
+        en: Python works from the inside out. replace returns "23.5", and float turns that into the number 23.5.
+  takeaways:
+    - pt: O = guarda um valor em um nome. Guardar de novo troca o valor.
+      en: The = stores a value under a name. Storing again replaces it.
+    - pt: O que vem de arquivo ou do teclado é texto. Converta com int() ou float() antes da conta.
+      en: Whatever comes from a file or the keyboard is text. Convert it with int() or float() before the math.
+    - pt: Com números, o + soma. Com textos, ele cola.
+      en: With numbers, + adds. With texts, it glues.
+    - pt: Um código que só identifica, como patrimônio ou CEP, fica como texto.
+      en: A code that only identifies something, such as an asset tag or a postal code, stays as text.
+
+- id: python-decisoes
+  topic: python
+  level: 1
+  group: { pt: Primeiros programas, en: First programs }
+  title:
+    pt: Tomar decisões com if, elif e else
+    en: Make decisions with if, elif and else
+  summary:
+    pt: Escreva regras que o programa segue sozinho, como "avise se passar de 90%".
+    en: Write rules the program follows on its own, such as "warn me above 90%".
+  objectives:
+    - pt: Escrever uma condição e executar um bloco só quando ela vale
+      en: Write a condition and run a block only when it holds
+    - pt: Escolher entre vários caminhos com elif e else
+      en: Choose among several paths with elif and else
+    - pt: Combinar condições com and, or e not
+      en: Combine conditions with and, or and not
+  intro:
+    pt: 'O monitoramento manda um número: 92. É o uso do disco, em porcentagem. Você sabe que 92 preocupa e 60 não. O computador não sabe, até alguém escrever a regra. O `if` transforma o seu critério em um passo do programa.'
+    en: 'The monitoring tool sends a number: 92. It is disk usage, as a percentage. You know that 92 is worrying and 60 is not. The computer does not, until someone writes the rule. `if` turns your judgment into a step of the program.'
+  content:
+    - heading: { pt: Uma pergunta de sim ou não, en: A yes or no question }
+    - code: |-
+        uso = 92
+        if uso >= 90:
+            print("Crítico: liberar espaço hoje")
+        print("Verificação concluída")
+      lang: Python
+      caption:
+        pt: Com 92, as duas mensagens aparecem. Com 60, só a última.
+        en: With 92, both messages show up. With 60, only the last one.
+    - text:
+        pt: 'Depois do `if` vem uma pergunta que dá `True` ou `False`. Os dois-pontos abrem um bloco. As linhas **recuadas**, com quatro espaços, só rodam quando a resposta é `True`. A linha sem recuo roda sempre.'
+        en: 'After `if` comes a question that gives `True` or `False`. The colon opens a block. The **indented** lines, with four spaces, only run when the answer is `True`. The line with no indentation always runs.'
+    - table:
+        head:
+          - { pt: Sinal, en: Sign }
+          - { pt: Pergunta, en: Question }
+        rows:
+          - ['==', { pt: 'É igual a?', en: 'Is it equal to?' }]
+          - ['!=', { pt: 'É diferente de?', en: 'Is it different from?' }]
+          - [
+              { pt: '> e <', en: '> and <' },
+              { pt: 'É maior que? É menor que?', en: 'Is it greater than? Less than?' },
+            ]
+          - [
+              { pt: '>= e <=', en: '>= and <=' },
+              { pt: 'É maior ou igual? É menor ou igual?', en: 'Greater or equal? Less or equal?' },
+            ]
+    - warning:
+        pt: 'Um `=` guarda, dois `==` comparam. E a comparação de textos é exata: `"Aberto" == "aberto"` dá `False` por causa da maiúscula, e `"90" == 90` dá `False` porque texto não é número.'
+        en: 'One `=` stores, two `==` compare. And comparing texts is exact: `"Aberto" == "aberto"` gives `False` because of the capital letter, and `"90" == 90` gives `False` because text is not a number.'
+    - check:
+        id: python-decisoes-maiuscula
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: O que aparece na tela?
+          en: What shows up on the screen?
+        code: |-
+          status = "Aberto"
+          if status == "aberto":
+              print("Na fila")
+          print("Fim")
+        options:
+          - id: so-fim
+            correct: true
+            text:
+              pt: Só `Fim`
+              en: Only `Fim`
+          - id: os-dois
+            text:
+              pt: '`Na fila` e depois `Fim`'
+              en: '`Na fila` and then `Fim`'
+            feedback:
+              pt: Para o Python, "Aberto" e "aberto" são textos diferentes. A condição dá False.
+              en: To Python, "Aberto" and "aberto" are different texts. The condition gives False.
+          - id: nada
+            text:
+              pt: Nada
+              en: Nothing
+            feedback:
+              pt: O último print não está recuado, então não depende do if.
+              en: The last print is not indented, so it does not depend on the if.
+        explanation:
+          pt: A condição é falsa e o bloco é pulado. Para não depender de maiúsculas, compare status.lower() com "aberto".
+          en: The condition is false and the block is skipped. To ignore capital letters, compare status.lower() with "aberto".
+    - heading: { pt: Mais de dois caminhos, en: More than two paths }
+    - code: |-
+        uso = 92
+        if uso >= 90:
+            nivel = "crítico"
+        elif uso >= 75:
+            nivel = "atenção"
+        else:
+            nivel = "normal"
+        print(nivel)  # crítico
+      lang: Python
+    - text:
+        pt: 'O Python testa de cima para baixo e entra **no primeiro** que der `True`. Os outros são pulados, mesmo que também fossem verdadeiros: 92 também é maior que 75. O `else` fica com tudo o que sobrou e não leva condição.'
+        en: 'Python tests from top to bottom and enters **the first one** that gives `True`. The others are skipped, even if they would also be true: 92 is above 75 as well. `else` takes everything that is left and has no condition.'
+    - check:
+        id: python-decisoes-ordem-elif
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Alguém inverteu a ordem e agora o `if` testa `uso >= 75` e o `elif` testa `uso >= 90`. O que acontece com uso 92?'
+          en: 'Someone swapped the order, and now the `if` tests `uso >= 75` and the `elif` tests `uso >= 90`. What happens with usage 92?'
+        options:
+          - id: atencao
+            correct: true
+            text:
+              pt: Fica "atenção", e "crítico" nunca mais aparece
+              en: It becomes "atenção" (warning), and "crítico" never shows up again
+          - id: critico
+            text:
+              pt: Fica "crítico", porque o Python procura a faixa mais próxima
+              en: It becomes "crítico", because Python looks for the closest range
+            feedback:
+              pt: O Python não compara as faixas entre si. Ele para no primeiro teste que der True.
+              en: Python does not compare the ranges with each other. It stops at the first test that gives True.
+          - id: dois
+            text:
+              pt: Os dois blocos rodam, e vale o último
+              en: Both blocks run, and the last one counts
+            feedback:
+              pt: Isso aconteceria com dois if separados. Com elif, só um bloco roda.
+              en: That would happen with two separate ifs. With elif, only one block runs.
+        explanation:
+          pt: Todo número acima de 90 também passa em 75, então o primeiro teste pega todos. Comece pela regra mais exigente.
+          en: Every number above 90 also passes 75, so the first test catches them all. Start with the strictest rule.
+    - heading: { pt: Juntar condições, en: Combine conditions }
+    - code: |-
+        prioridade = 1
+        horas = 5
+        if prioridade == 1 and horas > 4:
+            print("Avisar a coordenação")
+      lang: Python
+    - text:
+        pt: 'O `and` exige as duas condições. O `or` aceita uma só. O `not` inverte: `not aberto` é `True` quando `aberto` é `False`.'
+        en: '`and` requires both conditions. `or` accepts just one. `not` flips it: `not aberto` is `True` when `aberto` is `False`.'
+    - warning:
+        pt: 'Cada lado do `or` precisa ser uma pergunta completa. `tipo == "rede" or "vpn"` é sempre verdadeiro, porque um texto sozinho, se não for vazio, conta como `True`. Escreva `tipo == "rede" or tipo == "vpn"`, ou `tipo in ["rede", "vpn"]`.'
+        en: 'Each side of `or` has to be a complete question. `tipo == "rede" or "vpn"` is always true, because a text on its own, if it is not empty, counts as `True`. Write `tipo == "rede" or tipo == "vpn"`, or `tipo in ["rede", "vpn"]`.'
+    - tip:
+        pt: 'Teste a fronteira. Se a regra é "90 ou mais", rode com 89, 90 e 91. É no número exato que a troca de `>` por `>=` aparece.'
+        en: 'Test the boundary. If the rule is "90 or more", run it with 89, 90 and 91. The exact number is where mixing up `>` and `>=` shows.'
+  practice:
+    - id: python-decisoes-pares-sinais
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: '`livre` guarda os GB livres. Ligue cada regra à condição.'
+        en: '`livre` holds the free GB. Match each rule with its condition.'
+      pairs:
+        - id: menos
+          left: { text: { pt: Menos de 10 GB, en: Less than 10 GB } }
+          right: { code: livre < 10 }
+          feedback:
+            pt: '"Menos de 10" deixa o próprio 10 de fora.'
+            en: '"Less than 10" leaves out 10 itself.'
+        - id: ate
+          left: { text: { pt: 10 GB ou menos, en: 10 GB or less } }
+          right: { code: livre <= 10 }
+          feedback:
+            pt: '"Ou menos" inclui o 10, por isso leva o sinal de igual.'
+            en: '"Or less" includes 10, so it takes the equal sign.'
+        - id: exato
+          left: { text: { pt: Exatamente 10 GB, en: Exactly 10 GB } }
+          right: { code: livre == 10 }
+          feedback:
+            pt: Comparar igualdade pede dois sinais de igual.
+            en: Comparing for equality takes two equal signs.
+        - id: diferente
+          left: { text: { pt: 'Qualquer valor, menos 10 GB', en: 'Any value except 10 GB' } }
+          right: { code: livre != 10 }
+          feedback:
+            pt: '"Diferente de" se escreve com exclamação e igual.'
+            en: '"Different from" is written with an exclamation mark and an equal sign.'
+      explanation:
+        pt: O detalhe que mais importa é a fronteira. Decida se o 10 entra ou não antes de escolher o sinal.
+        en: The detail that matters most is the boundary. Decide whether 10 is in or out before choosing the sign.
+    - id: python-decisoes-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete: arquive o chamado se ele estiver fechado. Se não, continue acompanhando.'
+        en: 'Fill in: archive the ticket if it is closed (fechado). If not, keep following it.'
+      code: |-
+        status = "fechado"
+        [[1]] status [[2]] "fechado":
+            print("Arquivar")
+        [[3]]:
+            print("Acompanhar")
+      blanks:
+        - id: '1'
+          accept: [if]
+          near:
+            - answer: If
+              feedback:
+                pt: Em Python, if é todo em minúsculas.
+                en: In Python, if is all lowercase.
+            - answer: se
+              feedback:
+                pt: A ideia é "se", mas as palavras da linguagem são em inglês.
+                en: The idea is right, but the words of the language are in English.
+        - id: '2'
+          accept: ['==']
+          near:
+            - answer: '='
+              feedback:
+                pt: Um = só guarda um valor. Para comparar, use dois.
+                en: A single = stores a value. To compare, use two.
+            - answer: '==='
+              feedback:
+                pt: Três sinais são de JavaScript. Em Python são dois.
+                en: Three signs are JavaScript. In Python it is two.
+        - id: '3'
+          accept: [else]
+          near:
+            - answer: elif
+              feedback:
+                pt: O elif precisa de uma nova condição. Para "todo o resto", use else.
+                en: elif needs a new condition. For "everything else", use else.
+      wrongFeedback:
+        pt: Leia em voz alta. "Se status é igual a fechado, arquive. Senão, acompanhe."
+        en: Read it out loud. "If status is equal to fechado, archive it. Otherwise, follow it."
+      explanation:
+        pt: O if faz a pergunta, o == compara e o else fica com todos os outros casos.
+        en: if asks the question, == compares and else takes every other case.
+    - id: python-decisoes-fronteira
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        espera = 24
+        if espera > 48:
+            print("escalar")
+        elif espera > 24:
+            print("cobrar")
+        else:
+            print("no prazo")
+      options:
+        - id: prazo
+          correct: true
+          code: no prazo
+        - id: cobrar
+          code: cobrar
+          feedback:
+            pt: 24 não é maior que 24. Para incluir a fronteira, o teste teria que ser >=.
+            en: 24 is not greater than 24. To include the boundary, the test would have to be >=.
+        - id: escalar
+          code: escalar
+          feedback:
+            pt: Só passaria aqui uma espera acima de 48 horas.
+            en: Only a wait above 48 hours would get in here.
+      explanation:
+        pt: Os dois testes dão False, porque > não inclui o próprio número. Sobra o else.
+        en: Both tests give False, because > does not include the number itself. That leaves else.
+    - id: python-decisoes-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: 'Monte a regra: bateria abaixo de 20 pede troca, abaixo de 50 pede observação, e o resto está boa.'
+        en: 'Build the rule: battery health below 20 needs replacing (trocar), below 50 needs watching (observar), and the rest is good (boa).'
+      lines:
+        - saude = 35
+        - 'if saude < 20:'
+        - '    print("trocar")'
+        - 'elif saude < 50:'
+        - '    print("observar")'
+        - 'else:'
+        - '    print("boa")'
+      wrongFeedback:
+        pt: O valor vem antes das perguntas, e cada print recuado fica logo abaixo da sua condição.
+        en: The value comes before the questions, and each indented print goes right below its condition.
+      explanation:
+        pt: Com 35, o primeiro teste falha e o segundo passa, então aparece "observar". O teste mais exigente vem antes.
+        en: With 35, the first test fails and the second passes, so "observar" shows up. The strictest test comes first.
+    - id: python-decisoes-bug-dois-if
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'Com uso 95, o programa devia mostrar "crítico", mas mostra "atenção". Qual linha tem o erro?'
+        en: 'With usage 95, the program should print "crítico", but it prints "atenção" (warning). Which line has the mistake?'
+      code: |-
+        uso = 95
+        if uso >= 90:
+            nivel = "crítico"
+        if uso >= 75:
+            nivel = "atenção"
+        else:
+            nivel = "normal"
+        print(nivel)
+      bugLine: 4
+      fix: 'elif uso >= 75:'
+      lineFeedback:
+        '2':
+          pt: Este teste está certo e guarda "crítico". Algo depois dele troca o valor.
+          en: This test is right and stores "crítico". Something after it replaces the value.
+        '6':
+          pt: O else não roda aqui, porque o teste logo antes dele deu True.
+          en: else does not run here, because the test right before it gave True.
+      wrongFeedback:
+        pt: Esta linha está certa. Siga o valor de nivel, linha por linha, com uso 95.
+        en: This line is right. Follow the value of nivel, line by line, with usage 95.
+      explanation:
+        pt: Dois if separados são duas perguntas independentes, e as duas dão True. O elif diz "só pergunte isto se a anterior falhou".
+        en: Two separate ifs are two independent questions, and both give True. elif says "only ask this if the previous one failed".
+    - id: python-decisoes-fora-horario
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'O atendimento vai das 8h às 18h. Às 18h em ponto já está fechado. Qual condição é verdadeira **fora** do horário?'
+        en: 'Support is open from 8:00 to 18:00. At 18:00 sharp it is already closed. Which condition is true **outside** those hours?'
+      options:
+        - id: certo
+          correct: true
+          code: hora < 8 or hora >= 18
+        - id: and
+          code: hora < 8 and hora >= 18
+          feedback:
+            pt: Nenhuma hora é menor que 8 e maior que 18 ao mesmo tempo. Nunca seria verdadeiro.
+            en: No hour is below 8 and above 18 at the same time. It would never be true.
+        - id: fronteira
+          code: hora < 8 or hora > 18
+          feedback:
+            pt: Às 18h isso dá False, e o programa acharia que ainda está aberto.
+            en: At 18 this gives False, and the program would think it is still open.
+        - id: dentro
+          code: hora >= 8 and hora < 18
+          feedback:
+            pt: Isso é verdadeiro dentro do horário. É o contrário do pedido.
+            en: This is true during opening hours. It is the opposite of the request.
+      explanation:
+        pt: Fora do horário há dois trechos separados, cedo demais ou tarde demais. Basta estar em um deles, por isso or.
+        en: Outside opening hours there are two separate stretches, too early or too late. Being in one is enough, hence or.
+    - id: python-decisoes-vf-or
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com `setor = "Vendas"`, a condição `setor == "RH" or "Financeiro"` libera o acesso.'
+        en: 'True or false: with `setor = "Vendas"` (Sales), the condition `setor == "RH" or "Financeiro"` grants access.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. A condição libera qualquer setor.
+        en: It is true. The condition lets any department in.
+      justifications:
+        - id: texto-true
+          correct: true
+          text:
+            pt: '`"Financeiro"`, sozinho, já conta como verdadeiro'
+            en: '`"Financeiro"`, on its own, already counts as true'
+        - id: compara
+          text:
+            pt: O `or` compara o setor com os dois nomes, e um deles combina
+            en: '`or` compares the department with both names, and one of them matches'
+          feedback:
+            pt: Vendas não combina com nenhum. E o or não repete a comparação, cada lado é avaliado sozinho.
+            en: Vendas matches neither. And or does not repeat the comparison, each side is worked out on its own.
+        - id: else
+          text:
+            pt: Sem um `else`, o bloco do `if` sempre roda
+            en: Without an `else`, the `if` block always runs
+          feedback:
+            pt: Um if sem else é normal. O bloco só roda se a condição for verdadeira.
+            en: An if without else is normal. The block only runs if the condition is true.
+      explanation:
+        pt: Lida em português, a frase parece certa. O Python lê "setor é RH?" ou "Financeiro?", e um texto não vazio é verdadeiro. Em controle de acesso, isso abre a porta para todos.
+        en: Read as plain language, the sentence looks right. Python reads "is the department RH?" or "Financeiro?", and a non-empty text is true. In access control, that opens the door to everyone.
+    - id: python-decisoes-testar
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'A regra diz: "avise quando a sala dos servidores passar de 27 graus". O código é `if temperatura > 27:`. Com quais três valores você testaria, e o que espera de cada um?'
+        en: 'The rule says: "warn when the server room goes above 27 degrees". The code is `if temperatura > 27:`. Which three values would you test with, and what do you expect from each one?'
+      modelAnswer:
+        pt: 'Testaria 26, 27 e 28. Com 26, nenhum aviso. Com 27, também nenhum, porque "passar de 27" não inclui o 27. Com 28, o aviso aparece. Se o 27 avisasse, o sinal estaria como >=, diferente da regra. O 27 é o teste mais importante, porque é onde > e >= dão respostas diferentes.'
+        en: 'I would test 26, 27 and 28. With 26, no warning. With 27, none either, because "above 27" does not include 27. With 28, the warning shows up. If 27 gave a warning, the sign would be >=, different from the rule. 27 is the most important test, because that is where > and >= give different answers.'
+      rubric:
+        - pt: Inclui o 27, a fronteira exata
+          en: Includes 27, the exact boundary
+        - pt: Inclui um valor abaixo e um acima
+          en: Includes one value below and one above
+        - pt: Diz o resultado esperado de cada valor antes de rodar
+          en: States the expected result for each value before running it
+      explanation:
+        pt: Escolher o valor e o resultado esperado antes de rodar é a base de qualquer teste.
+        en: Choosing the value and the expected result before running is the basis of any test.
+    - id: python-decisoes-acesso-admin
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Outra regra, agora de segurança: administrador sem verificação em duas etapas (MFA) não entra. O que aparece?'
+        en: 'Another rule, this time about security: an administrator without multi-factor authentication (MFA) does not get in. What shows up?'
+      code: |-
+        admin = True
+        tem_mfa = False
+
+        if tem_mfa:
+            print("entrar")
+        elif admin and not tem_mfa:
+            print("bloquear")
+        else:
+            print("pedir MFA")
+      options:
+        - id: bloquear
+          correct: true
+          code: bloquear
+        - id: entrar
+          code: entrar
+          feedback:
+            pt: tem_mfa é False, então o primeiro teste falha.
+            en: tem_mfa is False, so the first test fails.
+        - id: pedir
+          code: pedir MFA
+          feedback:
+            pt: O else só roda se todos os testes falharem. O segundo deu True.
+            en: else only runs if every test fails. The second one gave True.
+        - id: dois
+          code: bloquear pedir MFA
+          feedback:
+            pt: Só um bloco roda. Depois do primeiro True, o resto é pulado.
+            en: Only one block runs. After the first True, the rest is skipped.
+      explanation:
+        pt: not tem_mfa vira True, e admin também é True, então o and passa. Quem não é admin e não tem MFA cairia no else.
+        en: not tem_mfa becomes True, and admin is also True, so the and passes. Someone who is not an admin and has no MFA would land in the else.
+    - id: python-decisoes-troca-equipamento
+      type: fill-code
+      difficulty: 4
+      prompt:
+        pt: 'Entram na troca os equipamentos em uso **e** com mais anos do que a garantia. Com a idade igual à garantia, ainda não. Complete a regra.'
+        en: 'A machine gets replaced if it is in use **and** has more years than the warranty. If its age equals the warranty, not yet. Fill in the rule.'
+      code: |-
+        em_uso = True
+        idade = 3
+        garantia = 3
+        if em_uso [[1]] idade [[2]] garantia:
+            print("Trocar este ano")
+        else:
+            print("Manter")
+      blanks:
+        - id: '1'
+          accept: [and]
+          near:
+            - answer: or
+              feedback:
+                pt: Com or, bastaria estar em uso, e todo equipamento novo entraria na troca.
+                en: With or, being in use would be enough, and every new machine would be replaced.
+            - answer: '&&'
+              feedback:
+                pt: Os && são de outras linguagens. Em Python se escreve and.
+                en: The && belongs to other languages. In Python you write and.
+        - id: '2'
+          accept: ['>']
+          near:
+            - answer: '>='
+              feedback:
+                pt: Assim, um equipamento com 3 anos exatos entraria na troca. A regra diz que ainda não.
+                en: That way, a machine that is exactly 3 years old would be replaced. The rule says not yet.
+      wrongFeedback:
+        pt: A primeira lacuna exige as duas condições. A segunda deixa a igualdade de fora.
+        en: The first blank requires both conditions. The second leaves equality out.
+      explanation:
+        pt: 'O "e" do pedido é and. "Mais anos do que" é >, e com 3 e 3 o programa mostra "Manter".'
+        en: 'The "and" in the request is and. "More years than" is >, and with 3 and 3 the program prints "Manter" (keep).'
+  takeaways:
+    - pt: O recuo diz o que depende do if. Sem recuo, a linha roda sempre.
+      en: The indentation says what depends on the if. Without it, the line always runs.
+    - pt: Em if, elif e else, só o primeiro bloco verdadeiro roda. Comece pela regra mais exigente.
+      en: In if, elif and else, only the first true block runs. Start with the strictest rule.
+    - pt: Um = guarda, dois == comparam.
+      en: One = stores, two == compare.
+    - pt: Cada lado de and e or é uma pergunta completa.
+      en: Each side of and and or is a complete question.
+
+- id: python-lacos-listas
+  topic: python
+  level: 2
+  group: { pt: Primeiros programas, en: First programs }
+  title:
+    pt: Repetir tarefas com listas e for
+    en: Repeat tasks with lists and for
+  summary:
+    pt: Escreva o passo uma vez e o Python repete para cada item da lista.
+    en: Write the step once and Python repeats it for each item in the list.
+  objectives:
+    - pt: Guardar vários valores em uma lista e pegar um pela posição
+      en: Store several values in a list and pick one by its position
+    - pt: Percorrer uma lista com for
+      en: Go through a list with for
+    - pt: Contar, somar e filtrar dentro de um laço
+      en: Count, add up and filter inside a loop
+  intro:
+    pt: 'Você recebeu 40 nomes de computadores e precisa testar, um por um, se eles respondem na rede. Digitar 40 vezes o mesmo comando é pedir para pular algum. Com uma lista e um laço, você escreve o passo uma vez, e nenhum fica para trás.'
+    en: 'You got 40 computer names and need to test, one by one, whether they answer on the network. Typing the same command 40 times is asking to skip one. With a list and a loop, you write the step once, and none is left behind.'
+  content:
+    - heading: { pt: Vários valores em um nome, en: Several values under one name }
+    - code: |-
+        computadores = ["PC-01", "PC-02", "PC-07"]
+        print(computadores[0])    # PC-01
+        print(computadores[-1])   # PC-07
+        print(len(computadores))  # 3
+      lang: Python
+    - text:
+        pt: 'Uma **lista** guarda valores em ordem, entre colchetes. A posição começa no **zero**: o primeiro é `[0]`, e `[-1]` é sempre o último. O `len()` diz quantos há, e `"PC-02" in computadores` responde se um valor está lá.'
+        en: 'A **list** holds values in order, in brackets. Positions start at **zero**: the first is `[0]`, and `[-1]` is always the last. `len()` says how many there are, and `"PC-02" in computadores` answers whether a value is there.'
+    - warning:
+        pt: 'Três itens ocupam as posições 0, 1 e 2. Pedir `computadores[3]` para o programa com `IndexError`.'
+        en: 'Three items take positions 0, 1 and 2. Asking for `computadores[3]` stops the program with an `IndexError`.'
+    - check:
+        id: python-lacos-listas-ultima-posicao
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: O que aparece?
+          en: What shows up?
+        code: |-
+          fila = ["Ana", "Bruno", "Caio", "Davi"]
+          print(fila[len(fila) - 1])
+        options:
+          - id: davi
+            correct: true
+            code: Davi
+          - id: caio
+            code: Caio
+            feedback:
+              pt: len(fila) é 4, e 4 - 1 dá a posição 3. Contando do zero, ela é a do Davi.
+              en: len(fila) is 4, and 4 - 1 gives position 3. Counting from zero, that is Davi.
+          - id: erro
+            code: IndexError
+            feedback:
+              pt: O erro viria com fila[4]. A posição 3 existe.
+              en: The error would come with fila[4]. Position 3 exists.
+        explanation:
+          pt: O último item fica sempre uma posição antes do tamanho. É o mesmo que fila[-1].
+          en: The last item is always one position before the length. It is the same as fila[-1].
+    - heading: { pt: Um passo para cada item, en: One step for each item }
+    - code: |-
+        for pc in computadores:
+            print(f"Testando {pc}")
+        print("Fim")
+      lang: Python
+      caption:
+        pt: '"Testando" aparece três vezes, com um nome diferente em cada. "Fim" aparece uma.'
+        en: '"Testando" (testing) shows up three times, each with a different name. "Fim" (done) shows up once.'
+    - text:
+        pt: 'Leia assim: **para cada** `pc` dentro de `computadores`, faça o que está recuado. A cada volta, `pc` guarda o próximo item. O que não está recuado espera o laço terminar.'
+        en: 'Read it like this: **for each** `pc` in `computadores`, do what is indented. On each pass, `pc` holds the next item. Whatever is not indented waits for the loop to finish.'
+    - check:
+        id: python-lacos-listas-quantas-linhas
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: Quantas linhas aparecem na tela?
+          en: How many lines show up on the screen?
+        code: |-
+          for sala in ["101", "102", "103"]:
+              print("Vistoria na sala", sala)
+              print("Lâmpada ok")
+          print("Relatório enviado")
+        options:
+          - id: sete
+            correct: true
+            code: '7'
+          - id: seis
+            code: '6'
+            feedback:
+              pt: Faltou a linha depois do laço, que aparece uma vez.
+              en: You missed the line after the loop, which shows up once.
+          - id: nove
+            code: '9'
+            feedback:
+              pt: O último print não está recuado, então não se repete a cada sala.
+              en: The last print is not indented, so it does not repeat for each room.
+          - id: cinco
+            code: '5'
+            feedback:
+              pt: As duas linhas recuadas se repetem em cada volta, não só a primeira.
+              en: Both indented lines repeat on each pass, not just the first.
+        explanation:
+          pt: Três voltas com dois prints dão 6 linhas, e mais uma depois do laço. O recuo decide o que se repete.
+          en: Three passes with two prints make 6 lines, plus one after the loop. The indentation decides what repeats.
+    - heading: { pt: Juntar um resultado no caminho, en: Gather a result along the way }
+    - code: |-
+        usos = [45, 92, 78, 96]
+        criticos = []
+        total = 0
+        for uso in usos:
+            total += uso
+            if uso >= 90:
+                criticos.append(uso)
+        print(total)     # 311
+        print(criticos)  # [92, 96]
+      lang: Python
+    - text:
+        pt: 'O molde tem três tempos: comece do zero **antes** do laço, acrescente **dentro** e use o resultado **depois**. `total += uso` é o mesmo que `total = total + uso`, e `append()` põe um item no fim da lista.'
+        en: 'The pattern has three moments: start from zero **before** the loop, add **inside** it and use the result **after**. `total += uso` is the same as `total = total + uso`, and `append()` puts an item at the end of the list.'
+    - warning:
+        pt: 'Se `total = 0` ficar **dentro** do `for`, a conta recomeça em cada volta. No fim, sobra só o último valor, sem nenhum erro na tela.'
+        en: 'If `total = 0` is **inside** the `for`, the count starts over on each pass. In the end, only the last value is left, with no error on the screen.'
+    - text:
+        pt: 'Sem uma lista pronta, use `range`. `range(1, 4)` dá 1, 2 e 3: começa no primeiro número e para **antes** do segundo.'
+        en: 'With no list at hand, use `range`. `range(1, 4)` gives 1, 2 and 3: it starts at the first number and stops **before** the second.'
+    - tip:
+        pt: 'Quer o número de cada item? `for i, pc in enumerate(computadores, start=1)` entrega os dois: 1 e PC-01, depois 2 e PC-02.'
+        en: 'Want the number of each item? `for i, pc in enumerate(computadores, start=1)` gives you both: 1 and PC-01, then 2 and PC-02.'
+  practice:
+    - id: python-lacos-listas-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete para mostrar uma mensagem por sala.'
+        en: 'Fill in to print one message per room.'
+      code: |-
+        salas = ["101", "204", "310"]
+        [[1]] sala [[2]] salas:
+            print(f"Checar sala {sala}")
+      blanks:
+        - id: '1'
+          accept: [for]
+          near:
+            - answer: while
+              feedback:
+                pt: O while repete enquanto uma condição vale. Para passar por cada item, use for.
+                en: while repeats as long as a condition holds. To go through each item, use for.
+            - answer: foreach
+              feedback:
+                pt: Esse nome é de outras linguagens. Em Python é só for.
+                en: That name belongs to other languages. In Python it is just for.
+        - id: '2'
+          accept: [in]
+          near:
+            - answer: of
+              feedback:
+                pt: O of é de JavaScript. Em Python se escreve in.
+                en: of is JavaScript. In Python you write in.
+            - answer: '='
+              feedback:
+                pt: O laço não usa =. Quem liga o nome à lista é o in.
+                en: The loop does not use =. in is what connects the name to the list.
+      wrongFeedback:
+        pt: Leia "para cada sala em salas" e passe para o inglês.
+        en: Read it as "for each room in the rooms".
+      explanation:
+        pt: for abre o laço, sala é o nome que recebe cada item e in aponta a lista.
+        en: for opens the loop, sala is the name that gets each item and in points to the list.
+    - id: python-lacos-listas-pares-lista
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: 'Com `fila = ["Ana", "Bruno", "Caio"]`, ligue cada expressão ao resultado.'
+        en: 'With `fila = ["Ana", "Bruno", "Caio"]`, match each expression with its result.'
+      pairs:
+        - id: um
+          left: { code: 'fila[1]' }
+          right: { code: Bruno }
+          feedback:
+            pt: A posição 0 é a da Ana, então a 1 é a do segundo nome.
+            en: Position 0 is Ana, so 1 is the second name.
+        - id: menos-um
+          left: { code: 'fila[-1]' }
+          right: { code: Caio }
+          feedback:
+            pt: Com número negativo, a contagem vem do fim.
+            en: With a negative number, you count from the end.
+        - id: tamanho
+          left: { code: len(fila) }
+          right: { code: '3' }
+          feedback:
+            pt: len conta os itens, começando do um, como a gente conta.
+            en: len counts the items, starting at one, the way people count.
+        - id: contem
+          left: { code: '"Davi" in fila' }
+          right: { code: 'False' }
+          feedback:
+            pt: in pergunta se o valor está na lista. Davi não está.
+            en: in asks whether the value is in the list. Davi is not.
+      explanation:
+        pt: Colchetes pegam pela posição, len conta e in procura. São três perguntas diferentes sobre a mesma lista.
+        en: Brackets pick by position, len counts and in searches. They are three different questions about the same list.
+    - id: python-lacos-listas-montar-soma
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte o programa que soma os minutos dos chamados e mostra o total uma vez, no fim.
+        en: Build the program that adds up the minutes of the tickets and prints the total once, at the end.
+      lines:
+        - total = 0
+        - 'for minutos in [30, 50, 10]:'
+        - '    total += minutos'
+        - print(total)
+      wrongFeedback:
+        pt: Comece do zero antes do laço, some dentro e mostre depois.
+        en: Start from zero before the loop, add inside it and print after.
+      explanation:
+        pt: O print sem recuo roda depois da última volta, quando total já vale 90.
+        en: The print with no indentation runs after the last pass, when total is already 90.
+    - id: python-lacos-listas-contar-erros
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        linhas = ["ok", "erro", "ok", "erro", "erro"]
+        falhas = 0
+        for linha in linhas:
+            if linha == "erro":
+                falhas += 1
+        print(falhas, len(linhas))
+      options:
+        - id: certo
+          correct: true
+          code: 3 5
+        - id: todas
+          code: 5 5
+          feedback:
+            pt: O falhas += 1 está dentro do if, então só roda nas linhas iguais a "erro".
+            en: falhas += 1 is inside the if, so it only runs for lines equal to "erro".
+        - id: uma
+          code: 1 5
+          feedback:
+            pt: O falhas = 0 está antes do laço, então a contagem não recomeça a cada volta.
+            en: falhas = 0 is before the loop, so the count does not start over on each pass.
+        - id: diminui
+          code: 3 2
+          feedback:
+            pt: Contar não tira nada da lista. Ela continua com 5 itens.
+            en: Counting removes nothing from the list. It still has 5 items.
+      explanation:
+        pt: O laço passa pelas 5 linhas, e a conta sobe só nas 3 que dizem "erro".
+        en: The loop goes through the 5 lines, and the count only goes up for the 3 that say "erro".
+    - id: python-lacos-listas-vf-zerar
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: tanto faz escrever `total = 0` antes do `for` ou na primeira linha dentro dele.'
+        en: 'True or false: it makes no difference whether you write `total = 0` before the `for` or as the first line inside it.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Dentro do for, a soma recomeça a cada volta.
+        en: It is false. Inside the for, the sum starts over on each pass.
+      justifications:
+        - id: recomeca
+          correct: true
+          text:
+            pt: Dentro do laço, a linha roda em toda volta e apaga a soma anterior
+            en: Inside the loop, the line runs on every pass and wipes the previous sum
+        - id: uma-vez
+          text:
+            pt: O Python só cria a variável na primeira volta
+            en: Python only creates the variable on the first pass
+          feedback:
+            pt: Ele não pula linhas repetidas. Tudo que está recuado roda de novo, inclusive o = 0.
+            en: It does not skip repeated lines. Everything indented runs again, including the = 0.
+        - id: erro
+          text:
+            pt: Dentro do laço, `total = 0` dá erro
+            en: Inside the loop, `total = 0` gives an error
+          feedback:
+            pt: Não dá erro, e por isso engana. O programa termina com um total errado.
+            en: It gives no error, and that is why it is misleading. The program ends with a wrong total.
+      explanation:
+        pt: Pergunte sempre se a linha deve rodar uma vez ou em toda volta. O ponto de partida roda uma vez.
+        en: Always ask whether the line should run once or on every pass. The starting point runs once.
+    - id: python-lacos-listas-bug-append
+      type: find-bug
+      difficulty: 3
+      aiGenerated: true
+      prompt:
+        pt: 'Uma IA escreveu este filtro. Devia mostrar `[92, 96]`, mas mostra a lista `usos` inteira duas vezes, dentro de outra lista. Qual linha tem o erro?'
+        en: 'An AI wrote this filter. It should print `[92, 96]`, but it prints the whole `usos` list twice, inside another list. Which line has the mistake?'
+      code: |-
+        usos = [45, 92, 78, 96]
+        criticos = []
+        for uso in usos:
+            if uso >= 90:
+                criticos.append(usos)
+        print(criticos)
+      bugLine: 5
+      fix: '        criticos.append(uso)'
+      lineFeedback:
+        '2':
+          pt: A lista vazia está no lugar certo, antes do laço.
+          en: The empty list is in the right place, before the loop.
+        '3':
+          pt: O laço está certo. A cada volta, uso é um número da lista usos.
+          en: The loop is right. On each pass, uso is one number from the usos list.
+        '4':
+          pt: O teste está certo e passa duas vezes, para 92 e 96. Veja o que acontece quando ele passa.
+          en: The test is right and passes twice, for 92 and 96. See what happens when it does.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare os nomes no singular e no plural.
+        en: This line is right. Compare the singular name with the plural one.
+      explanation:
+        pt: usos é a lista toda, uso é o item da vez. Uma letra muda tudo. Nomes mais distantes, como medidas e uso, evitam a confusão.
+        en: usos is the whole list, uso is the current item. One letter changes everything. Names further apart, such as medidas and uso, avoid the confusion.
+    - id: python-lacos-listas-maior-arquivo
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Sem usar função pronta, como um laço acharia o maior tamanho em uma lista de arquivos? Descreva os passos em português, sem precisar escrever código.'
+        en: 'Without a ready-made function, how would a loop find the largest size in a list of files? Describe the steps in plain words, no code needed.'
+      modelAnswer:
+        pt: 'Antes do laço, guardo o primeiro tamanho como o maior até agora. Depois passo por cada tamanho da lista. Se ele for maior que o guardado, troco o guardado por ele. Se não for, sigo em frente. Quando o laço acaba, o valor guardado é o maior de todos.'
+        en: 'Before the loop, I store the first size as the largest so far. Then I go through each size in the list. If it is larger than the stored one, I replace the stored one with it. If not, I move on. When the loop ends, the stored value is the largest of all.'
+      rubric:
+        - pt: Guarda um valor inicial antes do laço
+          en: Stores a starting value before the loop
+        - pt: Compara cada item com o valor guardado
+          en: Compares each item with the stored value
+        - pt: Troca o valor guardado só quando acha um maior
+          en: Replaces the stored value only when it finds a larger one
+        - pt: Usa o resultado depois que o laço termina
+          en: Uses the result after the loop ends
+      explanation:
+        pt: É o mesmo molde da soma, com outra regra no meio. No dia a dia você usaria max(lista), que faz isso por dentro.
+        en: It is the same pattern as the sum, with another rule in the middle. Day to day you would use max(lista), which does this inside.
+    - id: python-lacos-listas-faixa-ip
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Você quer testar uma faixa de endereços IP. Qual é a **última** linha mostrada?'
+        en: 'You want to test a range of IP addresses. Which is the **last** line printed?'
+      code: |-
+        for final in range(10, 15):
+            print(f"192.168.0.{final}")
+      options:
+        - id: quatorze
+          correct: true
+          code: 192.168.0.14
+        - id: quinze
+          code: 192.168.0.15
+          feedback:
+            pt: O range para antes do segundo número. Para incluir o 15, seria range(10, 16).
+            en: range stops before the second number. To include 15, it would be range(10, 16).
+        - id: vinte-quatro
+          code: 192.168.0.24
+          feedback:
+            pt: O segundo número é onde parar, não quantos gerar.
+            en: The second number is where to stop, not how many to make.
+      explanation:
+        pt: São cinco endereços, do 10 ao 14. A conta 15 - 10 já diz quantas voltas o laço dá.
+        en: There are five addresses, from 10 to 14. The math 15 - 10 already tells you how many passes the loop makes.
+    - id: python-lacos-listas-arquivos-log
+      type: fill-code
+      difficulty: 4
+      prompt:
+        pt: 'Agora com nomes de arquivos: junte só os que terminam em `.log` e mostre quantos são. O `endswith` responde se um texto termina com outro.'
+        en: 'Now with file names: gather only the ones ending in `.log` and print how many there are. `endswith` answers whether a text ends with another one.'
+      code: |-
+        arquivos = ["rede.log", "notas.txt", "vpn.log"]
+        logs = [[1]]
+        for nome in arquivos:
+            if nome.endswith(".log"):
+                logs.[[2]](nome)
+        print([[3]](logs))  # 2
+      blanks:
+        - id: '1'
+          accept: ['[]', 'list()', '[ ]']
+          near:
+            - answer: '0'
+              feedback:
+                pt: O zero serve para somar ou contar. Para juntar nomes, comece com uma lista vazia.
+                en: Zero is for adding or counting. To gather names, start with an empty list.
+            - answer: '""'
+              feedback:
+                pt: Isso é um texto vazio, e texto não tem append. Você precisa de uma lista vazia.
+                en: That is an empty text, and text has no append. You need an empty list.
+        - id: '2'
+          accept: [append]
+          near:
+            - answer: add
+              feedback:
+                pt: O add é dos conjuntos (set). Em listas, é append.
+                en: add belongs to sets. For lists, it is append.
+            - answer: push
+              feedback:
+                pt: O push é de JavaScript. Em Python, é append.
+                en: push is JavaScript. In Python, it is append.
+        - id: '3'
+          accept: [len]
+          near:
+            - answer: count
+              feedback:
+                pt: Para saber o tamanho da lista, a função é len.
+                en: To get the length of the list, the function is len.
+            - answer: sum
+              feedback:
+                pt: O sum soma números. Aqui os itens são nomes, e você quer a quantidade.
+                en: sum adds numbers. Here the items are names, and you want how many there are.
+      wrongFeedback:
+        pt: 'Lembre dos três tempos: lista vazia antes, acrescentar dentro, contar depois.'
+        en: 'Remember the three moments: empty list before, add inside, count after.'
+      explanation:
+        pt: O filtro guarda "rede.log" e "vpn.log". Trocar a condição do if é o bastante para reaproveitar o molde em outra tarefa.
+        en: The filter keeps "rede.log" and "vpn.log". Changing the condition in the if is enough to reuse the pattern for another task.
+  takeaways:
+    - pt: As posições de uma lista começam em 0, e a última é [-1].
+      en: Positions in a list start at 0, and the last one is [-1].
+    - pt: O for roda o bloco recuado uma vez para cada item.
+      en: for runs the indented block once for each item.
+    - pt: Comece do zero antes do laço, acrescente dentro e use depois.
+      en: Start from zero before the loop, add inside it and use the result after.
+    - pt: range(1, 4) vai até 3. O fim fica de fora.
+      en: range(1, 4) goes up to 3. The end is left out.
+
+- id: python-funcoes
+  topic: python
+  level: 3
+  group: { pt: Scripts que você reaproveita, en: Scripts you can reuse }
+  title:
+    pt: Criar funções para não repetir código
+    en: Create functions so you do not repeat code
+  summary:
+    pt: Dê nome a um cálculo, chame quando precisar e mude a regra em um lugar só.
+    en: Name a calculation, call it when you need it and change the rule in one place.
+  objectives:
+    - pt: Criar uma função com parâmetros e chamá-la
+      en: Create a function with parameters and call it
+    - pt: Distinguir mostrar um valor (print) de devolver um valor (return)
+      en: Tell printing a value (print) apart from returning a value (return)
+    - pt: Usar valores padrão e saber o que existe só dentro da função
+      en: Use default values and know what exists only inside the function
+  intro:
+    pt: 'O mesmo cálculo de espaço livre está copiado em quatro scripts seus. A regra mudou de 10% para 15%. Você corrigiu três e esqueceu um, e é justo esse que vigia o servidor de arquivos. Se a regra morasse em um lugar só, a mudança seria de uma linha.'
+    en: 'The same free space calculation is copied into four of your scripts. The rule changed from 10% to 15%. You fixed three and forgot one, and that is the one watching the file server. If the rule lived in a single place, the change would be one line.'
+  content:
+    - heading: { pt: Dar nome a um trabalho, en: Give a job a name }
+    - code: |-
+        def percentual_livre(total, usado):
+            livre = total - usado
+            return livre / total * 100
+
+        print(percentual_livre(500, 425))  # 15.0
+        print(percentual_livre(200, 180))  # 10.0
+      lang: Python
+    - text:
+        pt: '`def` cria a função. `total` e `usado` são os **parâmetros**, nomes para os valores que chegam, na ordem em que você os passa. `return` entrega a resposta. Criar não executa nada: o código só roda quando você **chama** a função, com parênteses.'
+        en: '`def` creates the function. `total` and `usado` are the **parameters**, names for the values that come in, in the order you pass them. `return` hands over the answer. Creating it runs nothing: the code only runs when you **call** the function, with parentheses.'
+    - check:
+        id: python-funcoes-so-def
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Um arquivo tem só o `def` de uma função, sem nenhuma chamada. O que acontece ao rodar?
+          en: A file has only the `def` of a function, with no call. What happens when you run it?
+        options:
+          - id: nada
+            correct: true
+            text:
+              pt: Nada aparece, e não há erro
+              en: Nothing shows up, and there is no error
+          - id: uma-vez
+            text:
+              pt: A função roda uma vez, com os parâmetros vazios
+              en: The function runs once, with empty parameters
+            feedback:
+              pt: O def só guarda a receita. Ela roda quando alguém a chama.
+              en: def only stores the recipe. It runs when someone calls it.
+          - id: erro
+            text:
+              pt: Dá erro, porque faltam os valores
+              en: It gives an error, because the values are missing
+            feedback:
+              pt: Os valores só fazem falta na chamada. Sem chamada, não há o que conferir.
+              en: The values are only needed in a call. With no call, there is nothing to check.
+        explanation:
+          pt: Se um script "não faz nada", veja se você esqueceu de chamar a função. É um esquecimento comum.
+          en: If a script "does nothing", check whether you forgot to call the function. It is easy to forget.
+    - heading: { pt: Mostrar não é devolver, en: Printing is not returning }
+    - code: |-
+        def mostra_dobro(n):
+            print(n * 2)
+
+        def devolve_dobro(n):
+            return n * 2
+
+        a = mostra_dobro(5)   # mostra 10
+        b = devolve_dobro(5)  # não mostra nada
+        print(a, b)           # None 10
+      lang: Python
+    - text:
+        pt: '`print` põe o valor na tela, para uma pessoa ler. `return` entrega o valor ao programa, que pode guardar, somar ou comparar. Uma função que chega ao fim sem `return` devolve `None`, que quer dizer "nenhum valor".'
+        en: '`print` puts the value on the screen, for a person to read. `return` hands the value to the program, which can store, add or compare it. A function that reaches its end without a `return` gives back `None`, which means "no value".'
+    - warning:
+        pt: 'O `return` também encerra a função. O que vier depois dele, no mesmo bloco, nunca roda.'
+        en: '`return` also ends the function. Whatever comes after it, in the same block, never runs.'
+    - check:
+        id: python-funcoes-sem-return
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: O que este código mostra?
+          en: What does this code print?
+        code: |-
+          def soma(a, b):
+              resultado = a + b
+
+          print(soma(2, 3))
+        options:
+          - id: none
+            correct: true
+            code: None
+          - id: cinco
+            code: '5'
+            feedback:
+              pt: A conta foi feita, mas a função não entregou o resultado. Falta return resultado.
+              en: The math was done, but the function did not hand over the result. It is missing return resultado.
+          - id: erro
+            code: NameError
+            feedback:
+              pt: O programa roda até o fim. A função só não devolve nada.
+              en: The program runs to the end. The function just returns nothing.
+        explanation:
+          pt: Sem return, a resposta é None. Se um None aparecer onde você esperava um número, procure um return esquecido.
+          en: Without return, the answer is None. If a None shows up where you expected a number, look for a forgotten return.
+    - heading: { pt: Um valor que já vem pronto, en: A value that comes ready }
+    - code: |-
+        def esta_critico(uso, limite=90):
+            return uso >= limite
+
+        print(esta_critico(85))             # False
+        print(esta_critico(85, limite=80))  # True
+      lang: Python
+    - text:
+        pt: 'Com `limite=90`, quem chama pode deixar o limite de fora. Se a regra mudar, você troca um número em um lugar. E note que `uso >= limite` já é `True` ou `False`, então dá para devolver direto, sem `if`.'
+        en: 'With `limite=90`, the caller can leave the limit out. If the rule changes, you change one number in one place. And notice that `uso >= limite` is already `True` or `False`, so you can return it directly, with no `if`.'
+    - text:
+        pt: 'O que nasce dentro da função fica dentro dela. A variável `livre`, do primeiro exemplo, não existe do lado de fora: usá-la ali dá `NameError`. O que precisa sair, sai pelo `return`.'
+        en: 'What is created inside the function stays inside it. The variable `livre`, from the first example, does not exist outside: using it there gives a `NameError`. What needs to get out goes through `return`.'
+    - tip:
+        pt: 'Dê à função um nome que diga o que ela faz ou responde: `enviar_aviso`, `esta_critico`. Se o nome pede um "e", como `calcular_e_enviar`, talvez sejam duas funções.'
+        en: 'Give the function a name that says what it does or answers: `enviar_aviso` (send warning), `esta_critico` (is critical). If the name needs an "and", such as `calcular_e_enviar`, it may be two functions.'
+  practice:
+    - id: python-funcoes-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete a função que calcula a média, para o print mostrar 20.0.'
+        en: 'Fill in the function that works out the average, so the print shows 20.0.'
+      code: |-
+        [[1]] media(valores):
+            [[2]] sum(valores) / len(valores)
+
+        print(media([10, 20, 30]))
+      blanks:
+        - id: '1'
+          accept: [def]
+          near:
+            - answer: function
+              feedback:
+                pt: Essa palavra é de JavaScript. Em Python, uma função começa com def.
+                en: That word is JavaScript. In Python, a function starts with def.
+            - answer: func
+              feedback:
+                pt: Quase isso. Em Python, a palavra é def, de "definir".
+                en: Close. In Python, the word is def, short for "define".
+        - id: '2'
+          accept: [return]
+          near:
+            - answer: print
+              feedback:
+                pt: O print só poria o valor na tela. Quem o entrega a quem chamou é o return.
+                en: print would only put the value on the screen. return is what hands it to the caller.
+      wrongFeedback:
+        pt: Falta a palavra que cria a função ou a que entrega o resultado.
+        en: The word that creates the function or the one that hands over the result is missing.
+      explanation:
+        pt: def cria, return entrega. sum soma a lista e len diz quantos itens há, e a divisão dá a média.
+        en: def creates, return hands over. sum adds the list and len says how many items there are, and the division gives the average.
+    - id: python-funcoes-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte uma função que cria uma saudação. Depois, chame a função, guarde a resposta e mostre.
+        en: Build a function that creates a greeting. Then call the function, store the answer and print it.
+      lines:
+        - 'def saudacao(nome):'
+        - '    texto = f"Olá, {nome}!"'
+        - '    return texto'
+        - mensagem = saudacao("Ana")
+        - print(mensagem)
+      wrongFeedback:
+        pt: Primeiro a função inteira, com o return no fim. Só depois a chamada.
+        en: First the whole function, with return at the end. Only then the call.
+      explanation:
+        pt: O texto só existe dentro da função. O return leva o valor para fora, onde ele ganha o nome mensagem.
+        en: texto only exists inside the function. return takes the value outside, where it gets the name mensagem.
+    - id: python-funcoes-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada trecho ao papel dele.
+        en: Match each piece with its role.
+      pairs:
+        - id: criar
+          left: { code: 'def avisar(nome):' }
+          right:
+            {
+              text:
+                {
+                  pt: 'Cria a função, sem rodar nada',
+                  en: Creates the function without running anything,
+                },
+            }
+          feedback:
+            pt: Os dois-pontos no fim mostram que ali começa a receita da função.
+            en: The colon at the end shows that this is where the recipe starts.
+        - id: chamar
+          left: { code: avisar("Ana") }
+          right: { text: { pt: Executa a função com um valor, en: Runs the function with a value } }
+          feedback:
+            pt: Nome e parênteses, com o valor dentro, formam uma chamada.
+            en: The name and the parentheses, with the value inside, make a call.
+        - id: devolver
+          left: { code: return texto }
+          right:
+            {
+              text:
+                {
+                  pt: Entrega o resultado e encerra a função,
+                  en: Hands over the result and ends the function,
+                },
+            }
+          feedback:
+            pt: return é a saída da função, para o valor e para a execução.
+            en: return is the way out of the function, for the value and for the run.
+        - id: padrao
+          left: { code: 'def prazo(horas=48):' }
+          right:
+            {
+              text:
+                {
+                  pt: Cria a função com um valor padrão,
+                  en: Creates the function with a default value,
+                },
+            }
+          feedback:
+            pt: O =48 vale quando quem chama não informa as horas.
+            en: The =48 applies when the caller does not give the hours.
+      explanation:
+        pt: Criar, chamar e devolver são três momentos diferentes. Confundir os dois primeiros é o motivo de muito script que não faz nada.
+        en: Creating, calling and returning are three different moments. Mixing up the first two is why many scripts do nothing.
+    - id: python-funcoes-prazo-padrao
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        def prazo(prioridade, horas=48):
+            if prioridade == 1:
+                return 4
+            return horas
+
+        print(prazo(1), prazo(2), prazo(3, 72))
+      options:
+        - id: certo
+          correct: true
+          code: 4 48 72
+        - id: ultimo-return
+          code: 48 48 72
+          feedback:
+            pt: Com prioridade 1, o return 4 encerra a função. O segundo return nem é lido.
+            en: With priority 1, return 4 ends the function. The second return is never reached.
+        - id: ignora-valor
+          code: 4 48 48
+          feedback:
+            pt: Na última chamada, o 72 foi informado e toma o lugar do padrão.
+            en: In the last call, 72 was given and takes the place of the default.
+      explanation:
+        pt: O return dentro do if é um atalho de saída. Quem não entra no if segue até o último return, com o padrão ou com o valor informado.
+        en: The return inside the if is an early exit. Whatever does not enter the if goes on to the last return, with the default or with the given value.
+    - id: python-funcoes-bug-print
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O programa mostra 80 e depois para com `TypeError`, na comparação da linha 5. O erro de verdade está em outra linha. Qual?'
+        en: 'The program prints 80 and then stops with a `TypeError`, at the comparison on line 5. The real mistake is on another line. Which one?'
+      code: |-
+        def livre(total, usado):
+            print(total - usado)
+
+        sobra = livre(500, 420)
+        if sobra < 100:
+            print("Pouco espaço")
+      bugLine: 2
+      fix: '    return total - usado'
+      lineFeedback:
+        '4':
+          pt: A chamada está certa. O problema é o que a função entrega para sobra.
+          en: The call is right. The problem is what the function hands over to sobra.
+        '5':
+          pt: É aqui que o Python reclama, mas a comparação está certa. sobra chegou como None.
+          en: This is where Python complains, but the comparison is right. sobra arrived as None.
+      wrongFeedback:
+        pt: Esta linha está certa. Pergunte de onde vem o valor de sobra.
+        en: This line is right. Ask where the value of sobra comes from.
+      explanation:
+        pt: O 80 apareceu na tela, mas não voltou para o programa. sobra ficou None, e None não se compara com 100. A linha do erro nem sempre é a linha da causa.
+        en: The 80 showed up on the screen, but it did not come back to the program. sobra became None, and None cannot be compared with 100. The line of the error is not always the line of the cause.
+    - id: python-funcoes-escopo
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        limite = 90
+
+        def afrouxar():
+            limite = 95
+
+        afrouxar()
+        print(limite)
+      options:
+        - id: noventa
+          correct: true
+          code: '90'
+        - id: noventa-cinco
+          code: '95'
+          feedback:
+            pt: O limite de dentro é outra variável, que some quando a função termina.
+            en: The limite inside is another variable, which disappears when the function ends.
+        - id: none
+          code: None
+          feedback:
+            pt: A função devolve None, mas o print mostra a variável limite, não a resposta da função.
+            en: The function returns None, but the print shows the variable limite, not the answer of the function.
+      explanation:
+        pt: Guardar um valor dentro da função cria um nome só dela. Para mudar o de fora, devolva com return e escreva limite = afrouxar().
+        en: Storing a value inside the function creates a name of its own. To change the outer one, return it and write limite = afrouxar().
+    - id: python-funcoes-desenhar
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Em três lugares do seu script, você calcula a idade de um equipamento e decide se ele deve ser trocado. Que função você criaria? Diga o nome, os parâmetros e o que ela devolve.'
+        en: 'In three places of your script, you work out the age of a machine and decide whether it should be replaced. Which function would you create? Give its name, its parameters and what it returns.'
+      modelAnswer:
+        pt: 'Eu criaria `deve_trocar(ano_compra, ano_atual, limite=4)`, que devolve `True` ou `False`. O limite de anos fica como valor padrão, porque é a regra que mais muda. Assim, os três lugares só chamam a função dentro de um `if`, e a regra mora em um lugar. Prefiro devolver em vez de mostrar, para poder usar a resposta também em um relatório.'
+        en: 'I would create `deve_trocar(ano_compra, ano_atual, limite=4)` (should replace), which returns `True` or `False`. The limit in years is a default value, because it is the rule that changes most. That way, the three places just call the function inside an `if`, and the rule lives in one place. I would rather return than print, so I can also use the answer in a report.'
+      rubric:
+        - pt: Dá um nome que diz o que a função faz ou responde
+          en: Gives a name that says what the function does or answers
+        - pt: Recebe por parâmetro os dados que mudam de um equipamento para outro
+          en: Takes as parameters the data that changes from one machine to another
+        - pt: Devolve o resultado com return, em vez de só mostrar
+          en: Returns the result with return, instead of just printing it
+      explanation:
+        pt: Pensar no que entra e no que sai antes de escrever o código é metade do trabalho de criar uma boa função.
+        en: Thinking about what goes in and what comes out before writing the code is half of the work of creating a good function.
+    - id: python-funcoes-responde-rede
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Em outro script, a função `responde(ip)` devolve `True` quando o computador responde na rede. Qual linha avisa só sobre os que **não** respondem?'
+        en: 'In another script, the function `responde(ip)` returns `True` when the computer answers on the network. Which line warns only about the ones that do **not** answer?'
+      options:
+        - id: certo
+          correct: true
+          code: 'if not responde(ip):'
+        - id: sem-chamar
+          code: 'if not responde:'
+          feedback:
+            pt: Sem os parênteses, a função não é chamada. A própria função conta como True, e o aviso nunca apareceria.
+            en: Without the parentheses, the function is not called. The function itself counts as True, and the warning would never show up.
+        - id: texto
+          code: 'if responde(ip) == "False":'
+          feedback:
+            pt: '"False", entre aspas, é um texto. A comparação com o valor False nunca dá certo.'
+            en: '"False", in quotes, is a text. Comparing it with the value False never matches.'
+        - id: invertido
+          code: 'if responde(ip):'
+          feedback:
+            pt: Assim o aviso sai para quem está funcionando.
+            en: This way the warning goes to the ones that are working.
+      explanation:
+        pt: A função já entrega True ou False, então o if usa a resposta direto. O not inverte.
+        en: The function already gives True or False, so the if uses the answer directly. not flips it.
+    - id: python-funcoes-sensor-fahrenheit
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'Um sensor importado mede em Fahrenheit. O alerta deve sair acima de 27 graus Celsius. O que aparece?'
+        en: 'An imported sensor measures in Fahrenheit. The alert should go off above 27 degrees Celsius. What shows up?'
+      code: |-
+        def para_celsius(f):
+            return (f - 32) * 5 / 9
+
+        def alerta(f, limite=27):
+            return para_celsius(f) > limite
+
+        print(alerta(77), alerta(86))
+      options:
+        - id: certo
+          correct: true
+          code: False True
+        - id: sem-converter
+          code: True True
+          feedback:
+            pt: Isso seria comparar 77 e 86 direto com 27. A função alerta converte antes.
+            en: That would be comparing 77 and 86 directly with 27. The alerta function converts first.
+        - id: temperaturas
+          code: 25.0 30.0
+          feedback:
+            pt: Essas são as temperaturas em Celsius. O alerta devolve a resposta da comparação.
+            en: Those are the temperatures in Celsius. alerta returns the answer of the comparison.
+      explanation:
+        pt: 77 °F são 25 °C, abaixo do limite, e 86 °F são 30 °C, acima. Uma função pode chamar outra, e cada uma cuida de uma parte.
+        en: 77 °F is 25 °C, below the limit, and 86 °F is 30 °C, above it. A function can call another one, and each takes care of one part.
+  takeaways:
+    - pt: def cria a função. Ela só roda quando é chamada, com parênteses.
+      en: def creates the function. It only runs when called, with parentheses.
+    - pt: print mostra para uma pessoa. return entrega o valor ao programa.
+      en: print shows it to a person. return hands the value to the program.
+    - pt: Apareceu um None inesperado? Procure um return esquecido.
+      en: Got an unexpected None? Look for a forgotten return.
+    - pt: O que é criado dentro da função não existe fora dela.
+      en: What is created inside the function does not exist outside it.
+
+- id: python-dicionarios
+  topic: python
+  level: 3
+  group: { pt: Scripts que você reaproveita, en: Scripts you can reuse }
+  title:
+    pt: Achar valores pelo nome com dicionários
+    en: Find values by name with dictionaries
+  summary:
+    pt: Guarde dados com etiqueta, conte por categoria e trabalhe com registros.
+    en: Store labeled data, count by category and work with records.
+  objectives:
+    - pt: Criar um dicionário, ler e mudar valores pela chave
+      en: Create a dictionary, and read and change values by key
+    - pt: Lidar com chaves que podem não existir, usando get
+      en: Handle keys that may not exist, using get
+    - pt: Contar por categoria e percorrer uma lista de registros
+      en: Count by category and go through a list of records
+  intro:
+    pt: 'Alguém liga e diz o número do patrimônio: 1042. Você quer saber na hora de quem é, qual a sala e qual o modelo. Em uma lista, teria que olhar um por um até achar. Com um dicionário, você pede pela etiqueta e o Python vai direto.'
+    en: 'Someone calls and gives you the asset tag: 1042. You want to know right away whose it is, which room it is in and which model it is. In a list, you would have to look one by one until you find it. With a dictionary, you ask by the label and Python goes straight to it.'
+  content:
+    - heading: { pt: Cada valor com a sua etiqueta, en: Each value with its own label }
+    - code: |-
+        pc = {"modelo": "Latitude 5440", "sala": 201}
+        print(pc["sala"])   # 201
+
+        pc["sala"] = 305    # muda
+        pc["dono"] = "Ana"  # cria
+        print(pc)  # {'modelo': 'Latitude 5440', 'sala': 305, 'dono': 'Ana'}
+      lang: Python
+    - text:
+        pt: 'Um **dicionário** guarda pares de **chave** e **valor**, escritos entre `{ }`. Na lista você pede pela posição, no dicionário pede pela chave. Guardar em uma chave que já existe troca o valor. Em uma que não existe, cria. Por isso cada chave aparece uma vez só.'
+        en: 'A **dictionary** holds pairs of **key** and **value**, in braces `{ }`. In a list you ask by position, in a dictionary you ask by key. Storing under a key that exists replaces the value. Under one that does not, it creates it. That is why each key appears only once.'
+    - check:
+        id: python-dicionarios-guardar
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: O que este código mostra?
+          en: What does this code print?
+        code: |-
+          ramais = {"Ana": 230}
+          ramais["Bruno"] = 215
+          ramais["Ana"] = 240
+          print(ramais)
+        options:
+          - id: certo
+            correct: true
+            code: "{'Ana': 240, 'Bruno': 215}"
+          - id: duas-anas
+            code: "{'Ana': 230, 'Bruno': 215, 'Ana': 240}"
+            feedback:
+              pt: Uma chave não se repete. O 240 tomou o lugar do 230.
+              en: A key never repeats. 240 took the place of 230.
+          - id: erro
+            code: KeyError
+            feedback:
+              pt: O KeyError é para ler uma chave que não existe. Guardar em uma chave nova é permitido.
+              en: KeyError is for reading a key that does not exist. Storing under a new key is allowed.
+        explanation:
+          pt: Bruno entra como chave nova, e Ana só muda de valor, no mesmo lugar em que já estava.
+          en: Bruno comes in as a new key, and Ana only changes value, in the same place it already was.
+    - heading: { pt: Quando a chave pode faltar, en: When the key may be missing }
+    - code: |-
+        print(pc.get("garantia"))                  # None
+        print(pc.get("garantia", "sem registro"))  # sem registro
+        print("garantia" in pc)                    # False
+        print(pc["garantia"])                      # KeyError
+      lang: Python
+    - text:
+        pt: 'Com colchetes, ler uma chave que não existe para o programa. O `get` devolve `None` ou o segundo valor que você passar. E o `in` pergunta se a **chave** existe.'
+        en: 'With brackets, reading a key that does not exist stops the program. `get` gives back `None` or the second value you pass. And `in` asks whether the **key** exists.'
+    - warning:
+        pt: 'O `get` também esconde erro de digitação. `pc.get("slaa")` devolve `None`, como se a sala estivesse em branco. Use colchetes quando a chave **tem** que existir, e `get` quando ela **pode** faltar.'
+        en: '`get` also hides typos. `pc.get("slaa")` gives back `None`, as if the room were blank. Use brackets when the key **must** exist, and `get` when it **may** be missing.'
+    - check:
+        id: python-dicionarios-escolher-get
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Nem todo mundo tem ramal cadastrado. Qual linha mostra "sem ramal" nesses casos, sem parar o programa?'
+          en: 'Not everyone has a registered extension (ramal). Which line prints "sem ramal" in those cases, without stopping the program?'
+        options:
+          - id: get-padrao
+            correct: true
+            code: print(pessoa.get("ramal", "sem ramal"))
+          - id: get-simples
+            code: print(pessoa.get("ramal"))
+            feedback:
+              pt: Não para, mas mostra None. Falta dizer o que usar no lugar.
+              en: It does not stop, but it prints None. You still have to say what to use instead.
+          - id: colchetes
+            code: print(pessoa["ramal"])
+            feedback:
+              pt: Sem a chave, isso para o programa com KeyError.
+              en: Without the key, this stops the program with a KeyError.
+          - id: or
+            code: print(pessoa["ramal"] or "sem ramal")
+            feedback:
+              pt: Os colchetes são resolvidos primeiro, e o KeyError vem antes do or.
+              en: The brackets are worked out first, and the KeyError comes before the or.
+        explanation:
+          pt: O segundo valor do get é o plano B. Ele só aparece quando a chave não existe.
+          en: The second value in get is the plan B. It only shows up when the key does not exist.
+    - heading: { pt: Contar por categoria, en: Count by category }
+    - code: |-
+        tipos = ["rede", "senha", "rede", "rede"]
+        contagem = {}
+        for tipo in tipos:
+            contagem[tipo] = contagem.get(tipo, 0) + 1
+
+        for tipo, total in contagem.items():
+            print(tipo, total)
+      lang: Python
+      caption:
+        pt: 'Mostra "rede 3" e "senha 1", uma por linha.'
+        en: 'Prints "rede 3" and "senha 1", one per line.'
+    - text:
+        pt: 'Na primeira vez que um tipo aparece, o `get` devolve 0 e a conta vira 1. Nas seguintes, soma 1 ao que já havia. O `.items()` entrega a chave e o valor em cada volta. Sem ele, o `for` entrega só as chaves.'
+        en: 'The first time a type appears, `get` gives back 0 and the count becomes 1. After that, it adds 1 to what was there. `.items()` hands over the key and the value on each pass. Without it, `for` hands over only the keys.'
+    - heading: { pt: Uma lista de registros, en: A list of records }
+    - code: |-
+        chamados = [
+            {"id": 1, "sala": 201, "aberto": True},
+            {"id": 2, "sala": 105, "aberto": False},
+        ]
+        for c in chamados:
+            if c["aberto"]:
+                print(c["id"], c["sala"])  # 1 201
+      lang: Python
+    - tip:
+        pt: 'Esse formato vai aparecer sempre: cada dicionário é uma linha, e as chaves são as colunas. É assim que o Python lê um CSV com cabeçalho e o JSON que muitas APIs devolvem.'
+        en: 'You will keep running into this shape: each dictionary is a row, and the keys are the columns. It is how Python reads a CSV with a header and the JSON that many APIs return.'
+  practice:
+    - id: python-dicionarios-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: 'Com `estoque = {"mouse": 5, "cabo": 0}`, ligue cada expressão ao resultado.'
+        en: 'With `estoque = {"mouse": 5, "cabo": 0}` (stock), match each expression with its result.'
+      pairs:
+        - id: valor
+          left: { code: 'estoque["mouse"]' }
+          right: { code: '5' }
+          feedback:
+            pt: Colchetes com a chave devolvem o valor guardado nela.
+            en: Brackets with the key give back the value stored there.
+        - id: ausente
+          left: { code: 'estoque.get("fonte")' }
+          right: { code: None }
+          feedback:
+            pt: A chave não existe, e o get sem plano B devolve None.
+            en: The key does not exist, and get with no plan B gives back None.
+        - id: contem
+          left: { code: '"cabo" in estoque' }
+          right: { code: 'True' }
+          feedback:
+            pt: O in olha a chave. Ela existe, mesmo com valor 0.
+            en: in looks at the key. It exists, even with a value of 0.
+        - id: tamanho
+          left: { code: len(estoque) }
+          right: { code: '2' }
+          feedback:
+            pt: len conta os pares, não soma os valores.
+            en: len counts the pairs, it does not add the values.
+      explanation:
+        pt: Ter a chave com valor 0 e não ter a chave são situações diferentes. "Acabou o cabo" não é o mesmo que "nunca cadastramos fonte".
+        en: Having the key with a value of 0 and not having the key are different situations. "We are out of cables" is not the same as "we never registered power supplies".
+    - id: python-dicionarios-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete: mostre cada pessoa com o seu ramal e, no fim, "sem ramal" para o Caio.'
+        en: 'Fill in: print each person with their extension and, at the end, "sem ramal" (no extension) for Caio.'
+      code: |-
+        ramais = {"Ana": 230, "Bruno": 215}
+        for nome, ramal in ramais.[[1]]():
+            print(nome, ramal)
+        print(ramais.[[2]]("Caio", "sem ramal"))
+      blanks:
+        - id: '1'
+          accept: [items]
+          near:
+            - answer: values
+              feedback:
+                pt: values entrega só os ramais. O laço pede dois nomes, chave e valor.
+                en: values gives only the extensions. The loop asks for two names, key and value.
+            - answer: keys
+              feedback:
+                pt: keys entrega só os nomes. O laço pede dois, chave e valor.
+                en: keys gives only the names. The loop asks for two, key and value.
+        - id: '2'
+          accept: [get]
+          near:
+            - answer: find
+              feedback:
+                pt: Dicionário não tem find. Quem procura com um plano B é o get.
+                en: Dictionaries have no find. get is what looks up with a plan B.
+      wrongFeedback:
+        pt: Falta quem entrega chave e valor juntos ou quem procura sem dar erro.
+        en: The one that gives key and value together or the one that looks up without an error is missing.
+      explanation:
+        pt: items entrega os pares, um por volta. get procura uma chave e usa o segundo valor se ela não existir.
+        en: items gives the pairs, one per pass. get looks for a key and uses the second value if it does not exist.
+    - id: python-dicionarios-montar
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: Monte o programa que conta quantas vezes cada resultado aparece e mostra a contagem no fim.
+        en: Build the program that counts how many times each result appears and prints the count at the end.
+      lines:
+        - contagem = {}
+        - 'for r in ["ok", "erro", "ok"]:'
+        - '    antes = contagem.get(r, 0)'
+        - '    contagem[r] = antes + 1'
+        - print(contagem)
+      wrongFeedback:
+        pt: O dicionário vazio vem antes do laço. Dentro, primeiro leia o valor antigo e depois guarde o novo.
+        en: The empty dictionary comes before the loop. Inside, first read the old value and then store the new one.
+      explanation:
+        pt: "É o molde de contar com um dicionário no lugar do número. O resultado é {'ok': 2, 'erro': 1}."
+        en: "It is the counting pattern with a dictionary instead of a number. The result is {'ok': 2, 'erro': 1}."
+    - id: python-dicionarios-somar-tecnico
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O que este código mostra?
+        en: What does this code print?
+      code: |-
+        chamados = [
+            {"tecnico": "Ana", "minutos": 30},
+            {"tecnico": "Bia", "minutos": 10},
+            {"tecnico": "Ana", "minutos": 20},
+        ]
+        tempo = {}
+        for c in chamados:
+            nome = c["tecnico"]
+            tempo[nome] = tempo.get(nome, 0) + c["minutos"]
+        print(tempo)
+      options:
+        - id: certo
+          correct: true
+          code: "{'Ana': 50, 'Bia': 10}"
+        - id: ultimo
+          code: "{'Ana': 20, 'Bia': 10}"
+          feedback:
+            pt: Assim seria sem o get, só guardando os minutos. O get traz os 30 que a Ana já tinha.
+            en: That is what you get without get, just storing the minutes. get brings the 30 Ana already had.
+        - id: contagem
+          code: "{'Ana': 2, 'Bia': 1}"
+          feedback:
+            pt: Essa é a contagem de chamados, com + 1. Aqui se somam os minutos.
+            en: That is the count of tickets, with + 1. Here the minutes are added.
+      explanation:
+        pt: Trocar o + 1 pelos minutos transforma contagem em soma. É o que o GROUP BY com SUM faz no SQL.
+        en: Swapping + 1 for the minutes turns counting into adding. It is what GROUP BY with SUM does in SQL.
+    - id: python-dicionarios-bug-ausente
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O programa confere um pedido no estoque. Item sem cadastro devia aparecer com 0, mas o programa para com `KeyError`. Qual linha precisa mudar?'
+        en: 'The program checks an order against the stock. An unregistered item should show up with 0, but the program stops with a `KeyError`. Which line has to change?'
+      code: |-
+        estoque = {"mouse": 5, "teclado": 2}
+        pedido = ["mouse", "fonte"]
+        for item in pedido:
+            quantidade = estoque[item]
+            print(item, quantidade)
+      bugLine: 4
+      fix: '    quantidade = estoque.get(item, 0)'
+      lineFeedback:
+        '2':
+          pt: O pedido pode ter qualquer item. É o programa que precisa lidar com isso.
+          en: The order can have any item. It is the program that has to deal with it.
+        '5':
+          pt: Este print está certo. No caso da fonte, o programa para antes de chegar aqui.
+          en: This print is right. In the case of fonte (power supply), the program stops before getting here.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure quem lê uma chave que pode não existir.
+        en: This line is right. Look for what reads a key that may not exist.
+      explanation:
+        pt: Os colchetes exigem que a chave exista. Como o pedido pode trazer um item sem cadastro, o get com 0 é a escolha certa.
+        en: Brackets require the key to exist. Since the order may bring an unregistered item, get with 0 is the right choice.
+    - id: python-dicionarios-vf-for
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com `sala = {"id": 201, "andar": 2}`, o laço `for x in sala: print(x)` mostra 201 e 2.'
+        en: 'True or false: with `sala = {"id": 201, "andar": 2}`, the loop `for x in sala: print(x)` prints 201 and 2.'
+      answer: false
+      wrongFeedback:
+        pt: 'É falso. Aparecem as chaves: id e andar.'
+        en: 'It is false. The keys show up: id and andar.'
+      justifications:
+        - id: chaves
+          correct: true
+          text:
+            pt: O `for` direto no dicionário entrega as chaves
+            en: A plain `for` over a dictionary gives the keys
+        - id: pares
+          text:
+            pt: O `for` direto no dicionário entrega chave e valor juntos
+            en: A plain `for` over a dictionary gives key and value together
+          feedback:
+            pt: Para receber os dois, é preciso pedir sala.items().
+            en: To get both, you have to ask for sala.items().
+        - id: erro
+          text:
+            pt: Não dá para usar `for` em um dicionário
+            en: You cannot use `for` on a dictionary
+          feedback:
+            pt: Dá, sim. Só é preciso saber o que ele entrega em cada volta.
+            en: You can. You just need to know what it gives you on each pass.
+      explanation:
+        pt: Para os valores, use sala.values() ou busque sala[x] dentro do laço. Para os dois, sala.items().
+        en: For the values, use sala.values() or look up sala[x] inside the loop. For both, sala.items().
+    - id: python-dicionarios-lista-ou-dicionario
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Quando você usaria uma lista e quando usaria um dicionário? Dê um exemplo do suporte para cada um.'
+        en: 'When would you use a list and when would you use a dictionary? Give one example from support work for each.'
+      modelAnswer:
+        pt: 'Lista, quando tenho vários itens do mesmo tipo e a ordem importa ou vou passar por todos: a fila de chamados do dia. Dicionário, quando quero achar um valor por um nome ou código: o ramal de cada pessoa, ou o dono a partir do patrimônio. Os dois se combinam: uma lista de chamados em que cada chamado é um dicionário.'
+        en: "A list, when I have several items of the same kind and the order matters or I will go through all of them: the ticket queue of the day. A dictionary, when I want to find a value by a name or code: each person's extension, or the owner from the asset tag. They combine: a list of tickets in which each ticket is a dictionary."
+      rubric:
+        - pt: Liga a lista à ordem ou a percorrer todos os itens
+          en: Connects the list with order or with going through every item
+        - pt: Liga o dicionário a achar um valor pela chave
+          en: Connects the dictionary with finding a value by its key
+        - pt: Dá um exemplo que combina com cada um
+          en: Gives an example that fits each one
+      explanation:
+        pt: 'A pergunta que decide é como você vai procurar depois: "o próximo da fila" ou "o da Ana".'
+        en: 'The question that decides is how you will look things up later: "the next in line" or "Ana''s".'
+    - id: python-dicionarios-discos
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'Agora a resposta de uma ferramenta de monitoramento, com uma lista dentro do dicionário. O que aparece?'
+        en: 'Now the answer from a monitoring tool, with a list inside the dictionary. What shows up?'
+      code: |-
+        servidor = {
+            "nome": "srv-01",
+            "discos": [
+                {"letra": "C", "livre": 12},
+                {"letra": "D", "livre": 300},
+            ],
+        }
+        for disco in servidor["discos"]:
+            if disco["livre"] < 50:
+                print(servidor["nome"], disco["letra"])
+      options:
+        - id: certo
+          correct: true
+          code: srv-01 C
+        - id: outro
+          code: srv-01 D
+          feedback:
+            pt: O D tem 300 livres, e 300 não é menor que 50.
+            en: D has 300 free, and 300 is not below 50.
+        - id: valor
+          code: srv-01 12
+          feedback:
+            pt: O print pede a letra do disco, não o espaço livre.
+            en: The print asks for the letter of the disk, not the free space.
+        - id: erro
+          code: KeyError
+          feedback:
+            pt: Todas as chaves usadas existem. "discos" está no servidor, "letra" e "livre" estão em cada disco.
+            en: Every key used exists. "discos" is in the server, "letra" and "livre" are in each disk.
+      explanation:
+        pt: Vá por camadas. servidor["discos"] é uma lista, cada item dela é um dicionário, e disco["letra"] é um texto.
+        en: Go layer by layer. servidor["discos"] is a list, each of its items is a dictionary, and disco["letra"] is a text.
+    - id: python-dicionarios-bug-agrupar
+      type: find-bug
+      difficulty: 5
+      aiGenerated: true
+      prompt:
+        pt: '`sala_de` diz a sala de cada computador. Uma IA escreveu este código para fazer o contrário: listar os computadores de cada sala. A 201 tem o 1 e o 3, mas só o 3 aparece. Qual linha tem o erro?'
+        en: '`sala_de` gives the room of each computer. An AI wrote this code to do the reverse: list the computers in each room. Room 201 has 1 and 3, but only 3 shows up. Which line has the mistake?'
+      code: |-
+        sala_de = {1: 201, 2: 105, 3: 201}
+        por_sala = {}
+        for pc, sala in sala_de.items():
+            por_sala[sala] = []
+            por_sala[sala].append(pc)
+        print(por_sala)
+      bugLine: 4
+      fix: '    por_sala[sala] = por_sala.get(sala, [])'
+      lineFeedback:
+        '2':
+          pt: O dicionário vazio está no lugar certo, antes do laço.
+          en: The empty dictionary is in the right place, before the loop.
+        '3':
+          pt: O laço está certo. Cada volta entrega um computador e a sala dele.
+          en: The loop is right. Each pass gives a computer and its room.
+        '5':
+          pt: O append está certo e põe o computador na lista. O problema é o que havia na lista antes dele.
+          en: The append is right and puts the computer in the list. The problem is what was in the list before it.
+      wrongFeedback:
+        pt: Esta linha está certa. Acompanhe a sala 201 na primeira e na terceira volta.
+        en: This line is right. Follow room 201 on the first and the third pass.
+      explanation:
+        pt: Na terceira volta, a linha 4 troca a lista [1] por uma vazia. A correção reaproveita a lista que já existe e só usa uma vazia na primeira vez. É o mesmo truque do get(tipo, 0).
+        en: On the third pass, line 4 replaces the list [1] with an empty one. The fix reuses the list that already exists and only uses an empty one the first time. It is the same trick as get(tipo, 0).
+  takeaways:
+    - pt: Lista se acessa pela posição, dicionário pela chave.
+      en: You reach a list by position and a dictionary by key.
+    - pt: Colchetes exigem que a chave exista. get aceita que ela falte e tem plano B.
+      en: Brackets require the key to exist. get accepts that it may be missing and has a plan B.
+    - pt: Para contar ou somar por categoria, use d[chave] = d.get(chave, 0) + valor.
+      en: To count or add by category, use d[key] = d.get(key, 0) + value.
+    - pt: Uma lista de dicionários é uma tabela. Cada dicionário é uma linha.
+      en: A list of dictionaries is a table. Each dictionary is a row.
+
+- id: python-arquivos-erros
+  topic: python
+  level: 4
+  group: { pt: Scripts que você reaproveita, en: Scripts you can reuse }
+  title:
+    pt: Ler arquivos e lidar com o que dá errado
+    en: Read files and handle what goes wrong
+  summary:
+    pt: Leia logs e planilhas CSV, grave resultados e trate os erros que você já espera.
+    en: Read logs and CSV spreadsheets, save results and handle the errors you already expect.
+  objectives:
+    - pt: Ler um arquivo de texto linha por linha
+      en: Read a text file line by line
+    - pt: Ler um CSV com cabeçalho e converter os valores
+      en: Read a CSV with a header and convert the values
+    - pt: Tratar erros esperados com try e except, sem esconder os outros
+      en: Handle expected errors with try and except, without hiding the others
+  intro:
+    pt: 'Toda sexta, o sistema exporta os chamados em CSV, e alguém passa meia hora somando os minutos de cada técnico. Um script faz isso em segundos. Até o dia em que uma célula vem vazia ou o arquivo chega com outro nome, e o script quebra na frente da chefia. Dá para prever os dois casos.'
+    en: 'Every Friday, the system exports the tickets as CSV, and someone spends half an hour adding up the minutes of each technician. A script does it in seconds. Until the day a cell comes empty or the file arrives with another name, and the script breaks in front of the boss. You can plan for both.'
+  content:
+    - heading: { pt: Um arquivo é uma fila de linhas, en: A file is a queue of lines }
+    - code: |-
+        with open("servidor.log", encoding="utf-8") as arquivo:
+            for linha in arquivo:
+                if "ERRO" in linha:
+                    print(linha.strip())
+      lang: Python
+      caption:
+        pt: Mostra só as linhas do log que contêm ERRO.
+        en: Prints only the lines of the log that contain ERRO.
+    - text:
+        pt: '`open` abre o arquivo e `with` garante que ele será fechado no fim, mesmo se algo der errado no meio. O `for` entrega uma linha por vez. Cada linha traz no fim uma quebra invisível, o `\n`, e o `strip()` tira esses espaços das pontas.'
+        en: '`open` opens the file and `with` makes sure it is closed at the end, even if something goes wrong halfway. `for` gives you one line at a time. Each line brings an invisible line break at the end, the `\n`, and `strip()` removes that whitespace from both ends.'
+    - text:
+        pt: 'O segundo valor do `open` é o modo: `"r"` lê e é o padrão, `"w"` escreve um arquivo novo e `"a"` acrescenta no fim. O `encoding="utf-8"` protege os acentos, que podem sair trocados se o Python usar outra codificação.'
+        en: 'The second value of `open` is the mode: `"r"` reads and is the default, `"w"` writes a new file and `"a"` adds to the end. `encoding="utf-8"` protects accented letters, which may come out garbled if Python uses another encoding.'
+    - warning:
+        pt: 'Abrir com `"w"` **esvazia** o arquivo na hora, antes de você escrever qualquer coisa. Se havia algo ali, já era.'
+        en: 'Opening with `"w"` **empties** the file right away, before you write anything. If there was something in it, it is gone.'
+    - check:
+        id: python-arquivos-erros-modo-certo
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O script roda todo dia e deve somar uma linha a `historico.txt`, sem perder as anteriores. Como abrir?'
+          en: 'The script runs every day and should add one line to `historico.txt` without losing the previous ones. How do you open it?'
+        options:
+          - id: a
+            correct: true
+            code: open("historico.txt", "a", encoding="utf-8")
+          - id: w
+            code: open("historico.txt", "w", encoding="utf-8")
+            feedback:
+              pt: O "w" começaria do zero todo dia. Só a última linha ficaria.
+              en: '"w" would start from scratch every day. Only the last line would remain.'
+          - id: r
+            code: open("historico.txt", "r", encoding="utf-8")
+            feedback:
+              pt: O "r" só lê. Tentar escrever com ele dá erro.
+              en: '"r" only reads. Trying to write with it gives an error.'
+          - id: sem-modo
+            code: open("historico.txt", encoding="utf-8")
+            feedback:
+              pt: Sem modo, vale o "r", que só lê.
+              en: With no mode, "r" applies, which only reads.
+        explanation:
+          pt: O "a" vem de "append", acrescentar. Ele cria o arquivo se não existir e escreve sempre no fim.
+          en: The "a" stands for append. It creates the file if it does not exist and always writes at the end.
+    - heading: { pt: Uma planilha em CSV, en: A spreadsheet as CSV }
+    - code: |-
+        id,tecnico,minutos
+        1,Ana,30
+        2,Bruno,
+        3,Ana,20
+      lang: CSV
+      caption:
+        pt: O arquivo chamados.csv. O chamado 2 veio sem os minutos.
+        en: The chamados.csv file. Ticket 2 came without the minutes.
+    - code: |-
+        import csv
+
+        with open("chamados.csv", newline="", encoding="utf-8") as arquivo:
+            for linha in csv.DictReader(arquivo):
+                print(linha["tecnico"], linha["minutos"])
+      lang: Python
+    - text:
+        pt: 'O `DictReader` usa a primeira linha como nome das colunas e entrega cada linha como um dicionário. Todo valor chega como **texto**: `"30"`, `"20"` e, na célula vazia, `""`. O `newline=""` deixa as quebras de linha por conta do módulo `csv`.'
+        en: '`DictReader` uses the first line as the column names and gives you each row as a dictionary. Every value arrives as **text**: `"30"`, `"20"` and, for the empty cell, `""`. `newline=""` leaves the line breaks to the `csv` module.'
+    - tip:
+        pt: 'O Excel em português costuma separar as colunas com ponto e vírgula. Nesse caso, escreva `csv.DictReader(arquivo, delimiter=";")`.'
+        en: 'Excel in Portuguese usually separates the columns with semicolons. In that case, write `csv.DictReader(arquivo, delimiter=";")`.'
+    - heading: { pt: Prever o que dá errado, en: Plan for what goes wrong }
+    - code: |-
+        try:
+            minutos = int(linha["minutos"])
+        except ValueError:
+            minutos = 0
+            print("Sem tempo no chamado", linha["id"])
+      lang: Python
+    - text:
+        pt: 'O Python tenta o bloco do `try`. Se surgir um `ValueError`, ele larga o bloco ali mesmo, roda o `except` e segue em frente. Outros erros comuns com arquivos: `FileNotFoundError`, quando o arquivo não existe, e `KeyError`, quando a coluna tem outro nome.'
+        en: 'Python tries the `try` block. If a `ValueError` comes up, it leaves the block right there, runs the `except` and moves on. Other common errors with files: `FileNotFoundError`, when the file does not exist, and `KeyError`, when the column has another name.'
+    - check:
+        id: python-arquivos-erros-ordem-try
+        type: predict-output
+        difficulty: 3
+        prompt:
+          pt: O que aparece, na ordem?
+          en: What shows up, in order?
+        code: |-
+          try:
+              print("A")
+              int("")
+              print("B")
+          except ValueError:
+              print("C")
+          print("D")
+        options:
+          - id: acd
+            correct: true
+            code: A C D
+          - id: abcd
+            code: A B C D
+            feedback:
+              pt: O erro na linha do int interrompe o try. O print("B") é pulado.
+              en: The error on the int line interrupts the try. print("B") is skipped.
+          - id: ac
+            code: A C
+            feedback:
+              pt: Depois do except, o programa continua normalmente. O D aparece.
+              en: After the except, the program goes on as usual. D shows up.
+          - id: cd
+            code: C D
+            feedback:
+              pt: O que rodou antes do erro não é desfeito. O A já estava na tela.
+              en: What ran before the error is not undone. A was already on the screen.
+        explanation:
+          pt: O try roda até o erro, o except assume e a vida segue. Por isso, ponha no try só a linha que pode falhar.
+          en: try runs up to the error, except takes over and life goes on. So put in the try only the line that may fail.
+    - warning:
+        pt: 'Nunca use `except:` sozinho com `pass`. Ele engole **qualquer** erro, até um nome de variável digitado errado, e o relatório sai incompleto sem ninguém saber. Diga qual erro você espera e deixe um aviso.'
+        en: 'Never use a bare `except:` with `pass`. It swallows **any** error, even a mistyped variable name, and the report comes out incomplete without anyone knowing. Say which error you expect and leave a message.'
+  practice:
+    - id: python-arquivos-erros-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete para mostrar cada nome do arquivo, sem linhas em branco entre eles.'
+        en: 'Fill in to print each name in the file, with no blank lines between them.'
+      code: |-
+        [[1]] open("nomes.txt", encoding="utf-8") as arquivo:
+            [[2]] linha in arquivo:
+                print(linha.[[3]]())
+      blanks:
+        - id: '1'
+          accept: [with]
+          near:
+            - answer: try
+              feedback:
+                pt: O try trata erros. Quem abre e fecha o arquivo é o with.
+                en: try handles errors. with is what opens and closes the file.
+        - id: '2'
+          accept: [for]
+          near:
+            - answer: if
+              feedback:
+                pt: Com if não há repetição. Para cada linha, use for.
+                en: With if there is no repetition. For each line, use for.
+        - id: '3'
+          accept: [strip, rstrip]
+          near:
+            - answer: split
+              feedback:
+                pt: O split divide o texto em uma lista. Para limpar as pontas, strip.
+                en: split breaks the text into a list. To clean the ends, strip.
+            - answer: trim
+              feedback:
+                pt: Trim é de outras linguagens. Em Python, é strip.
+                en: Trim belongs to other languages. In Python, it is strip.
+      wrongFeedback:
+        pt: Abra com garantia de fechar, passe por cada linha e tire a quebra do fim.
+        en: Open it with a guarantee of closing, go through each line and remove the break at the end.
+      explanation:
+        pt: Sem o strip, cada linha leva a própria quebra e o print põe outra, por isso aparecem linhas em branco.
+        en: Without strip, each line carries its own break and print adds another, which is why blank lines show up.
+    - id: python-arquivos-erros-pares-erros
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada situação ao erro que o Python mostra.
+        en: Match each situation with the error Python shows.
+      pairs:
+        - id: arquivo
+          left:
+            {
+              text:
+                {
+                  pt: O CSV desta semana ainda não foi exportado,
+                  en: This week's CSV has not been exported yet,
+                },
+            }
+          right: { code: FileNotFoundError }
+          feedback:
+            pt: Em inglês, "file not found" é "arquivo não encontrado".
+            en: The name says it. The file was not found.
+        - id: valor
+          left:
+            {
+              text:
+                {
+                  pt: 'A célula de minutos diz "meia hora" e vai para o int',
+                  en: 'The minutes cell says "meia hora" (half an hour) and goes into int',
+                },
+            }
+          right: { code: ValueError }
+          feedback:
+            pt: O int recebeu um texto, o que é permitido, mas o valor dele não é um número.
+            en: int got a text, which is allowed, but its value is not a number.
+        - id: chave
+          left:
+            {
+              text:
+                {
+                  pt: A coluna virou "tempo" e o script pede "minutos",
+                  en: The column became "tempo" and the script asks for "minutos",
+                },
+            }
+          right: { code: KeyError }
+          feedback:
+            pt: A linha é um dicionário, e a chave pedida não existe mais nele.
+            en: The row is a dictionary, and the key you asked for is no longer in it.
+        - id: tipo
+          left:
+            {
+              text:
+                {
+                  pt: 'O total, um número, recebe os minutos sem conversão',
+                  en: 'The total, a number, gets the minutes with no conversion',
+                },
+            }
+          right: { code: TypeError }
+          feedback:
+            pt: Somar número com texto mistura tipos.
+            en: Adding a number and a text mixes types.
+      explanation:
+        pt: O nome do erro já diz por onde começar. Leia a última linha da mensagem antes de mexer no código.
+        en: The name of the error already tells you where to start. Read the last line of the message before touching the code.
+    - id: python-arquivos-erros-montar
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: Monte o trecho que mostra o conteúdo de um arquivo ou, se ele não existir, avisa.
+        en: Build the snippet that prints the contents of a file or, if it does not exist, says so.
+      lines:
+        - 'try:'
+        - '    with open("config.txt", encoding="utf-8") as arquivo:'
+        - '        print(arquivo.read())'
+        - 'except FileNotFoundError:'
+        - '    print("Arquivo não encontrado")'
+      wrongFeedback:
+        pt: O recuo ajuda. O que tem mais espaços fica dentro da linha acima dele.
+        en: The indentation helps. Whatever has more spaces goes inside the line above it.
+      explanation:
+        pt: Abrir é o que pode falhar, então o open fica no try. O read devolve o arquivo inteiro em um texto só.
+        en: Opening is what may fail, so open goes in the try. read returns the whole file as a single text.
+    - id: python-arquivos-erros-modo-w
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O arquivo não existe quando o programa começa. O que o print mostra?'
+        en: 'The file does not exist when the program starts. What does the print show?'
+      code: |-
+        with open("log.txt", "w", encoding="utf-8") as f:
+            f.write("início ")
+        with open("log.txt", "w", encoding="utf-8") as f:
+            f.write("meio ")
+        with open("log.txt", "a", encoding="utf-8") as f:
+            f.write("fim")
+        with open("log.txt", encoding="utf-8") as f:
+            print(f.read())
+      options:
+        - id: certo
+          correct: true
+          code: meio fim
+        - id: tudo
+          code: início meio fim
+          feedback:
+            pt: O segundo "w" esvaziou o arquivo, e "início" se perdeu.
+            en: The second "w" emptied the file, and "início" was lost.
+        - id: ultimo
+          code: fim
+          feedback:
+            pt: O último modo é "a", que mantém o que já estava lá.
+            en: The last mode is "a", which keeps what was already there.
+      explanation:
+        pt: Cada "w" recomeça do zero, e o "a" continua de onde parou. Trocar um pelo outro apaga histórico sem avisar.
+        en: Each "w" starts from scratch, and "a" picks up where it left off. Swapping one for the other deletes history without a warning.
+    - id: python-arquivos-erros-bug-quebra
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'O arquivo tem um usuário por linha, e "bruno" está no meio dele. Mesmo assim, o programa nunca mostra "Bloqueado". Qual linha tem o erro?'
+        en: 'The file has one user per line, and "bruno" is in the middle of it. Even so, the program never prints "Bloqueado" (blocked). Which line has the mistake?'
+      code: |-
+        with open("bloqueados.txt", encoding="utf-8") as arquivo:
+            for linha in arquivo:
+                if linha == "bruno":
+                    print("Bloqueado")
+      bugLine: 3
+      fix: '        if linha.strip() == "bruno":'
+      lineFeedback:
+        '1':
+          pt: O arquivo abre sem problema, no modo de leitura. Se não abrisse, haveria uma mensagem de erro.
+          en: The file opens without a problem, in read mode. If it did not, there would be an error message.
+        '2':
+          pt: O laço passa por todas as linhas. Pense no que cada linha traz além do nome.
+          en: The loop goes through every line. Think about what each line brings besides the name.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure onde um caractere invisível faria diferença.
+        en: This line is right. Look for where an invisible character would make a difference.
+      explanation:
+        pt: A linha lida é "bruno\n", com a quebra no fim, e isso é diferente de "bruno". Para enxergar o que não aparece, use print(repr(linha)).
+        en: The line read is "bruno\n", with the break at the end, and that is different from "bruno". To see what does not show, use print(repr(linha)).
+    - id: python-arquivos-erros-vf-except
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: se a coluna `minutos` não existir no CSV, `except ValueError` evita que o programa pare.'
+        en: 'True or false: if the `minutos` column does not exist in the CSV, `except ValueError` keeps the program from stopping.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A coluna que falta gera KeyError, e ele passa direto.
+        en: It is false. The missing column raises a KeyError, and that goes straight through.
+      justifications:
+        - id: so-o-citado
+          correct: true
+          text:
+            pt: O `except` só trata o tipo de erro que ele cita
+            en: '`except` only handles the type of error it names'
+        - id: qualquer
+          text:
+            pt: Qualquer `except` trata todos os erros do bloco
+            en: Any `except` handles every error in the block
+          feedback:
+            pt: Isso vale para o except sem nome nenhum. Com um nome, os outros erros continuam parando o programa.
+            en: That is true for an except with no name. With a name, the other errors still stop the program.
+        - id: vazio
+          text:
+            pt: Uma coluna que falta vira texto vazio, e o `int` trata
+            en: A missing column becomes empty text, and `int` handles it
+          feedback:
+            pt: A célula vazia vira texto vazio. A coluna que não existe nem chega a ter valor.
+            en: An empty cell becomes empty text. A column that does not exist never gets a value.
+      explanation:
+        pt: E é bom que pare. Uma coluna com outro nome afeta todas as linhas, e um relatório todo zerado seria pior que uma mensagem de erro.
+        en: And it is good that it stops. A renamed column affects every row, and a report full of zeros would be worse than an error message.
+    - id: python-arquivos-erros-except-vazio
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'O relatório de um colega sempre mostra menos minutos do que o sistema. No código, a conversão está dentro de `try`, com `except: pass`. O que pode estar acontecendo, e o que você mudaria?'
+        en: "A colleague's report always shows fewer minutes than the system. In the code, the conversion is inside a `try`, with `except: pass`. What may be happening, and what would you change?"
+      modelAnswer:
+        pt: 'As linhas que falham na conversão estão sendo puladas em silêncio. Pode ser célula vazia, "30 min" escrito por extenso ou "1,5" com vírgula. Eu trocaria por `except ValueError`, mostrando o id do chamado e o valor lido, e contaria quantas linhas ficaram de fora. Com essa lista, dá para corrigir os dados ou a conversão. Outros erros voltariam a aparecer, como devem.'
+        en: 'The rows that fail to convert are being skipped in silence. It may be an empty cell, "30 min" typed in words or "1,5" with a comma. I would change it to `except ValueError`, printing the ticket id and the value read, and count how many rows were left out. With that list, you can fix the data or the conversion. Other errors would show up again, as they should.'
+      rubric:
+        - pt: Diz que linhas com problema são puladas sem aviso
+          en: Says that rows with problems are skipped with no warning
+        - pt: Troca o except vazio por um erro específico
+          en: Replaces the bare except with a specific error
+        - pt: Mostra ou conta as linhas que ficaram de fora
+          en: Prints or counts the rows that were left out
+      explanation:
+        pt: Um script que falha em silêncio é pior que um que para, porque alguém toma decisões com o número errado.
+        en: A script that fails in silence is worse than one that stops, because someone makes decisions with the wrong number.
+    - id: python-arquivos-erros-media-sensores
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'Outros dados: a temperatura de três salas, com uma leitura que falhou. Qual é a **última** linha mostrada?'
+        en: 'Different data: the temperature of three rooms, with one failed reading. Which is the **last** line printed?'
+      code: |-
+        leituras = ["21", "falha", "25"]
+        soma = 0
+        validas = 0
+        for texto in leituras:
+            try:
+                soma += int(texto)
+                validas += 1
+            except ValueError:
+                print("Ignorada:", texto)
+        print(soma / validas)
+      options:
+        - id: certo
+          correct: true
+          code: '23.0'
+        - id: divide-tres
+          code: '15.333333333333334'
+          feedback:
+            pt: Isso é 46 dividido por 3. A leitura que falhou não chegou a validas += 1.
+            en: That is 46 divided by 3. The failed reading never got to validas += 1.
+        - id: ignorada
+          code: 'Ignorada: falha'
+          feedback:
+            pt: Essa linha aparece antes. O except não encerra o laço nem o programa.
+            en: That line shows up earlier. The except ends neither the loop nor the program.
+      explanation:
+        pt: O erro na conversão pula o resto do try, então a contagem só sobe nas leituras boas. São 46 divididos por 2.
+        en: The conversion error skips the rest of the try, so the count only goes up for good readings. That is 46 divided by 2.
+    - id: python-arquivos-erros-relatorio
+      type: fill-code
+      difficulty: 5
+      prompt:
+        pt: 'Junte tudo. O CSV do inventário vem do Excel, separado por **ponto e vírgula**, com as colunas `sala` e `valor`, em números inteiros. Complete a soma do valor por sala.'
+        en: 'Put it all together. The inventory CSV comes from Excel, separated by **semicolons**, with the columns `sala` (room) and `valor` (value), in whole numbers. Fill in the sum of the value per room.'
+      code: |-
+        import csv
+
+        total = {}
+        with open("itens.csv", newline="", encoding="utf-8") as f:
+            for linha in csv.DictReader(f, delimiter=[[1]]):
+                sala = linha["sala"]
+                valor = [[2]](linha["valor"])
+                total[sala] = total.[[3]](sala, 0) + valor
+        print(total)
+      blanks:
+        - id: '1'
+          accept: ['";"', "';'"]
+          near:
+            - answer: ;
+              feedback:
+                pt: O separador é um texto, então precisa de aspas.
+                en: The separator is a text, so it needs quotes.
+            - answer: '","'
+              feedback:
+                pt: A vírgula é o padrão. Este arquivo usa ponto e vírgula.
+                en: The comma is the default. This file uses semicolons.
+        - id: '2'
+          accept: [int, float]
+          near:
+            - answer: str
+              feedback:
+                pt: O valor já é texto. Para somar, transforme em número.
+                en: The value is already text. To add it, turn it into a number.
+        - id: '3'
+          accept: [get]
+          near:
+            - answer: items
+              feedback:
+                pt: items entrega todos os pares. Aqui você procura uma sala, com 0 como plano B.
+                en: items gives every pair. Here you look up one room, with 0 as plan B.
+      wrongFeedback:
+        pt: Pense no separador do arquivo, no tipo do valor lido e em uma sala que aparece pela primeira vez.
+        en: Think about the separator of the file, the type of the value read and a room that appears for the first time.
+      explanation:
+        pt: Três ideias em uma linha de trabalho real. Ler com o separador certo, converter o texto antes da conta e somar por chave.
+        en: Three ideas in one piece of real work. Read with the right separator, convert the text before the math and add up by key.
+  takeaways:
+    - pt: Abra arquivos com with e encoding="utf-8". O with fecha para você.
+      en: Open files with with and encoding="utf-8". with closes them for you.
+    - pt: '"w" esvazia o arquivo ao abrir. "a" acrescenta no fim.'
+      en: '"w" empties the file when it opens it. "a" adds to the end.'
+    - pt: Tudo que vem de um CSV é texto, e uma célula vazia é "".
+      en: Everything that comes from a CSV is text, and an empty cell is "".
+    - pt: Trate o erro que você espera, pelo nome, e deixe um aviso. Nunca um except vazio.
+      en: Handle the error you expect, by name, and leave a message. Never a bare except.

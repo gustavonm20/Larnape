@@ -1,4 +1,7 @@
-/** Placeholder for screens of later phases: says what the screen will do and when. */
+/**
+ * Screens of later phases: what each will do and when. They stay out of the menu,
+ * which has only what works today (docs/adr/0023), and are listed in /em-breve.
+ */
 import { Link } from 'react-router';
 import { COMING_SOON } from '../../app/navigation.ts';
 import { Clapper } from '../../components/brand/Brand.tsx';
@@ -6,6 +9,34 @@ import { Badge } from '../../components/ui/Card.tsx';
 import { PageHeader, Strip } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
+
+export function ComingSoonIndexPage() {
+  const { t } = useI18n();
+  usePageTitle('Em breve');
+  return (
+    <div className="max-w-3xl space-y-8">
+      <PageHeader
+        title={t('Em breve')}
+        lead={t('O que ainda vai chegar. O menu mostra só o que já funciona.')}
+      />
+      <ul className="grid gap-2">
+        {Object.entries(COMING_SOON).map(([path, page]) => (
+          <Strip
+            as="li"
+            key={path}
+            pending
+            title={
+              <Link to={path} className="inline-flex min-h-11 items-center">
+                {t(page.title)}
+              </Link>
+            }
+            detail={t(page.description)}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function ComingSoonPage({ path }: { path: string }) {
   const page = COMING_SOON[path];
@@ -35,8 +66,8 @@ export function ComingSoonPage({ path }: { path: string }) {
       </ul>
 
       <p className="text-sm text-muted">
-        {t('Enquanto isso, o seu roteiro já mostra as temporadas e os marcos com datas reais.')}{' '}
-        <Link to="/roteiro">{t('Abrir o seu roteiro')}</Link>
+        {t('Enquanto isso, o seu plano já mostra as metas e as datas.')}{' '}
+        <Link to="/roteiro">{t('Abrir o seu plano')}</Link>
       </p>
     </div>
   );

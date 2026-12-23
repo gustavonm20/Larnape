@@ -1,8 +1,7 @@
 /**
- * Sala de edição (review of mistakes, Phase 2.5): every exercise whose latest
- * answer was wrong is a take to redo. A right retake clears it. Each mistake is
- * also a card in the Ensaios, so it comes back on its own schedule.
- * Nothing here is a failure: a take that went wrong is just a take to redo.
+ * Refazer erros (Phase 2.5): every exercise whose latest answer was wrong. A right
+ * answer takes it off the list. Each mistake is also a card in the Revisão, so it
+ * comes back on its own schedule.
  */
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -13,14 +12,15 @@ import { PageHeader, Strip } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { playCue } from '../../lib/audio.ts';
 import { api, errorMessage, queryKeys, useActivePerson } from '../../lib/api.ts';
+import { topicLabel, topicSeries } from '../../lib/topics.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import type { EditRoomItem } from '../../../../shared/schemas/practice.ts';
 import { Exercise } from '../player/Exercise.tsx';
 import { attemptOf, useStudySession } from '../player/session.ts';
-import { topicLabel, topicTone } from '../review/parts.tsx';
+import { RichText } from '../study/RichText.tsx';
 
 export function EditRoomPage() {
-  usePageTitle('Sala de edição');
+  usePageTitle('Refazer erros');
   const { t } = useI18n();
   const query = useQuery({ queryKey: queryKeys.editRoom, queryFn: api.editRoom });
   const [retaking, setRetaking] = useState<EditRoomItem | null>(null);
@@ -38,9 +38,9 @@ export function EditRoomPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title={t('Sala de edição')}
+        title={t('Refazer erros')}
         lead={t(
-          'Aqui ficam as tomadas para refazer: os exercícios cuja última resposta não deu certo. Cada um também virou um card nos Ensaios.',
+          'Os exercícios que ainda não deram certo. Acertou, ele sai da lista. Cada um também virou um card na Revisão.',
         )}
       />
       {retaking ? (
@@ -49,21 +49,21 @@ export function EditRoomPage() {
         <Callout tone="success" title={t('Nada para refazer')}>
           {fixed > 0
             ? fixed === 1
-              ? t('1 tomada já foi refeita.')
-              : t('{n} tomadas já foram refeitas.', { n: fixed })
-            : t('Quando uma resposta não der certo num episódio, ela aparece aqui.')}
+              ? t('Você já refez 1 exercício.')
+              : t('Você já refez {n} exercícios.', { n: fixed })
+            : t('Quando uma resposta não der certo, o exercício aparece aqui.')}
         </Callout>
       ) : (
         <section aria-labelledby="para-refazer" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="para-refazer" className="text-xl">
               {pending.length === 1
-                ? t('1 tomada para refazer')
-                : t('{n} tomadas para refazer', { n: pending.length })}
+                ? t('1 exercício para refazer')
+                : t('{n} exercícios para refazer', { n: pending.length })}
             </h2>
             {fixed > 0 && (
               <p className="text-sm text-muted">
-                {fixed === 1 ? t('1 já refeita') : t('{n} já refeitas', { n: fixed })}
+                {fixed === 1 ? t('1 já refeito') : t('{n} já refeitos', { n: fixed })}
               </p>
             )}
           </div>
@@ -72,9 +72,9 @@ export function EditRoomPage() {
               <Strip
                 key={item.exercise.id}
                 as="li"
-                tone={topicTone(item.exercise.topic)}
-                title={item.exercise.prompt}
-                detail={`${topicLabel(item.exercise.topic, t)} · ${
+                tone={topicSeries(item.exercise.topic)}
+                title={<RichText text={item.exercise.prompt} />}
+                detail={`${t(topicLabel(item.exercise.topic))}, ${
                   item.wrongs === 1
                     ? t('1 tentativa que não deu certo')
                     : t('{n} tentativas que não deram certo', { n: item.wrongs })
@@ -91,7 +91,7 @@ export function EditRoomPage() {
       )}
       <p className="text-sm text-muted">
         <Link to="/ensaios" className="inline-flex min-h-11 items-center font-bold">
-          {t('Ver os cards nos Ensaios')}
+          {t('Ver os cards na Revisão')}
         </Link>
       </p>
     </div>
@@ -103,21 +103,21 @@ function Retake({ item, onDone }: { item: EditRoomItem; onDone: () => void }) {
   const { t } = useI18n();
   const person = useActivePerson();
   const client = useQueryClient();
-  // Retakes are review: their minutes count for the day, without episode XP.
+  // Redoing is review: its minutes count for the day, without the XP of a lesson.
   const session = useStudySession('sala-de-edicao', 'review');
 
   return (
-    <section aria-label={t('Refazer a tomada')} className="mx-auto max-w-3xl space-y-4">
+    <section aria-label={t('Refazer o exercício')} className="mx-auto max-w-3xl space-y-4">
       <Button size="sm" variant="ghost" icon="arrowLeft" onClick={onDone}>
         {t('Voltar à lista')}
       </Button>
       <Exercise
         exercise={item.exercise}
-        position={t('Tomada para refazer')}
+        position={t('Exercício para refazer')}
         takeFocus
         onAnswered={(result) => {
           session.begin();
-          session.record(attemptOf(item.exercise, result, item.activityId, false));
+          void session.record(attemptOf(item.exercise, result, item.activityId, false));
           playCue(result.grade.correct ? 'correct' : 'wrong', person?.settings.sound ?? false);
         }}
         nextLabel={t('Voltar à lista')}

@@ -1,6 +1,6 @@
 # 0013. Atividades abrem por conclusão, não por data
 
-- Status: aceito
+- Status: substituído em parte pela ADR 0023 (nada mais fica trancado; as datas continuam só como ritmo)
 - Data: 15/12/2026
 
 ## Contexto

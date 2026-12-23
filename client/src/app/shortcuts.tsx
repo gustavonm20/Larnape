@@ -21,10 +21,10 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['Esc'], action: msg('Fechar um diálogo') },
   { keys: ['1', '2', '3', '4'], action: msg('Escolher uma alternativa num exercício') },
   { keys: ['Enter'], action: msg('Confirmar a resposta ou seguir para o próximo exercício') },
-  { keys: [msg('Espaço')], action: msg('Ir para a próxima cena de um episódio') },
-  { keys: [msg('Espaço')], action: msg('Mostrar a resposta do card nos Ensaios') },
+  { keys: [msg('Espaço')], action: msg('Mostrar a resposta do card na Revisão') },
   { keys: ['1', '2', '3', '4'], action: msg('Responder o card: De novo, Difícil, Bom ou Fácil') },
   { keys: ['n'], action: msg('Abrir uma nota rápida (no modo Trabalho)') },
+  { keys: ['Ctrl + Enter'], action: msg('Criar o chamado ou guardar a anotação') },
   {
     keys: [msg('Alt + ↑'), msg('Alt + ↓')],
     action: msg('Mudar a ordem de uma anotação na árvore'),

@@ -9,23 +9,21 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
-  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Dialog } from '../../components/ui/Dialog.tsx';
 import { TextAreaField } from '../../components/ui/Field.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { queryKeys } from '../../lib/api.ts';
-import { getActivePerson } from '../../lib/person.ts';
 import { isTypingTarget } from '../../app/shortcuts.tsx';
-import { firstLine, noteInput } from './hooks.ts';
 import { SensitiveHints } from './parts.tsx';
-import { enqueueNote, flushQueue, queuedNotes } from './queue.ts';
+import { useKeepNote } from './useKeepNote.ts';
+
+/** The open field of the Anotações page: when it is on screen, a quick note is written there. */
+export const NOTE_FIELD_ID = 'anotacao-nova';
 
 const QuickNoteContext = createContext<() => void>(() => {});
 
@@ -54,21 +52,20 @@ export function useQuickNoteShortcut(active: boolean): void {
 
 export function QuickNoteProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   /** What was typed stays here if the dialog is closed without saving. */
   const [text, setText] = useState('');
-  const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState<'no' | 'sending' | 'pc' | 'device'>('no');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { state: kept, keep, reset } = useKeepNote();
 
   function openNote() {
-    setSaved('no');
-    setFailed(false);
+    const field = document.getElementById(NOTE_FIELD_ID);
+    if (field) {
+      field.focus();
+      return;
+    }
+    reset();
     setOpen(true);
   }
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   // The text field gets the focus as soon as the dialog opens: writing comes first.
   useEffect(() => {
@@ -82,53 +79,31 @@ export function QuickNoteProvider({ children }: { children: ReactNode }) {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (text.trim() === '') return;
-    const title = firstLine(text).slice(0, 120);
-    const lines = text.split('\n');
-    const firstIndex = lines.findIndex((l) => l.trim() !== '');
-    const rest = lines
-      .slice(firstIndex + 1)
-      .join('\n')
-      .trim();
-    // A long first line keeps its whole text in the body.
-    const body = firstLine(text).length > 120 ? text.trim() : rest;
-    const note = noteInput({ title, body, inbox: true });
-    const person = getActivePerson();
-    if (person === null || !enqueueNote(person, note)) {
-      setFailed(true);
-      return;
-    }
+    if (!keep(text)) return;
     setText('');
     setOpen(false);
-    setSaved('sending');
-    clearTimeout(timer.current);
-    void flushQueue().then((sent) => {
-      if (sent > 0) void client.invalidateQueries({ queryKey: queryKeys.workNotes });
-      setSaved(queuedNotes().some((q) => q.note.id === note.id) ? 'device' : 'pc');
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setSaved('no'), 8000);
-    });
   }
 
   return (
     <QuickNoteContext.Provider value={openNote}>
       {children}
       <div role="status" className="fixed inset-x-3 bottom-24 z-40 flex justify-center lg:bottom-6">
-        {saved === 'sending' && (
+        {kept === 'sending' && (
           <p className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-bold">
             {t('Guardando a nota…')}
           </p>
         )}
-        {saved === 'device' && (
+        {kept === 'device' && (
           <p className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-sm font-bold">
             {t('Nota guardada neste aparelho. Ela vai para o computador quando ele responder.')}
           </p>
         )}
-        {saved === 'pc' && (
+        {kept === 'pc' && (
           <p className="flex flex-wrap items-center gap-x-3 rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold">
             {t('Nota guardada na caixa de entrada.')}
             <Link
               to="/trabalho/anotacoes"
-              onClick={() => setSaved('no')}
+              onClick={reset}
               className="inline-flex min-h-11 items-center"
             >
               {t('Ver')}
@@ -156,7 +131,7 @@ export function QuickNoteProvider({ children }: { children: ReactNode }) {
             }}
           />
           <SensitiveHints text={text} />
-          {failed && (
+          {kept === 'failed' && (
             <p role="alert" className="text-sm font-bold text-danger">
               {t(
                 'Este aparelho não conseguiu guardar a nota. O texto continua aqui: copie-o antes de sair.',

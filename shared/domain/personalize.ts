@@ -288,7 +288,7 @@ export function personalSeasonFocus(
   };
 
   if (tech) {
-    lines.s0.push(text('Nivelamento nos fundamentos que mais importam para você'));
+    lines.s0.push(text('Teste de nível nos fundamentos que mais importam para você'));
     if (first.length > 0) {
       lines.s1.push(text('Seus fundamentos prioritários: {list}', { list: labels(first) }));
     }

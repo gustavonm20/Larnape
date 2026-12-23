@@ -1,0 +1,2193 @@
+# Lições de Git e GitHub (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# As saídas mostradas foram conferidas num repositório de teste (Git 2.56), às vezes resumidas.
+
+- id: git-primeiros-commits
+  topic: git
+  level: 1
+  group: { pt: Gravar e desfazer, en: Saving and undoing }
+  title:
+    pt: Gravar versões com add e commit
+    en: Save versions with add and commit
+  summary:
+    pt: Crie um repositório, escolha o que entra e grave com uma mensagem que ajuda.
+    en: Create a repository, choose what goes in and save it with a message that helps.
+  objectives:
+    - pt: Gravar um commit só com os arquivos que você escolheu
+      en: Make a commit with only the files you chose
+    - pt: Ler um diff antes de gravar
+      en: Read a diff before saving
+    - pt: Deixar senhas e arquivos temporários fora do histórico
+      en: Keep passwords and temporary files out of the history
+  intro:
+    pt: 'Na pasta da equipe há três arquivos: `backup.ps1`, `backup-final.ps1` e `backup-final-v2.ps1`. Um deles roda no servidor toda noite. Ninguém lembra qual, nem o que mudou de um para o outro. Com o Git, você fica com **um** arquivo só e com o histórico inteiro dele.'
+    en: 'The team folder has three files: `backup.ps1`, `backup-final.ps1` and `backup-final-v2.ps1`. One of them runs on the server every night. Nobody remembers which, or what changed between them. With Git, you keep just **one** file and its whole history.'
+  content:
+    - heading: { pt: Uma pasta com memória, en: A folder with a memory }
+    - text:
+        pt: 'O Git acompanha uma pasta. Quando você pede, ele grava um **commit**: um retrato dos arquivos naquele momento, com autor, data e uma mensagem sua. A pasta que tem esse histórico se chama **repositório**.'
+        en: 'Git watches over a folder. When you ask, it saves a **commit**: a snapshot of the files at that moment, with author, date and a message from you. A folder with this history is called a **repository**.'
+    - code: |-
+        $ git init
+        $ git status
+        On branch main
+        No commits yet
+        Untracked files:
+          backup.ps1
+          limpar-temp.ps1
+      lang: bash
+      caption:
+        pt: O init cria o repositório. Untracked quer dizer "não acompanhado", ou seja, o Git viu os arquivos, mas não guarda nada sem você pedir.
+        en: init creates the repository. Untracked means Git has seen the files, but it saves nothing until you ask.
+    - heading: { pt: Gravar tem dois passos, en: Saving takes two steps }
+    - text:
+        pt: 'O `git add` **escolhe** o que entra e põe na área de preparação, que o Git chama de staging. O `git commit` **grava** o que está lá, com a mensagem que vem depois do `-m`.'
+        en: '`git add` **chooses** what goes in and puts it in the staging area. `git commit` **saves** what is there, with the message that comes after `-m`.'
+    - code: |-
+        $ git add backup.ps1
+        $ git commit -m "Adiciona o script de backup"
+        [main (root-commit) 7f16cfe] Adiciona o script de backup
+         1 file changed, 2 insertions(+)
+
+        $ git log --oneline
+        7f16cfe Adiciona o script de backup
+      lang: bash
+      caption:
+        pt: O código 7f16cfe identifica o commit e se chama hash. No seu computador ele será outro.
+        en: The code 7f16cfe identifies the commit and is called a hash. On your computer it will be a different one.
+    - table:
+        head:
+          - { pt: Onde, en: Where }
+          - { pt: O que há ali, en: What is there }
+          - { pt: Como ver, en: How to look }
+        rows:
+          - - { pt: Pasta de trabalho, en: Working folder }
+            - { pt: Os arquivos que você edita, en: The files you edit }
+            - '`git diff`'
+          - - { pt: Área de preparação, en: Staging area }
+            - { pt: O que vai no próximo commit, en: What goes into the next commit }
+            - '`git diff --staged`'
+          - - { pt: Histórico, en: History }
+            - { pt: Os commits já gravados, en: The commits already saved }
+            - '`git log --oneline`'
+    - check:
+        id: git-primeiros-commits-so-add
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Você rodou `git add backup.ps1` e foi almoçar, sem fazer mais nada. O que entrou no histórico?'
+          en: 'You ran `git add backup.ps1` and went to lunch, without doing anything else. What went into the history?'
+        options:
+          - id: versao
+            text:
+              pt: A versão do arquivo na hora do add
+              en: The version of the file at the time of the add
+            feedback:
+              pt: Essa versão está na área de preparação. Para ir ao histórico, falta o commit.
+              en: That version is in the staging area. To reach the history, it still needs the commit.
+          - id: nada
+            correct: true
+            text: { pt: Nada ainda, en: Nothing yet }
+          - id: sem-mensagem
+            text: { pt: Um commit sem mensagem, en: A commit with no message }
+            feedback:
+              pt: O add nunca cria um commit. Quem cria é o git commit, e ele pede uma mensagem.
+              en: add never creates a commit. git commit does, and it asks for a message.
+        explanation:
+          pt: O add só prepara. O histórico muda quando você roda o commit.
+          en: add only stages. The history changes when you run the commit.
+    - warning:
+        pt: 'O `git add` guarda o arquivo **como ele está naquela hora**. Se você editar de novo depois, a edição nova fica fora do commit até outro `git add`.'
+        en: '`git add` stores the file **as it is at that moment**. If you edit it again afterwards, the new edit stays out of the commit until another `git add`.'
+    - heading: { pt: Olhe antes de gravar, en: Look before you save }
+    - code: |-
+        $ git diff
+        --- a/backup.ps1
+        +++ b/backup.ps1
+        @@ -1,2 +1,2 @@
+        -$destino = "D:\backup"
+        +$destino = "E:\backup"
+         $dias = 30
+      lang: bash
+      caption:
+        pt: O sinal de menos marca a linha que saiu e o de mais, a que entrou. Sem sinal, a linha não mudou.
+        en: A minus sign marks the line that went out and a plus sign the one that came in. With no sign, the line did not change.
+    - check:
+        id: git-primeiros-commits-ler-diff
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: O que esse diff conta?
+          en: What does this diff tell you?
+        options:
+          - id: destino
+            correct: true
+            text:
+              pt: O destino mudou do disco D para o E
+              en: The destination changed from drive D to E
+          - id: linha-nova
+            text:
+              pt: O script ganhou uma linha a mais no fim
+              en: The script got one more line at the end
+            feedback:
+              pt: Uma linha saiu e outra entrou no lugar dela. O total de linhas é o mesmo.
+              en: One line went out and another took its place. The number of lines is the same.
+          - id: dias
+            text:
+              pt: O valor de $dias foi apagado
+              en: The value of $dias was deleted
+            feedback:
+              pt: A linha de $dias não tem sinal na frente, então ela não mudou.
+              en: The $dias line has no sign in front of it, so it did not change.
+        explanation:
+          pt: Uma linha alterada aparece duas vezes no diff, a versão antiga com menos e a nova com mais.
+          en: A changed line shows up twice in the diff, the old version with a minus and the new one with a plus.
+    - heading: { pt: O que escrever e o que deixar fora, en: What to write and what to leave out }
+    - text:
+        pt: 'Na mensagem, diga o que o commit faz: "Troca o disco de destino do backup" ajuda quem lê daqui a seis meses, e "ajustes" não ajuda. Prefira um assunto por commit.'
+        en: 'In the message, say what the commit does: "Change the backup destination drive" helps whoever reads it six months from now, and "tweaks" does not. Prefer one subject per commit.'
+    - warning:
+        pt: 'O `git add .` prepara **tudo** o que mudou na pasta. É assim que um arquivo com senha entra no histórico. Rode `git status` antes e liste num arquivo chamado `.gitignore` o que nunca deve entrar.'
+        en: '`git add .` stages **everything** that changed in the folder. That is how a file with a password gets into the history. Run `git status` first, and list what must never go in inside a file named `.gitignore`.'
+    - code: |-
+        *.log
+        temp/
+        senhas.txt
+      lang: .gitignore
+      caption:
+        pt: Ficam de fora todos os arquivos .log, a pasta temp inteira e o senhas.txt.
+        en: All .log files, the whole temp folder and senhas.txt stay out.
+    - tip:
+        pt: 'No primeiro commit, o Git pode responder `Author identity unknown`. Diga quem você é, uma vez só: `git config --global user.name "Seu Nome"` e `git config --global user.email "voce@example.com"`.'
+        en: 'On your first commit, Git may answer `Author identity unknown`. Tell it who you are, just once: `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`.'
+  practice:
+    - id: git-primeiros-commits-dois-arquivos
+      type: type-command
+      difficulty: 1
+      shell: bash
+      prompt:
+        pt: 'Prepare os arquivos `backup.ps1` e `limpar-temp.ps1` com um só comando. Há outros arquivos mudados na pasta, e eles não devem entrar.'
+        en: 'Stage the files `backup.ps1` and `limpar-temp.ps1` with a single command. Other files in the folder have changed, and they must not go in.'
+      accept:
+        - git add backup.ps1 limpar-temp.ps1
+        - git add limpar-temp.ps1 backup.ps1
+        - git add ./backup.ps1 ./limpar-temp.ps1
+        - git add ./limpar-temp.ps1 ./backup.ps1
+        - git add -- backup.ps1 limpar-temp.ps1
+      near:
+        - answer: git add .
+          feedback:
+            pt: O ponto prepara tudo o que mudou, e os outros arquivos entrariam junto. Diga os dois nomes.
+            en: The dot stages everything that changed, and the other files would go in too. Give the two names.
+        - answer: git add -A
+          feedback:
+            pt: O -A prepara tudo o que mudou no repositório. Diga os dois nomes.
+            en: -A stages everything that changed in the repository. Give the two names.
+        - answer: git add *.ps1
+          feedback:
+            pt: Isso pega qualquer arquivo .ps1, e pode haver outros além desses dois.
+            en: That takes any .ps1 file, and there may be others besides these two.
+        - answer: git add backup.ps1, limpar-temp.ps1
+          feedback:
+            pt: No terminal, os nomes se separam com espaço. Com a vírgula, o Git procura um arquivo chamado "backup.ps1,".
+            en: In the terminal, names are separated by spaces. With the comma, Git looks for a file called "backup.ps1,".
+        - answer: git commit backup.ps1 limpar-temp.ps1
+          feedback:
+            pt: Isso já grava um commit. O pedido é só preparar.
+            en: That already makes a commit. The request is only to stage.
+      wrongFeedback:
+        pt: Use git add com os dois nomes, separados por espaço.
+        en: Use git add with the two names, separated by a space.
+      explanation:
+        pt: 'O `git add` aceita vários arquivos de uma vez. Dizer os nomes dá mais trabalho que o ponto, e em troca nada entra por engano.'
+        en: '`git add` takes several files at once. Naming them is more work than the dot, and in return nothing goes in by mistake.'
+    - id: git-primeiros-commits-situacoes
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada pergunta ao comando que responde a ela.
+        en: Match each question with the command that answers it.
+      pairs:
+        - id: status
+          left: { text: { pt: Quais arquivos mudaram?, en: Which files changed? } }
+          right: { code: git status }
+          feedback:
+            pt: O git status lista os arquivos, sem mostrar as linhas.
+            en: git status lists the files, without showing the lines.
+        - id: diff
+          left:
+            text:
+              pt: Que linhas mudei e ainda não preparei?
+              en: Which lines have I changed but not staged?
+          right: { code: git diff }
+          feedback:
+            pt: O git diff sem opção compara a pasta de trabalho com o que está preparado.
+            en: git diff with no option compares the working folder with what is staged.
+        - id: staged
+          left:
+            text:
+              pt: Que linhas vão entrar no próximo commit?
+              en: Which lines will go into the next commit?
+          right: { code: git diff --staged }
+          feedback:
+            pt: Com --staged, o diff mostra o que já está preparado.
+            en: With --staged, diff shows what is already staged.
+        - id: log
+          left: { text: { pt: O que já foi gravado?, en: What has been saved already? } }
+          right: { code: git log --oneline }
+          feedback:
+            pt: O histórico de commits aparece com git log.
+            en: The commit history shows with git log.
+      explanation:
+        pt: status fala de arquivos, diff fala de linhas e log fala de commits. Os três só mostram, então pode rodar sem medo.
+        en: status is about files, diff is about lines and log is about commits. All three only show things, so they are safe to run.
+    - id: git-primeiros-commits-mensagem
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: 'O commit corrige o script de backup, que falhava quando a pasta de destino não existia. Qual mensagem ajuda mais?'
+        en: 'The commit fixes the backup script, which failed when the destination folder did not exist. Which message helps most?'
+      options:
+        - id: arquivo
+          text:
+            pt: Altera o arquivo backup.ps1 na pasta de scripts
+            en: Changes the file backup.ps1 in the scripts folder
+          feedback:
+            pt: O Git já mostra qual arquivo mudou. A mensagem precisa dizer o que mudou para quem usa.
+            en: Git already shows which file changed. The message needs to say what changed for whoever uses it.
+        - id: chefe
+          text:
+            pt: Correção urgente que o pessoal da Infra pediu ontem
+            en: Urgent fix the infra team asked for yesterday
+          feedback:
+            pt: Diz quem pediu e quando, mas não o que foi corrigido.
+            en: It says who asked and when, but not what was fixed.
+        - id: certo
+          correct: true
+          text:
+            pt: Cria a pasta de destino do backup se faltar
+            en: Create the backup destination folder if missing
+        - id: vago
+          text: { pt: Correção de bug, en: Bug fix }
+          feedback:
+            pt: Daqui a um mês haverá dez commits com essa frase. Qual bug?
+            en: In a month there will be ten commits with this phrase. Which bug?
+      explanation:
+        pt: Uma boa mensagem deixa a pessoa decidir se precisa abrir o commit. Ela diz o efeito da mudança, em poucas palavras.
+        en: A good message lets people decide whether they need to open the commit. It states the effect of the change, in a few words.
+    - id: git-primeiros-commits-gitignore
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete o `.gitignore`: ficam fora todos os arquivos que terminam em `.tmp` e a pasta `relatorios` inteira.'
+        en: 'Complete the `.gitignore`: every file ending in `.tmp` and the whole `relatorios` folder stay out.'
+      code: |-
+        [[1]].tmp
+        relatorios[[2]]
+      blanks:
+        - id: '1'
+          accept: ['*', '**/*']
+          near:
+            - answer: '%'
+              feedback:
+                pt: O % é o coringa do SQL. No .gitignore, o coringa é o asterisco.
+                en: The % is the SQL wildcard. In .gitignore, the wildcard is the asterisk.
+        - id: '2'
+          accept: ['/', '/*', '/**']
+          near:
+            - answer: '\'
+              feedback:
+                pt: Mesmo no Windows, o .gitignore usa a barra normal, /.
+                en: Even on Windows, .gitignore uses the forward slash, /.
+      wrongFeedback:
+        pt: Falta o coringa que vale por qualquer nome ou o sinal que marca uma pasta.
+        en: The wildcard that stands for any name, or the sign that marks a folder, is missing.
+      explanation:
+        pt: O asterisco vale por qualquer nome. A barra no fim diz que aquilo é uma pasta, e tudo dentro dela é ignorado.
+        en: The asterisk stands for any name. The slash at the end says it is a folder, and everything inside it is ignored.
+    - id: git-primeiros-commits-editou-depois
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O `backup.ps1` já está no histórico e é o único arquivo da pasta. O que o último comando mostra?'
+        en: '`backup.ps1` is already in the history and is the only file in the folder. What does the last command show?'
+      code: |-
+        $ echo '# linha 1' >> backup.ps1
+        $ git add backup.ps1
+        $ echo '# linha 2' >> backup.ps1
+        $ git commit -m "Comenta o script"
+        $ git status
+      options:
+        - id: limpo
+          code: nothing to commit, working tree clean
+          feedback:
+            pt: Seria assim se a segunda linha também tivesse passado pelo git add.
+            en: It would be so if the second line had also gone through git add.
+        - id: preparado
+          code: |-
+            Changes to be committed:
+              modified: backup.ps1
+          feedback:
+            pt: O que estava preparado já foi gravado. A segunda linha nunca foi preparada.
+            en: What was staged has already been saved. The second line was never staged.
+        - id: nao-preparado
+          correct: true
+          code: |-
+            Changes not staged for commit:
+              modified: backup.ps1
+      explanation:
+        pt: O add guardou o arquivo só com a linha 1, e foi isso que o commit gravou. A linha 2 veio depois e continua na pasta de trabalho, esperando outro add.
+        en: add stored the file with line 1 only, and that is what the commit saved. Line 2 came later and is still in the working folder, waiting for another add.
+    - id: git-primeiros-commits-senha
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: um script com senha foi para um commit. Apagar a senha do arquivo e fazer um commit novo tira a senha do repositório.'
+        en: 'True or false: a script with a password went into a commit. Deleting the password from the file and making a new commit removes it from the repository.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Só a versão nova do arquivo fica sem a senha.
+        en: It is false. Only the new version of the file is without the password.
+      justifications:
+        - id: autor
+          text:
+            pt: Só quem fez o commit consegue ver a senha
+            en: Only the person who made the commit can see the password
+          feedback:
+            pt: Qualquer pessoa com uma cópia do repositório vê todos os commits.
+            en: Anyone with a copy of the repository sees every commit.
+        - id: historico
+          correct: true
+          text:
+            pt: O commit antigo continua no histórico, com a senha
+            en: The old commit is still in the history, with the password
+        - id: ignore
+          text:
+            pt: Faltou pôr o arquivo no .gitignore depois do commit
+            en: The file should have been added to .gitignore after the commit
+          feedback:
+            pt: O .gitignore evita que arquivos novos entrem. Ele não apaga o que já foi gravado.
+            en: .gitignore keeps new files from going in. It does not erase what was already saved.
+      explanation:
+        pt: Guardar tudo é a função do Git. Por isso, uma senha que entrou num commit deve ser trocada no sistema onde ela vale.
+        en: Keeping everything is what Git is for. So a password that went into a commit should be changed in the system where it is used.
+    - id: git-primeiros-commits-diff-suspeito
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O chamado pedia só para gravar o log no disco D. Antes do commit, você lê o `git diff`. Qual linha traz uma mudança que ninguém pediu?'
+        en: 'The ticket only asked to write the log to drive D. Before the commit, you read the `git diff`. Which line brings a change nobody asked for?'
+      code: |2-
+         $pasta = "C:\Temp"
+        -$dias = 30
+        +$dias = 3
+         $tipo = "*.tmp"
+        -$log = "C:\Logs\limpeza.log"
+        +$log = "D:\Logs\limpeza.log"
+      bugLine: 3
+      fix: ' $dias = 30'
+      lineFeedback:
+        '2':
+          pt: Esta é a versão antiga, e ela estava certa. Olhe a que entrou no lugar dela.
+          en: This is the old version, and it was right. Look at the one that took its place.
+        '6':
+          pt: Esta é a mudança pedida, o log no disco D.
+          en: This is the change that was requested, the log on drive D.
+      wrongFeedback:
+        pt: Compare cada linha de menos com a de mais e veja qual par não tem a ver com o log.
+        en: Compare each minus line with its plus line and see which pair has nothing to do with the log.
+      explanation:
+        pt: Um zero apagado sem querer faria a limpeza levar arquivos de 3 dias em vez de 30. Ler o diff antes do commit custa meio minuto e pega esse tipo de engano.
+        en: A zero deleted by accident would make the cleanup take 3-day-old files instead of 30-day-old ones. Reading the diff before the commit takes half a minute and catches this kind of slip.
+    - id: git-primeiros-commits-so-inventario
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: você mexeu em `inventario.ps1` e em `relatorio.ps1`, mas só o inventário está pronto. Veja quais arquivos mudaram, prepare só o inventário, confira as linhas que vão entrar e grave.'
+        en: 'New situation: you changed `inventario.ps1` and `relatorio.ps1`, but only the inventory is ready. See which files changed, stage only the inventory, check the lines that will go in and save.'
+      lines:
+        - git status
+        - git add inventario.ps1
+        - git diff --staged
+        - git commit -m "Inclui o número de série no inventário"
+      wrongFeedback:
+        pt: O --staged só tem o que mostrar depois do add, e a conferência vem antes de gravar.
+        en: --staged only has something to show after the add, and the check comes before saving.
+      explanation:
+        pt: O relatorio.ps1 continua mudado na pasta e fica para outro commit. Esse é o ganho da área de preparação, gravar uma parte do trabalho sem mexer no resto.
+        en: relatorio.ps1 stays changed in the folder and waits for another commit. That is what the staging area gives you, saving part of the work without touching the rest.
+    - id: git-primeiros-commits-separar
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: numa manhã você corrigiu um erro no `mapear-impressoras.ps1` e começou o `relatorio.ps1`, que ainda não funciona. A pasta também ganhou um `acessos.txt` com uma senha. O que você grava, o que deixa de fora e com quais comandos?'
+        en: 'New situation: in one morning you fixed an error in `mapear-impressoras.ps1` and started `relatorio.ps1`, which does not work yet. The folder also got an `acessos.txt` with a password. What do you save, what do you leave out, and with which commands?'
+      modelAnswer:
+        pt: 'Começo com `git status` para ver tudo o que mudou. Gravo só a correção: `git add mapear-impressoras.ps1`, confiro com `git diff --staged` e faço `git commit -m "Corrige o nome da impressora do 2º andar"`. O `relatorio.ps1` fica para quando funcionar. O `acessos.txt` entra no `.gitignore`, para nunca ser gravado, e a senha vai para um cofre de senhas.'
+        en: 'I start with `git status` to see everything that changed. I save only the fix: `git add mapear-impressoras.ps1`, check with `git diff --staged` and run `git commit -m "Fix the name of the 2nd floor printer"`. `relatorio.ps1` waits until it works. `acessos.txt` goes into `.gitignore`, so it is never saved, and the password goes into a password manager.'
+      rubric:
+        - pt: Grava a correção sozinha, com git add no nome do arquivo
+          en: Saves the fix on its own, with git add on the file name
+        - pt: Confere antes de gravar, com git status ou git diff --staged
+          en: Checks before saving, with git status or git diff --staged
+        - pt: Deixa o acessos.txt fora, pelo .gitignore
+          en: Keeps acessos.txt out, through .gitignore
+        - pt: Escreve uma mensagem que diz o que foi corrigido
+          en: Writes a message that says what was fixed
+      explanation:
+        pt: Um commit com um assunto só é fácil de entender e, se der problema, fácil de desfazer.
+        en: A commit about one thing is easy to understand and, if it causes trouble, easy to undo.
+  takeaways:
+    - pt: git add escolhe o que entra. git commit grava no histórico.
+      en: git add chooses what goes in. git commit saves it to the history.
+    - pt: Rode git status e leia o diff antes de cada commit.
+      en: Run git status and read the diff before every commit.
+    - pt: Um assunto por commit, com uma mensagem que diz o que ele faz.
+      en: One subject per commit, with a message that says what it does.
+    - pt: Senha que entrou num commit fica no histórico. Use o .gitignore antes.
+      en: A password that went into a commit stays in the history. Use .gitignore first.
+
+- id: git-desfazer
+  topic: git
+  level: 2
+  group: { pt: Gravar e desfazer, en: Saving and undoing }
+  title:
+    pt: Desfazer sem perder trabalho
+    en: Undo without losing work
+  summary:
+    pt: Descubra onde está o engano e escolha o comando que desfaz só aquilo.
+    en: Find out where the mistake is and pick the command that undoes only that.
+  objectives:
+    - pt: Escolher entre restore, amend e revert conforme o lugar do engano
+      en: Choose between restore, amend and revert according to where the mistake is
+    - pt: Conferir o que será perdido antes de descartar mudanças
+      en: Check what will be lost before discarding changes
+    - pt: Explicar por que não se reescreve um commit que outras pessoas já têm
+      en: Explain why you do not rewrite a commit other people already have
+  intro:
+    pt: 'São 17h50. Você mexeu no script que mapeia as impressoras e agora nenhuma aparece. O arquivo de ontem funcionava. Dá para voltar a ele em um comando, desde que você saiba **onde** está o engano: no arquivo, na área de preparação ou num commit.'
+    en: "It is 5:50 pm. You changed the script that maps the printers and now none of them show up. Yesterday's file worked. You can go back to it with one command, as long as you know **where** the mistake is: in the file, in the staging area or in a commit."
+  content:
+    - heading: { pt: Primeiro descubra onde está o engano, en: First find out where the mistake is }
+    - table:
+        head:
+          - { pt: Onde está, en: Where it is }
+          - { pt: Comando, en: Command }
+          - { pt: O que você perde, en: What you lose }
+        rows:
+          - - { pt: 'No arquivo, sem add', en: 'In the file, not staged' }
+            - '`git restore arquivo`'
+            - { pt: 'As edições, para sempre', en: 'The edits, for good' }
+          - - { pt: Na área de preparação, en: In the staging area }
+            - '`git restore --staged arquivo`'
+            - { pt: 'Nada, só sai da preparação', en: 'Nothing, it is just unstaged' }
+          - - { pt: 'No último commit, ainda só seu', en: 'In the last commit, still only yours' }
+            - '`git commit --amend`'
+            - {
+                pt: 'O commit antigo, trocado por outro',
+                en: 'The old commit, replaced by another',
+              }
+          - - { pt: Num commit que outros já têm, en: In a commit others already have }
+            - '`git revert`'
+            - { pt: 'Nada, o histórico só cresce', en: 'Nothing, the history only grows' }
+    - heading: { pt: Voltar um arquivo, en: Bring a file back }
+    - code: |-
+        $ git diff destino.txt
+        -servidor-a
+        +servidor-b
+        $ git restore destino.txt
+        $ cat destino.txt
+        servidor-a
+      lang: bash
+      caption:
+        pt: Primeiro o diff mostra o que vai ser descartado. Depois o restore descarta.
+        en: First diff shows what will be discarded. Then restore discards it.
+    - warning:
+        pt: 'O que o `git restore` descarta nunca foi gravado, então o Git **não tem como** trazer de volta. Leia o `git diff` antes. Se restar dúvida, copie o arquivo para outro nome.'
+        en: 'What `git restore` discards was never saved, so Git **has no way** to bring it back. Read `git diff` first. If you are still unsure, copy the file under another name.'
+    - tip:
+        pt: 'Dá para guardar em vez de apagar. O `git stash` tira da frente as mudanças dos arquivos que o Git já acompanha, e o `git stash pop` as traz de volta.'
+        en: 'You can put changes away instead of deleting them. `git stash` clears away the changes to files Git already tracks, and `git stash pop` brings them back.'
+    - check:
+        id: git-desfazer-tirar-da-preparacao
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Você rodou `git add .` e viu no `git status` que o `acessos.txt` entrou junto. O arquivo deve continuar no disco. Qual comando usar?'
+          en: 'You ran `git add .` and saw in `git status` that `acessos.txt` went in too. The file must stay on disk. Which command do you use?'
+        options:
+          - id: staged
+            correct: true
+            code: git restore --staged acessos.txt
+          - id: restore
+            code: git restore acessos.txt
+            feedback:
+              pt: Sem --staged, o restore mexe no arquivo do disco, e o acessos.txt continuaria preparado.
+              en: Without --staged, restore acts on the file on disk, and acessos.txt would stay staged.
+          - id: rm
+            code: rm acessos.txt
+            feedback:
+              pt: Isso apaga o arquivo do disco, e a versão preparada ainda iria para o commit.
+              en: That deletes the file from disk, and the staged version would still go into the commit.
+        explanation:
+          pt: 'Com `--staged`, o restore desfaz só o add. O arquivo fica onde estava, com o mesmo conteúdo.'
+          en: 'With `--staged`, restore undoes only the add. The file stays where it was, with the same content.'
+    - heading: { pt: Consertar o último commit, en: Fix the last commit }
+    - code: |-
+        $ git log --oneline
+        0c5f66c Adicona o script de backup
+        2ab04b4 Cria destino.txt
+
+        $ git commit --amend -m "Adiciona o script de backup"
+        $ git log --oneline
+        b2baba6 Adiciona o script de backup
+        2ab04b4 Cria destino.txt
+      lang: bash
+      caption:
+        pt: A mensagem foi corrigida e o hash mudou de 0c5f66c para b2baba6.
+        en: The message was fixed and the hash changed from 0c5f66c to b2baba6.
+    - text:
+        pt: 'O `--amend` não edita o commit: ele cria **outro** e põe no lugar. Também serve para incluir um arquivo esquecido. Prepare o arquivo e rode `git commit --amend --no-edit`, que mantém a mensagem.'
+        en: '`--amend` does not edit the commit: it creates **another one** and puts it in its place. It also works for adding a forgotten file. Stage the file and run `git commit --amend --no-edit`, which keeps the message.'
+    - heading: { pt: Desfazer o que a equipe já tem, en: Undo what the team already has }
+    - text:
+        pt: 'Trocar um commit que os colegas já baixaram deixa o histórico deles diferente do seu. Nesse caso, use `git revert`: ele cria um commit **novo** com a mudança contrária. `HEAD` é o último commit do branch em que você está, e `HEAD~1` é o anterior a ele.'
+        en: 'Replacing a commit your teammates already have makes their history different from yours. In that case, use `git revert`: it creates a **new** commit with the opposite change. `HEAD` is the last commit of the branch you are on, and `HEAD~1` is the one before it.'
+    - code: |-
+        $ git revert --no-edit HEAD
+        $ git log --oneline
+        02066bd Revert "Troca o servidor de destino"
+        ccbe114 Troca o servidor de destino
+        6be6f50 Adiciona o script de backup
+      lang: bash
+      caption:
+        pt: O commit com o engano continua lá, e o de cima o desfaz. Para outro commit, use o hash dele no lugar de HEAD.
+        en: The commit with the mistake is still there, and the one above undoes it. For another commit, use its hash instead of HEAD.
+    - check:
+        id: git-desfazer-revert-conta
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O histórico tem 3 commits. Você roda `git revert --no-edit HEAD`. Quantos commits ficam?'
+          en: 'The history has 3 commits. You run `git revert --no-edit HEAD`. How many commits are there now?'
+        options:
+          - id: dois
+            text: { pt: Dois, en: Two }
+            feedback:
+              pt: O revert não apaga o commit. Quem tira commits do branch é o reset.
+              en: revert does not delete the commit. reset is the one that takes commits off the branch.
+          - id: tres
+            text: { pt: Três, en: Three }
+            feedback:
+              pt: O último não é trocado, como no amend. O revert acrescenta um commit.
+              en: The last one is not replaced, as in amend. revert adds a commit.
+          - id: quatro
+            correct: true
+            text: { pt: Quatro, en: Four }
+        explanation:
+          pt: Os três continuam, e o quarto traz a mudança contrária à do terceiro. Quem já baixou os três recebe só mais um.
+          en: The three stay, and the fourth brings the opposite of the third. Whoever already has the three just gets one more.
+    - heading: { pt: O comando que joga fora, en: The command that throws things away }
+    - warning:
+        pt: 'O `git reset --hard HEAD~1` volta o branch um commit **e** descarta todas as edições não gravadas dos arquivos acompanhados. Antes, rode `git status` para ver se há edição solta e crie um ponto de volta com `git branch copia`. Se o commit já foi compartilhado, prefira o `git revert`.'
+        en: '`git reset --hard HEAD~1` moves the branch back one commit **and** discards every unsaved edit in tracked files. First, run `git status` to see whether there are unsaved edits and create a way back with `git branch copia`. If the commit was already shared, prefer `git revert`.'
+    - tip:
+        pt: 'Fez um reset e se arrependeu? O `git reflog` lista por onde o seu `HEAD` passou, com o hash de cada commit. Um commit perdido há pouco costuma estar lá. Uma edição que nunca virou commit, não.'
+        en: 'Regretting a reset? `git reflog` lists where your `HEAD` has been, with the hash of each commit. A commit lost recently is usually there. An edit that never became a commit is not.'
+  practice:
+    - id: git-desfazer-descartar-arquivo
+      type: type-command
+      difficulty: 1
+      shell: bash
+      prompt:
+        pt: 'Você já leu o `git diff` e decidiu descartar as edições do `limpar-temp.ps1`, que não foram preparadas. Os outros arquivos mudados devem ficar como estão. Qual o comando?'
+        en: 'You have read the `git diff` and decided to discard the edits to `limpar-temp.ps1`, which are not staged. The other changed files must stay as they are. What is the command?'
+      accept:
+        - git restore limpar-temp.ps1
+        - git restore ./limpar-temp.ps1
+        - git restore -- limpar-temp.ps1
+        - git restore --worktree limpar-temp.ps1
+        - git checkout -- limpar-temp.ps1
+        - git checkout limpar-temp.ps1
+      near:
+        - answer: git reset --hard
+          feedback:
+            pt: Isso descarta as edições de todos os arquivos acompanhados, não só as deste.
+            en: That discards the edits in every tracked file, not only in this one.
+        - answer: git restore .
+          feedback:
+            pt: O ponto descarta as edições da pasta inteira. Diga só este arquivo.
+            en: The dot discards the edits in the whole folder. Name just this file.
+        - answer: git restore --staged limpar-temp.ps1
+          feedback:
+            pt: O --staged só tira da preparação. As edições continuariam no arquivo.
+            en: --staged only unstages. The edits would still be in the file.
+        - answer: git revert limpar-temp.ps1
+          feedback:
+            pt: O revert desfaz um commit, não um arquivo. Para edições não gravadas, use restore.
+            en: revert undoes a commit, not a file. For unsaved edits, use restore.
+      wrongFeedback:
+        pt: Use git restore com o nome do arquivo.
+        en: Use git restore with the file name.
+      explanation:
+        pt: 'O `git restore` traz o arquivo de volta como estava na área de preparação ou, se nada foi preparado, no último commit. O `git checkout -- arquivo` faz o mesmo e aparece em material mais antigo.'
+        en: '`git restore` brings the file back as it was in the staging area or, if nothing was staged, in the last commit. `git checkout -- file` does the same and appears in older material.'
+    - id: git-desfazer-nomes-de-commit
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada item ao que ele indica.
+        en: Match each item with what it points to.
+      pairs:
+        - id: head
+          left: { code: HEAD }
+          right:
+            text:
+              pt: O último commit do branch em que você está
+              en: The last commit of the branch you are on
+          feedback:
+            pt: HEAD é o "você está aqui" do Git.
+            en: HEAD is Git's "you are here".
+        - id: head-1
+          left: { code: HEAD~1 }
+          right: { text: { pt: O penúltimo commit, en: The commit before the last one } }
+          feedback:
+            pt: O ~1 quer dizer "um para trás" a partir de HEAD.
+            en: The ~1 means "one step back" from HEAD.
+        - id: hash
+          left: { code: 6be6f50 }
+          right:
+            text:
+              pt: 'Um commit específico, pelo hash'
+              en: 'One specific commit, by its hash'
+          feedback:
+            pt: É o código que o git log --oneline mostra na frente de cada mensagem.
+            en: It is the code git log --oneline shows in front of each message.
+        - id: reflog
+          left: { code: git reflog }
+          right:
+            text:
+              pt: A lista dos lugares por onde você passou
+              en: The list of places you have been
+          feedback:
+            pt: O reflog anota cada movimento do HEAD, até depois de um reset.
+            en: reflog records every move of HEAD, even after a reset.
+      explanation:
+        pt: revert, reset e log aceitam qualquer uma dessas formas de apontar um commit. O reflog ajuda a achar o hash de um commit que sumiu do log.
+        en: revert, reset and log accept any of these ways of pointing to a commit. reflog helps you find the hash of a commit that is gone from the log.
+    - id: git-desfazer-arquivo-esquecido
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Você acabou de gravar um commit e esqueceu o `LEIAME.md`. Nada foi enviado ainda. Inclua o arquivo nesse mesmo commit, mantendo a mensagem.'
+        en: 'You just made a commit and forgot `LEIAME.md`. Nothing has been sent yet. Add the file to that same commit, keeping the message.'
+      code: |-
+        git [[1]] LEIAME.md
+        git commit [[2]] --no-edit
+      blanks:
+        - id: '1'
+          accept: [add, stage]
+          near:
+            - answer: restore
+              feedback:
+                pt: O restore descarta edições. Aqui o arquivo precisa ser preparado.
+                en: restore discards edits. Here the file needs to be staged.
+        - id: '2'
+          accept: ['--amend']
+          near:
+            - answer: amend
+              feedback:
+                pt: Quase. Como opção de comando, ela leva dois hífens na frente.
+                en: Almost. As a command option, it takes two hyphens in front.
+            - answer: '-m'
+              feedback:
+                pt: O -m criaria um commit novo, separado do anterior.
+                en: -m would create a new commit, separate from the previous one.
+      wrongFeedback:
+        pt: Primeiro prepare o arquivo. Depois refaça o último commit.
+        en: First stage the file. Then redo the last commit.
+      explanation:
+        pt: 'O `--amend` junta o que está preparado ao último commit e cria um no lugar dele. O `--no-edit` aproveita a mensagem que já existia.'
+        en: '`--amend` joins what is staged to the last commit and creates one in its place. `--no-edit` reuses the message that was already there.'
+    - id: git-desfazer-amend-hash
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: depois de `git commit --amend`, o commit continua com o mesmo hash, porque só a mensagem mudou.'
+        en: 'True or false: after `git commit --amend`, the commit keeps the same hash, because only the message changed.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O hash muda, porque é outro commit.
+        en: It is false. The hash changes, because it is another commit.
+      justifications:
+        - id: arquivos
+          text:
+            pt: O hash só mudaria se algum arquivo mudasse também
+            en: The hash would only change if some file changed too
+          feedback:
+            pt: A mensagem também entra na conta do hash. Mudou a mensagem, mudou o hash.
+            en: The message is part of the hash too. Change the message and the hash changes.
+        - id: outro
+          correct: true
+          text:
+            pt: O amend cria outro commit e o põe no lugar do antigo
+            en: amend creates another commit and puts it in place of the old one
+        - id: dois
+          text:
+            pt: O amend deixa os dois commits no histórico, um sobre o outro
+            en: amend leaves both commits in the history, one on top of the other
+          feedback:
+            pt: O log mostra só o novo. Quem deixa os dois é o revert.
+            en: The log shows only the new one. revert is the one that leaves both.
+      explanation:
+        pt: O hash é calculado a partir de tudo o que o commit tem. Por isso o amend serve só para commits que ainda não saíram do seu computador.
+        en: The hash is computed from everything in the commit. That is why amend is only for commits that have not left your computer yet.
+    - id: git-desfazer-restore-meio
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'No último commit, `destino.txt` tem a palavra `servidor-a`. O que o último comando mostra?'
+        en: 'In the last commit, `destino.txt` contains the word `servidor-a`. What does the last command print?'
+      code: |-
+        $ echo servidor-b > destino.txt
+        $ git add destino.txt
+        $ echo servidor-c > destino.txt
+        $ git restore destino.txt
+        $ cat destino.txt
+      options:
+        - id: a
+          code: servidor-a
+          feedback:
+            pt: Seria assim se nada tivesse sido preparado. O restore volta primeiro ao que está na área de preparação.
+            en: That would be so if nothing had been staged. restore goes back first to what is in the staging area.
+        - id: b
+          correct: true
+          code: servidor-b
+        - id: c
+          code: servidor-c
+          feedback:
+            pt: Essa era a edição não preparada, e foi ela que o restore descartou.
+            en: That was the unstaged edit, and it is what restore discarded.
+      explanation:
+        pt: 'O `git restore` copia a versão da área de preparação para a pasta. Lá estava o servidor-b, guardado pelo add. Para voltar ao servidor-a, falta tirar da preparação com `--staged` e rodar o restore de novo.'
+        en: '`git restore` copies the version in the staging area to the folder. servidor-b was there, stored by the add. To get back to servidor-a, unstage it with `--staged` and run restore again.'
+    - id: git-desfazer-restore-errado
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A ideia era gravar só o script, sem o `acessos.txt`, que é um arquivo novo. O `acessos.txt` foi para o commit mesmo assim. Em qual linha está o engano?'
+        en: 'The idea was to save only the script, without `acessos.txt`, which is a new file. `acessos.txt` went into the commit anyway. Which line has the mistake?'
+      code: |-
+        git add .
+        git status
+        git restore acessos.txt
+        git diff --staged backup.ps1
+        git commit -m "Aumenta a retenção do backup"
+      bugLine: 3
+      fix: git restore --staged acessos.txt
+      lineFeedback:
+        '1':
+          pt: O ponto trouxe o acessos.txt, mas isso ainda tinha conserto. Veja a linha que tentou consertar.
+          en: The dot brought in acessos.txt, but that could still be fixed. Look at the line that tried to fix it.
+        '4':
+          pt: Esta linha só mostra o que vai entrar do backup.ps1. Olhar não muda nada.
+          en: This line only shows what will go in from backup.ps1. Looking changes nothing.
+      wrongFeedback:
+        pt: Esta linha faz o que devia. Procure a que tentou tirar o arquivo da preparação.
+        en: This line does what it should. Look for the one that tried to unstage the file.
+      explanation:
+        pt: 'Sem `--staged`, o restore não mexeu na área de preparação e também não reclamou. Um `git status` logo antes do commit teria mostrado o arquivo ainda lá.'
+        en: 'Without `--staged`, restore did not touch the staging area, and it did not complain either. A `git status` right before the commit would have shown the file still there.'
+    - id: git-desfazer-reset-perde
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Você tinha um commit novo e também edições ainda não gravadas. Rodou `git reset --hard HEAD~1`. O que **não** dá mais para recuperar com o Git?'
+        en: 'You had a new commit and also edits not saved yet. You ran `git reset --hard HEAD~1`. What can you **no longer** recover with Git?'
+      options:
+        - id: commit
+          text:
+            pt: O commit que saiu do branch
+            en: The commit that left the branch
+          feedback:
+            pt: Ele some do log, mas o reflog guarda o hash por um bom tempo.
+            en: It is gone from the log, but reflog keeps its hash for quite a while.
+        - id: edicoes
+          correct: true
+          text:
+            pt: As edições não gravadas
+            en: The unsaved edits
+        - id: tudo
+          text:
+            pt: 'Os dois, porque o reset apaga tudo'
+            en: 'Both, because reset erases everything'
+          feedback:
+            pt: O commit ainda pode ser achado com git reflog. As edições é que nunca foram guardadas.
+            en: The commit can still be found with git reflog. It is the edits that were never stored.
+        - id: nada
+          text:
+            pt: 'Nenhum dos dois, o reflog traz ambos'
+            en: 'Neither, reflog brings back both'
+          feedback:
+            pt: O reflog só conhece commits. Edição que não virou commit não aparece nele.
+            en: reflog only knows commits. An edit that never became a commit is not in it.
+      explanation:
+        pt: O Git recupera o que foi gravado. Por isso vale fazer commits pequenos e olhar o git status antes de qualquer comando que descarta.
+        en: Git can recover what was saved. That is why it pays to make small commits and look at git status before any command that discards.
+    - id: git-desfazer-revert-antigo
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: o commit `4e1c9aa`, de ontem, quebrou o script de login. Ele já está no `main` da equipe e, depois dele, os colegas gravaram mais três. O que você roda?'
+        en: "New situation: commit `4e1c9aa`, from yesterday, broke the login script. It is already on the team's `main`, and teammates made three more commits after it. What do you run?"
+      options:
+        - id: head
+          code: git revert HEAD
+          feedback:
+            pt: HEAD é o último commit, que é de um colega e não tem culpa. O defeito está no 4e1c9aa.
+            en: HEAD is the last commit, which belongs to a teammate and is not to blame. The fault is in 4e1c9aa.
+        - id: reset
+          code: git reset --hard 4e1c9aa
+          feedback:
+            pt: Isso volta o branch até o commit com defeito, que continua lá, e tira os três dos colegas.
+            en: That moves the branch back to the faulty commit, which stays, and drops the three from your teammates.
+        - id: revert
+          correct: true
+          code: git revert 4e1c9aa
+        - id: restore
+          code: git restore 4e1c9aa
+          feedback:
+            pt: O restore trabalha com arquivos. Aqui o Git procuraria um arquivo com esse nome.
+            en: restore works with files. Here Git would look for a file with that name.
+      explanation:
+        pt: O revert aceita qualquer commit. Ele desfaz só aquele e deixa os três seguintes no lugar. Se os seguintes mexeram nas mesmas linhas, o Git para e pede que você resolva.
+        en: revert takes any commit. It undoes only that one and leaves the next three in place. If those changed the same lines, Git stops and asks you to sort it out.
+    - id: git-desfazer-conselho-colega
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: um colega quer "limpar" a pasta de scripts do servidor com `git reset --hard`, porque o `git status` mostra dois arquivos modificados que ninguém reconhece. O que você sugere antes?'
+        en: 'New situation: a colleague wants to "clean" the scripts folder on the server with `git reset --hard`, because `git status` shows two modified files nobody recognizes. What do you suggest first?'
+      modelAnswer:
+        pt: 'Primeiro, olhar o que mudou com `git diff`. Alguém pode ter corrigido algo direto no servidor, e essas edições nunca foram gravadas, então o reset as apagaria para sempre. Depois, perguntar à equipe. Se restar dúvida, guardar com `git stash` ou copiar os dois arquivos. Se for mesmo para descartar, usar `git restore` só nesses dois.'
+        en: 'First, look at what changed with `git diff`. Someone may have fixed something right on the server, and those edits were never saved, so the reset would erase them for good. Then ask the team. If there is still doubt, put them away with `git stash` or copy the two files. If they really should go, use `git restore` on just those two.'
+      rubric:
+        - pt: Manda olhar as mudanças antes, com git diff
+          en: Says to look at the changes first, with git diff
+        - pt: Avisa que edições não gravadas não voltam depois do reset
+          en: Warns that unsaved edits do not come back after the reset
+        - pt: Propõe uma saída que guarda as mudanças, como stash ou cópia
+          en: Suggests a way that keeps the changes, such as stash or a copy
+      explanation:
+        pt: Arquivo modificado que ninguém reconhece é uma pista. Primeiro se entende, depois se descarta.
+        en: A modified file nobody recognizes is a clue. First understand it, then discard it.
+  takeaways:
+    - pt: 'Antes de desfazer, pergunte onde está o engano: no arquivo, na preparação ou num commit.'
+      en: 'Before undoing, ask where the mistake is: in the file, in the staging area or in a commit.'
+    - pt: git restore descarta edições que o Git não consegue trazer de volta.
+      en: git restore discards edits that Git cannot bring back.
+    - pt: amend serve para o commit que é só seu. revert serve para o que a equipe já tem.
+      en: amend is for a commit that is only yours. revert is for one the team already has.
+    - pt: Antes de um reset --hard, rode git status e crie um branch de cópia.
+      en: Before a reset --hard, run git status and create a backup branch.
+
+- id: git-branches
+  topic: git
+  level: 2
+  group: { pt: Branches e trabalho em equipe, en: Branches and teamwork }
+  title:
+    pt: Testar uma ideia num branch
+    en: Try an idea on a branch
+  summary:
+    pt: Trabalhe numa linha separada e junte ao main só quando funcionar.
+    en: Work on a separate line and join it to main only when it works.
+  objectives:
+    - pt: Criar um branch, gravar nele e voltar ao main
+      en: Create a branch, commit to it and go back to main
+    - pt: Juntar um branch ao main estando no lugar certo
+      en: Merge a branch into main from the right place
+    - pt: Apagar um branch sem perder commits
+      en: Delete a branch without losing commits
+  intro:
+    pt: 'O `disco.ps1` roda toda manhã e avisa quando falta espaço nos servidores. Você quer mudar o limite de 10 para 20 GB e testar com calma. Se mexer direto e errar, amanhã ninguém recebe o aviso. Um **branch** deixa você testar sem tocar na versão que está em uso.'
+    en: '`disco.ps1` runs every morning and warns when servers are low on space. You want to raise the limit from 10 to 20 GB and test it calmly. If you change it directly and get it wrong, tomorrow nobody gets the warning. A **branch** lets you test without touching the version in use.'
+  content:
+    - heading: { pt: Uma linha de trabalho separada, en: A separate line of work }
+    - text:
+        pt: 'Um branch é um **nome que aponta para um commit**. Quando você grava, o nome avança para o commit novo. O principal costuma se chamar `main` (em repositórios antigos, `master`). Criar outro não copia pasta nenhuma, por isso é imediato.'
+        en: 'A branch is a **name that points to a commit**. When you save, the name moves forward to the new commit. The main one is usually called `main` (in older repositories, `master`). Creating another one copies no folder, so it is instant.'
+    - code: |-
+        $ git switch -c alerta-disco
+        Switched to a new branch 'alerta-disco'
+        $ git branch
+        * alerta-disco
+          main
+      lang: bash
+      caption:
+        pt: O -c cria o branch e já muda para ele. O asterisco mostra onde você está.
+        en: -c creates the branch and switches to it. The asterisk shows where you are.
+    - text:
+        pt: 'Agora edite, prepare e grave como sempre. O commit entra só no `alerta-disco`. Quando você volta ao `main`, o Git **troca os arquivos da pasta** pelos daquele branch.'
+        en: 'Now edit, stage and commit as usual. The commit goes only into `alerta-disco`. When you go back to `main`, Git **swaps the files in the folder** for the ones on that branch.'
+    - check:
+        id: git-branches-volta-main
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: 'No `main`, o `disco.ps1` tem `$minimoGB = 10`. O que o último comando mostra?'
+          en: 'On `main`, `disco.ps1` has `$minimoGB = 10`. What does the last command print?'
+        code: |-
+          $ git switch -c alerta-disco
+          $ echo '$minimoGB = 20' > disco.ps1
+          $ git add disco.ps1
+          $ git commit -m "Sobe o limite para 20 GB"
+          $ git switch main
+          $ cat disco.ps1
+        options:
+          - id: dez
+            correct: true
+            code: $minimoGB = 10
+          - id: vinte
+            code: $minimoGB = 20
+            feedback:
+              pt: O 20 foi gravado no alerta-disco. O main não sabe dele até você juntar os dois.
+              en: The 20 was saved on alerta-disco. main does not know about it until you join the two.
+          - id: ambos
+            code: |-
+              $minimoGB = 10
+              $minimoGB = 20
+            feedback:
+              pt: A pasta mostra um branch de cada vez. As versões só se encontram num merge.
+              en: The folder shows one branch at a time. The versions only meet in a merge.
+        explanation:
+          pt: O commit ficou no outro branch. No main, a pasta volta a ter o arquivo de antes, e o script em uso não foi tocado.
+          en: The commit stayed on the other branch. On main, the folder has the earlier file again, and the script in use was not touched.
+    - warning:
+        pt: 'Grave antes de trocar de branch. Edição sem commit não pertence a branch nenhum: ela acompanha você na troca ou, se for atrapalhar, o Git recusa com `Please commit your changes or stash them before you switch branches`.'
+        en: 'Commit before switching branches. An edit without a commit belongs to no branch: it comes along when you switch or, if it would get in the way, Git refuses with `Please commit your changes or stash them before you switch branches`.'
+    - heading: { pt: Juntar com merge, en: Join with merge }
+    - text:
+        pt: 'O teste funcionou. Para juntar, vá ao branch que **recebe** e diga de onde vem a mudança. Antes, veja o que vai chegar com `git log main..alerta-disco`, que lista os commits que o `alerta-disco` tem e o `main` não.'
+        en: 'The test worked. To join them, go to the branch that **receives** and say where the change comes from. First, see what will arrive with `git log main..alerta-disco`, which lists the commits `alerta-disco` has and `main` does not.'
+    - code: |-
+        $ git switch main
+        $ git log --oneline main..alerta-disco
+        fdd4466 Sobe o limite para 20 GB
+        $ git merge alerta-disco
+        Updating a744faf..fdd4466
+        Fast-forward
+         disco.ps1 | 2 +-
+      lang: bash
+      caption:
+        pt: Fast-forward quer dizer que o main não tinha nada novo e só avançou até o commit do outro.
+        en: Fast-forward means main had nothing new and simply moved up to the other one's commit.
+    - text:
+        pt: 'Se o `main` também ganhou commits nesse meio-tempo, o Git junta as duas linhas num **commit de merge**. O comando é o mesmo.'
+        en: 'If `main` also got commits in the meantime, Git joins the two lines in a **merge commit**. The command is the same.'
+    - check:
+        id: git-branches-quem-recebe
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Você quer levar o `alerta-disco` para o `main`. Em qual branch precisa estar ao rodar o merge?'
+          en: 'You want to bring `alerta-disco` into `main`. Which branch must you be on when you run the merge?'
+        options:
+          - id: alerta
+            text:
+              {
+                pt: 'No alerta-disco, que tem a novidade',
+                en: 'On alerta-disco, which has the news',
+              }
+            feedback:
+              pt: Daí você traria o main para dentro do alerta-disco. O main continuaria igual.
+              en: From there you would bring main into alerta-disco. main would stay the same.
+          - id: main
+            correct: true
+            text: { pt: 'No main, que recebe', en: 'On main, which receives' }
+          - id: tanto-faz
+            text: { pt: 'Em qualquer um dos dois', en: 'On either of the two' }
+            feedback:
+              pt: O merge só muda o branch em que você está. O lugar decide quem recebe.
+              en: merge only changes the branch you are on. Where you are decides who receives.
+        explanation:
+          pt: 'Leia o comando como "traga para cá". O `git merge alerta-disco` traz o alerta-disco para o branch atual.'
+          en: 'Read the command as "bring it here". `git merge alerta-disco` brings alerta-disco into the current branch.'
+    - heading: { pt: Arrumar a casa, en: Tidy up }
+    - text:
+        pt: 'Depois do merge, o branch já cumpriu o papel. `git branch -d alerta-disco` apaga o nome, e os commits continuam no `main`. Se ainda houver algo que não foi juntado, o `-d` **recusa**.'
+        en: 'After the merge, the branch has done its job. `git branch -d alerta-disco` deletes the name, and the commits stay on `main`. If something has not been merged yet, `-d` **refuses**.'
+    - warning:
+        pt: 'O `-D`, maiúsculo, apaga sem essa proteção. Antes, rode `git log --oneline main..nome-do-branch`. Se aparecer algum commit, é ele que vai ficar sem dono.'
+        en: '`-D`, uppercase, deletes without that protection. First, run `git log --oneline main..branch-name`. If any commit shows up, that is the one about to be orphaned.'
+    - tip:
+        pt: 'Um assunto por branch, com nome curto e sem espaço: `alerta-disco`, `corrige-vpn`. Quem lê a lista de branches entende o que está em andamento.'
+        en: 'One subject per branch, with a short name and no spaces: `alerta-disco`, `corrige-vpn`. Anyone reading the list of branches understands what is in progress.'
+  practice:
+    - id: git-branches-onde-estou
+      type: type-command
+      difficulty: 1
+      shell: bash
+      prompt:
+        pt: 'Antes de gravar, você quer ter certeza de em qual branch está. Qual comando mostra isso?'
+        en: 'Before committing, you want to be sure which branch you are on. Which command shows it?'
+      accept:
+        - git branch
+        - git status
+        - git branch --show-current
+        - git branch --list
+        - git branch -l
+        - git status -sb
+        - git branch -v
+        - git branch -a
+      near:
+        - answer: git switch
+          feedback:
+            pt: O switch muda de branch e pede um nome. Para só ver, use outro comando.
+            en: switch changes branches and asks for a name. To just look, use another command.
+        - answer: git log
+          feedback:
+            pt: O log mostra os commits. Há um comando mais direto para ver o branch.
+            en: log shows the commits. There is a more direct command to see the branch.
+        - answer: git branches
+          feedback:
+            pt: Quase. O comando é no singular.
+            en: Almost. The command is singular.
+      wrongFeedback:
+        pt: Há um comando que lista os branches e marca o atual com asterisco.
+        en: There is a command that lists the branches and marks the current one with an asterisk.
+      explanation:
+        pt: 'O `git branch` marca o atual com um asterisco. A primeira linha do `git status` também diz, em `On branch`.'
+        en: '`git branch` marks the current one with an asterisk. The first line of `git status` says it too, in `On branch`.'
+    - id: git-branches-copia-pasta
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: criar um branch copia todos os arquivos do projeto para outra pasta.'
+        en: 'True or false: creating a branch copies every file in the project to another folder.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Nenhuma pasta nova aparece.
+        en: It is false. No new folder appears.
+      justifications:
+        - id: so-mudados
+          text:
+            pt: Ele copia só os arquivos que você vai editar
+            en: It copies only the files you are going to edit
+          feedback:
+            pt: Criar o branch não copia arquivo nenhum, nem o Git sabe o que você vai editar.
+            en: Creating the branch copies no files, and Git does not know what you are going to edit.
+        - id: internet
+          text:
+            pt: A cópia fica no GitHub, não no computador
+            en: The copy is kept on GitHub, not on the computer
+          feedback:
+            pt: O branch nasce no seu repositório local, sem internet.
+            en: The branch is born in your local repository, with no internet.
+        - id: nome
+          correct: true
+          text:
+            pt: O branch é só um nome que aponta para um commit
+            en: The branch is just a name that points to a commit
+      explanation:
+        pt: Há uma pasta só, e o Git troca o conteúdo dela quando você muda de branch. Por isso criar um é imediato, mesmo num projeto grande.
+        en: There is only one folder, and Git swaps its contents when you change branches. That is why creating one is instant, even in a large project.
+    - id: git-branches-lacunas-ciclo
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete o ciclo: criar o branch `corrige-vpn`, gravar, voltar ao `main` e juntar.'
+        en: 'Complete the cycle: create the branch `corrige-vpn`, commit, go back to `main` and join.'
+      code: |-
+        git switch [[1]] corrige-vpn
+        git add mapear-vpn.ps1
+        git commit -m "Corrige o nome do servidor da VPN"
+        git switch [[2]]
+        git [[3]] corrige-vpn
+      blanks:
+        - id: '1'
+          accept: ['-c', '--create', '-C']
+          near:
+            - answer: '-b'
+              feedback:
+                pt: O -b é do git checkout. No git switch, a opção que cria é o -c.
+                en: -b belongs to git checkout. In git switch, the option that creates is -c.
+        - id: '2'
+          accept: [main]
+          near:
+            - answer: corrige-vpn
+              feedback:
+                pt: Você já está nele. Vá ao branch que vai receber a mudança.
+                en: You are already on it. Go to the branch that will receive the change.
+        - id: '3'
+          accept: [merge]
+          near:
+            - answer: push
+              feedback:
+                pt: O push envia commits a um remoto. Para juntar branches, use merge.
+                en: push sends commits to a remote. To join branches, use merge.
+            - answer: join
+              feedback:
+                pt: JOIN é do SQL. No Git, o comando que junta é o merge.
+                en: JOIN is from SQL. In Git, the command that joins is merge.
+      wrongFeedback:
+        pt: Crie com switch, volte ao branch que recebe e junte com merge.
+        en: Create with switch, go back to the branch that receives and join with merge.
+      explanation:
+        pt: Esse é o ciclo inteiro. Uma linha para começar, as de sempre para gravar e duas para juntar.
+        en: That is the whole cycle. One line to start, the usual ones to save and two to join.
+    - id: git-branches-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada necessidade ao comando.
+        en: Match each need with the command.
+      pairs:
+        - id: criar
+          left:
+            text:
+              { pt: Começar um branch novo e já ir para ele, en: Start a new branch and move to it }
+          right: { code: git switch -c teste }
+          feedback:
+            pt: O -c vem de create.
+            en: The -c stands for create.
+        - id: ir
+          left:
+            { text: { pt: Voltar a um branch que já existe, en: Go back to an existing branch } }
+          right: { code: git switch teste }
+          feedback:
+            pt: Sem -c, o switch só muda de branch.
+            en: Without -c, switch only changes branches.
+        - id: comparar
+          left:
+            text:
+              pt: Ver os commits que só o teste tem
+              en: See the commits only teste has
+          right: { code: 'git log main..teste' }
+          feedback:
+            pt: Os dois pontos querem dizer "o que há no segundo e falta no primeiro".
+            en: The two dots mean "what is in the second and missing from the first".
+        - id: apagar
+          left:
+            text: { pt: Apagar um branch já juntado, en: Delete a branch that was merged }
+          right: { code: git branch -d teste }
+          feedback:
+            pt: O -d minúsculo apaga só se nada for ficar de fora.
+            en: Lowercase -d deletes only if nothing would be left out.
+      explanation:
+        pt: switch cuida de onde você está e branch cuida da lista de nomes. O log com dois pontos compara dois branches.
+        en: switch deals with where you are and branch with the list of names. log with two dots compares two branches.
+    - id: git-branches-arquivo-novo
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'No `main` só existe o `disco.ps1`, e tudo está gravado. O que o `ls` mostra?'
+        en: 'On `main` only `disco.ps1` exists, and everything is committed. What does `ls` show?'
+      code: |-
+        $ git switch -c teste
+        $ echo '# rascunho' > relatorio.ps1
+        $ git switch main
+        $ ls
+      options:
+        - id: um
+          code: disco.ps1
+          feedback:
+            pt: Seria assim se o relatorio.ps1 tivesse sido gravado no teste. Sem commit, ele não pertence a branch nenhum.
+            en: That would be so if relatorio.ps1 had been committed on teste. Without a commit, it belongs to no branch.
+        - id: dois
+          correct: true
+          code: disco.ps1  relatorio.ps1
+        - id: erro
+          code: 'error: Please commit your changes'
+          feedback:
+            pt: O Git só recusa quando a troca passaria por cima de algo seu. Um arquivo novo que o main não tem não atrapalha.
+            en: Git only refuses when switching would overwrite something of yours. A new file that main does not have is not in the way.
+      explanation:
+        pt: Um arquivo que nunca foi gravado fica na pasta, em qualquer branch. Se você o quer só no teste, faça o commit antes de trocar.
+        en: A file that was never committed stays in the folder, on any branch. If you want it only on teste, commit before switching.
+    - id: git-branches-nada-mudou
+      type: find-bug
+      difficulty: 2
+      prompt:
+        pt: 'A correção da VPN está gravada no `corrige-vpn`. O merge respondeu `Already up to date` e o último comando foi recusado. Em qual linha está o engano?'
+        en: 'The VPN fix is committed on `corrige-vpn`. The merge answered `Already up to date` and the last command was refused. Which line has the mistake?'
+      code: |-
+        git switch main
+        git log --oneline main..corrige-vpn
+        git merge main
+        git branch -d corrige-vpn
+      bugLine: 3
+      fix: git merge corrige-vpn
+      lineFeedback:
+        '1':
+          pt: Estar no main está certo. É ele que recebe a correção.
+          en: Being on main is right. It is the one that receives the fix.
+        '4':
+          pt: A recusa foi uma proteção, porque a correção ainda não estava no main. A causa está antes.
+          en: The refusal was a protection, because the fix was not on main yet. The cause comes before.
+      wrongFeedback:
+        pt: Esta linha faz o que devia. Pense no que cada comando traz para o main.
+        en: This line does what it should. Think about what each command brings into main.
+      explanation:
+        pt: O merge pediu para trazer o main para dentro do próprio main, e não havia nada a fazer. As duas mensagens do Git, lidas com calma, já apontavam o problema.
+        en: The merge asked to bring main into main itself, and there was nothing to do. Read calmly, Git's two messages already pointed to the problem.
+    - id: git-branches-recusou-apagar
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: "Você está no `main`. `git branch -d teste` respondeu `the branch 'teste' is not fully merged`. O que fazer primeiro?"
+        en: "You are on `main`. `git branch -d teste` answered `the branch 'teste' is not fully merged`. What do you do first?"
+      options:
+        - id: forcar
+          text:
+            pt: 'Repetir com -D, já que o Git só está pedindo confirmação'
+            en: 'Repeat with -D, since Git is only asking for confirmation'
+          feedback:
+            pt: Não é só uma confirmação. Há commits que existem apenas no teste, e você ainda não viu quais.
+            en: It is not just a confirmation. Some commits exist only on teste, and you have not seen which ones yet.
+        - id: ver
+          correct: true
+          text:
+            pt: Ver com git log main..teste quais commits ficariam de fora
+            en: See with git log main..teste which commits would be left out
+        - id: juntar
+          text:
+            pt: Fazer logo o merge do teste no main para poder apagar
+            en: Merge teste into main right away so you can delete it
+          feedback:
+            pt: Pode ser um teste que deu errado, e aí o main receberia o defeito. Olhe antes.
+            en: It may be a test that failed, and then main would get the fault. Look first.
+      explanation:
+        pt: Com a lista na mão, você decide. Se os commits servem, junte. Se eram só um teste que falhou, aí sim o -D faz sentido.
+        en: With the list in hand, you decide. If the commits are useful, merge them. If they were just a failed test, then -D makes sense.
+    - id: git-branches-urgencia
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: você está no branch `novo-relatorio`, com o `relatorio.ps1` pela metade, e chega uma correção urgente para o `main`. Guarde o que tem num commit, volte ao `main` e abra um branch para a correção.'
+        en: 'New situation: you are on the branch `novo-relatorio`, with `relatorio.ps1` half done, and an urgent fix for `main` comes in. Save what you have in a commit, go back to `main` and open a branch for the fix.'
+      lines:
+        - git add relatorio.ps1
+        - 'git commit -m "WIP: relatório pela metade"'
+        - git switch main
+        - git switch -c corrige-login
+      wrongFeedback:
+        pt: Grave antes de sair do branch, e só abra o branch da correção quando estiver no main.
+        en: Commit before leaving the branch, and only open the fix branch once you are on main.
+      explanation:
+        pt: Se o branch da correção nascesse do novo-relatorio, o relatório pela metade iria junto. WIP, de work in progress, avisa que aquele commit ainda não está pronto.
+        en: If the fix branch started from novo-relatorio, the half-done report would come along. WIP, work in progress, tells people that commit is not ready yet.
+    - id: git-branches-convencer-equipe
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: na sua equipe, todos editam o `login.ps1` direto no `main`, e o servidor usa esse arquivo toda manhã. Na semana passada, um teste pela metade foi para o ar. Explique como um branch evitaria isso e quais seriam os passos.'
+        en: 'New situation: in your team, everyone edits `login.ps1` straight on `main`, and the server uses that file every morning. Last week, a half-done test went live. Explain how a branch would avoid that and what the steps would be.'
+      modelAnswer:
+        pt: 'Com um branch, o teste fica gravado, mas separado: o `main` só muda quando alguém junta. Os passos: `git switch -c teste-login`, editar, testar e gravar ali. Quando funcionar, `git switch main` e `git merge teste-login`. No fim, `git branch -d teste-login`. Se o teste der errado, o `main` nunca soube dele.'
+        en: 'With a branch, the test is saved but kept apart: `main` only changes when someone merges. The steps: `git switch -c teste-login`, edit, test and commit there. When it works, `git switch main` and `git merge teste-login`. At the end, `git branch -d teste-login`. If the test fails, `main` never knew about it.'
+      rubric:
+        - pt: Diz que o main não muda enquanto o trabalho está no branch
+          en: Says main does not change while the work is on the branch
+        - pt: Mostra criar o branch, gravar nele e testar antes de juntar
+          en: Shows creating the branch, committing to it and testing before merging
+        - pt: Faz o merge estando no main
+          en: Does the merge while on main
+      explanation:
+        pt: Combinar que o main sempre funciona muda a rotina da equipe. Quem baixa o main pode confiar no que baixou.
+        en: Agreeing that main always works changes the team's routine. Whoever pulls main can trust what they got.
+  takeaways:
+    - pt: Um branch é um nome que aponta para um commit. Criar um não copia nada.
+      en: A branch is a name that points to a commit. Creating one copies nothing.
+    - pt: O merge traz mudanças para o branch em que você está.
+      en: merge brings changes into the branch you are on.
+    - pt: Grave antes de trocar de branch.
+      en: Commit before switching branches.
+    - pt: Use -d para apagar. Se o Git recusar, veja o que falta juntar.
+      en: Use -d to delete. If Git refuses, look at what has not been merged.
+
+- id: git-github-remoto
+  topic: git
+  level: 3
+  group: { pt: Branches e trabalho em equipe, en: Branches and teamwork }
+  title:
+    pt: Enviar e receber commits com o GitHub
+    en: Send and receive commits with GitHub
+  summary:
+    pt: Clone, envie e baixe sem passar por cima do trabalho de ninguém.
+    en: Clone, push and pull without running over anyone's work.
+  objectives:
+    - pt: Ligar um repositório local a um remoto e enviar um branch
+      en: Connect a local repository to a remote and push a branch
+    - pt: Explicar a diferença entre fetch, pull e push
+      en: Explain the difference between fetch, pull and push
+    - pt: Resolver um push recusado sem usar force
+      en: Fix a rejected push without using force
+  intro:
+    pt: 'Seus scripts estão versionados, mas só no seu notebook. Se o disco falhar, o histórico vai junto. E o colega do outro turno, que precisa da versão nova, recebe por anexo de e-mail. Um **remoto** no GitHub resolve os dois problemas: é outra cópia do repositório, num lugar que a equipe alcança.'
+    en: 'Your scripts are under version control, but only on your laptop. If the drive fails, the history goes with it. And the colleague on the other shift, who needs the new version, gets it as an email attachment. A **remote** on GitHub solves both: it is another copy of the repository, in a place the team can reach.'
+  content:
+    - heading: { pt: 'Duas cópias, um histórico', en: 'Two copies, one history' }
+    - text:
+        pt: 'Quando o repositório já está no GitHub, comece com `git clone`. Ele cria uma pasta com os arquivos **e todo o histórico**, e já guarda o endereço do remoto com o apelido `origin`.'
+        en: 'When the repository is already on GitHub, start with `git clone`. It creates a folder with the files **and the whole history**, and stores the address of the remote under the nickname `origin`.'
+    - code: |-
+        $ git clone <url>
+        $ cd scripts-suporte
+        $ git remote -v
+        origin  <url> (fetch)
+        origin  <url> (push)
+      lang: bash
+      caption:
+        pt: Troque <url> pelo endereço que o GitHub mostra no botão Code do repositório.
+        en: Replace <url> with the address GitHub shows under the repository's Code button.
+    - text:
+        pt: 'Se o repositório nasceu no seu computador, crie um vazio no GitHub e ligue os dois. O `-u` do primeiro push liga o seu `main` ao do remoto. Daí em diante, basta `git push`.'
+        en: "If the repository was born on your computer, create an empty one on GitHub and connect the two. The `-u` in the first push links your `main` to the remote's. From then on, `git push` is enough."
+    - code: |-
+        $ git remote add origin <url>
+        $ git push -u origin main
+        branch 'main' set up to track 'origin/main'.
+      lang: bash
+    - warning:
+        pt: 'Antes do primeiro push, confira se o repositório é **privado** e se não há senha, IP interno ou dado de cliente nos arquivos. Código da empresa só vai para onde a empresa permite.'
+        en: 'Before the first push, check that the repository is **private** and that the files have no passwords, internal IPs or customer data. Company code only goes where the company allows it.'
+    - heading: { pt: Três verbos, en: Three verbs }
+    - table:
+        head:
+          - { pt: Comando, en: Command }
+          - { pt: O que faz, en: What it does }
+          - { pt: Mexe nos seus arquivos?, en: Does it touch your files? }
+        rows:
+          - - '`git push`'
+            - { pt: Envia seus commits, en: Sends your commits }
+            - { pt: Não, en: 'No' }
+          - - '`git fetch`'
+            - { pt: 'Baixa as novidades, sem juntar', en: 'Downloads the news, without merging' }
+            - { pt: Não, en: 'No' }
+          - - '`git pull`'
+            - {
+                pt: Baixa e junta ao branch atual,
+                en: Downloads and merges into the current branch,
+              }
+            - { pt: Sim, en: 'Yes' }
+    - text:
+        pt: '`origin/main` é a **última foto** que o seu computador tirou do `main` do remoto. Só o fetch, o pull e o push atualizam essa foto. O `git status` compara você com ela, sem consultar o GitHub.'
+        en: "`origin/main` is the **last photo** your computer took of the remote's `main`. Only fetch, pull and push update that photo. `git status` compares you with it, without asking GitHub."
+    - check:
+        id: git-github-remoto-foto-velha
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: "Um colega enviou um commit há cinco minutos. O seu `git status` diz `Your branch is up to date with 'origin/main'`. Por quê?"
+          en: "A colleague pushed a commit five minutes ago. Your `git status` says `Your branch is up to date with 'origin/main'`. Why?"
+        options:
+          - id: demora
+            text:
+              pt: O GitHub leva alguns minutos para publicar um commit novo
+              en: GitHub takes a few minutes to publish a new commit
+            feedback:
+              pt: O commit aparece no GitHub na hora. É a sua cópia que ainda não olhou para lá.
+              en: The commit shows up on GitHub right away. It is your copy that has not looked there yet.
+          - id: foto
+            correct: true
+            text:
+              pt: Seu origin/main é de antes do commit dele
+              en: Your origin/main is from before their commit
+          - id: branch
+            text:
+              pt: O colega deve ter enviado para outro branch por engano
+              en: The colleague must have pushed to another branch by mistake
+            feedback:
+              pt: Pode acontecer, mas o status daria a mesma resposta com o commit no main.
+              en: It can happen, but status would give the same answer with the commit on main.
+        explanation:
+          pt: 'O status não usa a internet. Rode `git fetch` para tirar uma foto nova e pergunte de novo.'
+          en: 'status does not use the internet. Run `git fetch` to take a new photo and ask again.'
+    - heading: { pt: Quando o push é recusado, en: When the push is rejected }
+    - code: |-
+        $ git push
+         ! [rejected]        main -> main (fetch first)
+        $ git fetch
+        $ git log --oneline main..origin/main
+        d700f39 Adiciona o LEIAME
+        $ git merge origin/main
+        $ git push
+      lang: bash
+      caption:
+        pt: O remoto tinha um commit que faltava aqui. Baixe, veja o que é, junte e envie de novo.
+        en: The remote had a commit that was missing here. Download it, see what it is, merge it and push again.
+    - text:
+        pt: 'A recusa protege o colega: aceitar o seu push apagaria o commit dele do branch. O `git pull` faz o fetch e o merge num passo. Se os dois lados têm commits novos, ele pode pedir que você escolha como juntar, e `git pull --no-rebase` escolhe o merge.'
+        en: 'The rejection protects your colleague: accepting your push would drop their commit from the branch. `git pull` does the fetch and the merge in one step. If both sides have new commits, it may ask you to choose how to join them, and `git pull --no-rebase` chooses merge.'
+    - check:
+        id: git-github-remoto-recusado
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O push foi recusado com `fetch first`. O que isso quer dizer?'
+          en: 'The push was rejected with `fetch first`. What does it mean?'
+        options:
+          - id: senha
+            text: { pt: Sua senha do GitHub expirou, en: Your GitHub password expired }
+            feedback:
+              pt: Problema de acesso traz outra mensagem, como "Authentication failed" ou "Permission denied".
+              en: An access problem gives another message, such as "Authentication failed" or "Permission denied".
+          - id: conflito
+            text: { pt: Há um conflito nos seus arquivos, en: There is a conflict in your files }
+            feedback:
+              pt: Ainda não se sabe. O conflito só aparece, se aparecer, na hora de juntar.
+              en: It is not known yet. A conflict only shows up, if at all, when you merge.
+          - id: falta
+            correct: true
+            text:
+              {
+                pt: O remoto tem commits que você não tem,
+                en: The remote has commits you do not have,
+              }
+        explanation:
+          pt: O nome da saída está na própria mensagem. Primeiro o fetch, depois juntar e então enviar.
+          en: The message itself names the way out. First fetch, then merge and then push.
+    - warning:
+        pt: 'O `git push --force` faz o remoto ficar igual à sua cópia e **descarta os commits dos outros**. Antes de pensar nele, rode `git fetch` e veja o que há em `main..origin/main`. Num branch que é só seu, use `--force-with-lease`, que recusa se alguém enviou algo que você ainda não baixou. No `main`, não force.'
+        en: "`git push --force` makes the remote equal to your copy and **discards other people's commits**. Before considering it, run `git fetch` and see what is in `main..origin/main`. On a branch that is only yours, use `--force-with-lease`, which refuses if someone pushed something you have not downloaded yet. On `main`, do not force."
+    - tip:
+        pt: 'Rotina que evita quase toda recusa: `git pull` ao começar, commits pequenos e `git push` ao terminar. No acesso por HTTPS, o GitHub não aceita a senha da conta. Entre pelo navegador quando o Git pedir, ou use um token ou uma chave SSH.'
+        en: 'A routine that avoids most rejections: `git pull` when you start, small commits and `git push` when you finish. Over HTTPS, GitHub does not accept your account password. Sign in through the browser when Git asks, or use a token or an SSH key.'
+  practice:
+    - id: git-github-remoto-verbos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada situação ao comando.
+        en: Match each situation with the command.
+      pairs:
+        - id: clone
+          left:
+            text:
+              pt: Primeiro dia, você ainda não tem a pasta do projeto
+              en: 'First day, you do not have the project folder yet'
+          right: { code: git clone }
+          feedback:
+            pt: O clone cria a pasta com os arquivos e o histórico.
+            en: clone creates the folder with the files and the history.
+        - id: fetch
+          left:
+            text:
+              pt: Quero ver as novidades sem mexer no meu trabalho
+              en: I want to see the news without touching my work
+          right: { code: git fetch }
+          feedback:
+            pt: O fetch baixa e só atualiza a foto do remoto.
+            en: fetch downloads and only updates the photo of the remote.
+        - id: pull
+          left:
+            text:
+              pt: Quero as novidades já no meu branch
+              en: I want the news in my branch right away
+          right: { code: git pull }
+          feedback:
+            pt: O pull baixa e junta no mesmo passo.
+            en: pull downloads and merges in one step.
+        - id: push
+          left:
+            text:
+              pt: Gravei commits e a equipe precisa deles
+              en: I made commits and the team needs them
+          right: { code: git push }
+          feedback:
+            pt: Quem envia é o push.
+            en: push is the one that sends.
+      explanation:
+        pt: clone acontece uma vez por computador. fetch, pull e push fazem parte de todo dia.
+        en: clone happens once per computer. fetch, pull and push are part of every day.
+    - id: git-github-remoto-ligar
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'O repositório nasceu no seu computador, e você criou um vazio no GitHub. Complete para ligar os dois e enviar pela primeira vez.'
+        en: 'The repository was born on your computer, and you created an empty one on GitHub. Fill in to connect the two and push for the first time.'
+      code: |-
+        git remote [[1]] origin <url>
+        git push [[2]] origin main
+      blanks:
+        - id: '1'
+          accept: [add]
+          near:
+            - answer: set-url
+              feedback:
+                pt: O set-url troca o endereço de um remoto que já existe. Aqui ele ainda não existe.
+                en: set-url changes the address of a remote that already exists. Here it does not exist yet.
+            - answer: clone
+              feedback:
+                pt: O clone é outro comando, para quando o repositório já está no GitHub.
+                en: clone is another command, for when the repository is already on GitHub.
+        - id: '2'
+          accept: ['-u', '--set-upstream']
+          near:
+            - answer: '-f'
+              feedback:
+                pt: O -f é o force. Num envio normal ele não é preciso, e pode apagar trabalho dos outros.
+                en: -f is force. A normal push does not need it, and it can erase other people's work.
+            - answer: '-m'
+              feedback:
+                pt: O -m é a mensagem do commit. O push não tem mensagem.
+                en: -m is the commit message. push has no message.
+      wrongFeedback:
+        pt: Primeiro cadastre o remoto. No envio, use a opção que liga os dois branches.
+        en: First register the remote. When pushing, use the option that links the two branches.
+      explanation:
+        pt: 'O `remote add` guarda o endereço com o apelido origin. O `-u` faz o Git lembrar a ligação, e os próximos podem ser só `git push`.'
+        en: '`remote add` stores the address under the nickname origin. `-u` makes Git remember the link, and the next ones can be just `git push`.'
+    - id: git-github-remoto-primeiro-push
+      type: type-command
+      difficulty: 2
+      shell: bash
+      prompt:
+        pt: 'Você criou o branch `aviso-disco` e gravou nele. Envie esse branch ao `origin` pela primeira vez, já deixando os dois ligados.'
+        en: 'You created the branch `aviso-disco` and committed to it. Push this branch to `origin` for the first time, leaving the two linked.'
+      accept:
+        - git push -u origin aviso-disco
+        - git push --set-upstream origin aviso-disco
+        - git push -u origin HEAD
+        - git push --set-upstream origin HEAD
+        - git push origin -u aviso-disco
+        - git push origin aviso-disco -u
+        - git push origin aviso-disco --set-upstream
+      near:
+        - answer: git push
+          feedback:
+            pt: 'No primeiro envio, o Git responde que o branch não tem upstream. Diga o remoto, o branch e a opção que liga os dois.'
+            en: 'On the first push, Git answers that the branch has no upstream. Give the remote, the branch and the option that links them.'
+        - answer: git push origin aviso-disco
+          feedback:
+            pt: Isso envia, mas não liga os dois. O próximo git push sozinho não funcionaria.
+            en: That sends it, but does not link the two. The next plain git push would not work.
+        - answer: git push -u origin main
+          feedback:
+            pt: Isso envia o main. O trabalho está no aviso-disco.
+            en: That sends main. The work is on aviso-disco.
+        - answer: git push -u aviso-disco
+          feedback:
+            pt: Faltou o nome do remoto, que vem antes do branch.
+            en: The name of the remote is missing, and it comes before the branch.
+      wrongFeedback:
+        pt: A ordem é git push, a opção que liga, o remoto e o branch.
+        en: The order is git push, the option that links, the remote and the branch.
+      explanation:
+        pt: 'O branch passa a existir também no GitHub, como `origin/aviso-disco`. Com a ligação feita, `git push` e `git pull` já sabem para onde ir.'
+        en: 'The branch now exists on GitHub too, as `origin/aviso-disco`. With the link in place, `git push` and `git pull` know where to go.'
+    - id: git-github-remoto-ahead
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Você e o remoto estavam iguais. O que o `git status` diz depois destes comandos?'
+        en: 'You and the remote were equal. What does `git status` say after these commands?'
+      code: |-
+        $ git add limpar-temp.ps1
+        $ git commit -m "Corrige o caminho do log"
+        $ git add backup.ps1
+        $ git commit -m "Aumenta o tempo de espera"
+        $ git status
+      options:
+        - id: behind
+          code: Your branch is behind 'origin/main' by 2 commits
+          feedback:
+            pt: Behind é quando o remoto tem commits que faltam a você. Aqui é o contrário.
+            en: Behind is when the remote has commits you are missing. Here it is the opposite.
+        - id: igual
+          code: Your branch is up to date with 'origin/main'
+          feedback:
+            pt: Seria assim depois do push. Os dois commits ainda estão só no seu computador.
+            en: That would be so after the push. The two commits are still only on your computer.
+        - id: ahead
+          correct: true
+          code: Your branch is ahead of 'origin/main' by 2 commits
+      explanation:
+        pt: Ahead quer dizer "à frente", com commits por enviar. Behind quer dizer "atrás", com commits por baixar.
+        en: Ahead means you have commits to send. Behind means you have commits to download.
+    - id: git-github-remoto-fetch-seguro
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: é seguro rodar `git fetch` com arquivos editados e ainda não gravados.'
+        en: 'True or false: it is safe to run `git fetch` with files edited and not committed yet.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. O fetch não mexe na sua pasta.
+        en: It is true. fetch does not touch your folder.
+      justifications:
+        - id: junta
+          text:
+            pt: Ele junta as novidades só nos arquivos que você não editou
+            en: It merges the news only into the files you did not edit
+          feedback:
+            pt: O fetch não junta nada, em arquivo nenhum. Quem junta é o merge ou o pull.
+            en: fetch merges nothing, in any file. merge or pull is what merges.
+        - id: foto
+          correct: true
+          text:
+            pt: Ele só atualiza a cópia de origin/main e dos outros branches do remoto
+            en: It only updates the copy of origin/main and the remote's other branches
+        - id: stash
+          text:
+            pt: Ele guarda suas edições num stash antes de baixar
+            en: It puts your edits in a stash before downloading
+          feedback:
+            pt: Nenhum stash é criado, porque o fetch não precisa mexer nas suas edições.
+            en: No stash is created, because fetch does not need to touch your edits.
+      explanation:
+        pt: O fetch é o jeito de olhar antes de decidir. Depois dele, git log main..origin/main mostra o que chegou.
+        en: fetch is the way to look before deciding. After it, git log main..origin/main shows what arrived.
+    - id: git-github-remoto-dois-pontos
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Depois de um `git fetch`, o que `git log --oneline main..origin/main` lista?'
+        en: 'After a `git fetch`, what does `git log --oneline main..origin/main` list?'
+      options:
+        - id: meus
+          text:
+            pt: Os commits que você ainda não enviou
+            en: The commits you have not pushed yet
+          feedback:
+            pt: Isso seria origin/main..main, na ordem inversa.
+            en: That would be origin/main..main, in the opposite order.
+        - id: deles
+          correct: true
+          text:
+            pt: Os commits do remoto que faltam no seu main
+            en: The remote's commits missing from your main
+        - id: comuns
+          text:
+            pt: Os commits que os dois lados têm em comum
+            en: The commits both sides have in common
+          feedback:
+            pt: Os comuns ficam de fora. Os dois pontos mostram só a diferença.
+            en: The common ones are left out. The two dots show only the difference.
+        - id: intervalo
+          text:
+            pt: Todos os commits do projeto desde o primeiro
+            en: Every commit in the project since the first
+          feedback:
+            pt: Para ver todos, é git log sem intervalo.
+            en: To see them all, use git log without a range.
+      explanation:
+        pt: 'Leia `A..B` como "o que há em B e falta em A". Aqui, o que há no remoto e falta aqui.'
+        en: 'Read `A..B` as "what is in B and missing from A". Here, what is on the remote and missing here.'
+    - id: git-github-remoto-force-desnecessario
+      type: find-bug
+      difficulty: 3
+      aiGenerated: true
+      prompt:
+        pt: 'O push foi recusado, porque um colega tinha enviado um commit. Uma IA sugeriu estes comandos. Um deles funciona hoje, mas pode apagar trabalho de alguém. Qual?'
+        en: "The push was rejected, because a colleague had pushed a commit. An AI suggested these commands. One of them works today, but it can erase someone's work. Which one?"
+      code: |-
+        git fetch
+        git log --oneline main..origin/main
+        git merge origin/main
+        git push --force
+        git status
+      bugLine: 4
+      fix: git push
+      lineFeedback:
+        '1':
+          pt: Baixar as novidades é o primeiro passo certo.
+          en: Downloading the news is the right first step.
+        '3':
+          pt: Juntar o commit do colega é justamente o que faltava.
+          en: Merging the colleague's commit is exactly what was missing.
+      wrongFeedback:
+        pt: Esta linha não apaga nada de ninguém. Procure a que ignora o que há no remoto.
+        en: This line erases nothing from anyone. Look for the one that ignores what is on the remote.
+      explanation:
+        pt: Depois do merge, sua cópia já tem o commit do colega, e um push normal é aceito. Com o force, se alguém enviar algo entre o fetch e o push, esse trabalho some sem aviso.
+        en: After the merge, your copy already has the colleague's commit, and a normal push is accepted. With force, if someone pushes something between the fetch and the push, that work disappears without warning.
+    - id: git-github-remoto-dia-inteiro
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: você já clonou o repositório da equipe na semana passada e está no `main`. Hoje vai criar um script num branch novo e enviar para os colegas verem. Ponha o dia em ordem.'
+        en: 'New situation: you cloned the team repository last week and you are on `main`. Today you will create a script on a new branch and push it for your colleagues to see. Put the day in order.'
+      lines:
+        - git pull
+        - git switch -c lista-usuarios
+        - git add lista-usuarios.ps1
+        - git commit -m "Lista os usuários sem acesso há 90 dias"
+        - git push -u origin lista-usuarios
+      wrongFeedback:
+        pt: Comece atualizando o main, para o branch nascer da versão mais nova. O envio vem por último.
+        en: Start by updating main, so the branch is born from the newest version. The push comes last.
+      explanation:
+        pt: O pull vem antes porque o branch novo parte do ponto em que você está. Se o main estiver velho, o branch também nasce velho.
+        en: pull comes first because the new branch starts from where you are. If main is old, the branch is born old too.
+    - id: git-github-remoto-senha-enviada
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: você percebe que o push de ontem levou um `conexao.ps1` com a senha da conta de serviço do banco. O repositório é privado e tem oito pessoas. O que você faz, e em que ordem?'
+        en: "New situation: you notice that yesterday's push carried a `conexao.ps1` with the password of the database service account. The repository is private and has eight people. What do you do, and in what order?"
+      modelAnswer:
+        pt: 'Primeiro aviso o responsável e peço a troca da senha, porque ela já foi exposta: oito pessoas têm uma cópia. Só depois cuido do arquivo. Tiro a senha do script, passo a lê-la de um lugar seguro e ponho o arquivo de configuração no `.gitignore`. Um commit novo não apaga a senha do histórico. Se a equipe quiser limpar o histórico, isso se combina com todos, porque reescreve o que cada um já baixou.'
+        en: 'First I tell the person in charge and ask for the password to be changed, because it is already exposed: eight people have a copy. Only then do I deal with the file. I take the password out of the script, read it from a safe place instead and put the configuration file in `.gitignore`. A new commit does not erase the password from the history. If the team wants to clean the history, that is agreed with everyone, because it rewrites what each person already has.'
+      rubric:
+        - pt: Troca a senha primeiro, antes de mexer no Git
+          en: Changes the password first, before touching Git
+        - pt: Avisa alguém, em vez de resolver em silêncio
+          en: Tells someone, instead of fixing it quietly
+        - pt: Diz que apagar num commit novo não tira a senha do histórico
+          en: Says that deleting it in a new commit does not remove it from the history
+        - pt: Propõe como evitar de novo, tirando a senha do código
+          en: Suggests how to avoid it next time, keeping the password out of the code
+      explanation:
+        pt: Senha enviada é senha vazada, mesmo em repositório privado. Trocar resolve de verdade, e avisar cedo costuma contar a seu favor.
+        en: A password that was pushed is a leaked password, even in a private repository. Changing it is the real fix, and speaking up early usually counts in your favor.
+  takeaways:
+    - pt: fetch baixa e deixa você olhar. pull baixa e junta. push envia.
+      en: fetch downloads and lets you look. pull downloads and merges. push sends.
+    - pt: O git status compara com a última foto do remoto, não com o GitHub ao vivo.
+      en: git status compares with the last photo of the remote, not with GitHub live.
+    - pt: Push recusado se resolve com fetch, merge e push, não com force.
+      en: A rejected push is solved with fetch, merge and push, not with force.
+    - pt: Senha que foi para o remoto deve ser trocada.
+      en: A password that went to the remote must be changed.
+
+- id: git-pull-request-conflito
+  topic: git
+  level: 4
+  group: { pt: Branches e trabalho em equipe, en: Branches and teamwork }
+  title:
+    pt: Abrir um pull request e resolver um conflito
+    en: Open a pull request and solve a conflict
+  summary:
+    pt: Peça revisão da sua mudança e resolva linhas que duas pessoas editaram.
+    en: Ask for a review of your change and settle lines that two people edited.
+  objectives:
+    - pt: Escrever um pull request que o revisor entende
+      en: Write a pull request the reviewer understands
+    - pt: Ler as marcas de um conflito e montar a versão final
+      en: Read the marks of a conflict and build the final version
+    - pt: Conferir o resultado de um merge antes de enviar
+      en: Check the result of a merge before pushing
+  intro:
+    pt: 'Na sua equipe, ninguém grava direto no `main`: toda mudança passa por outra pessoa. Você enviou o `aviso-disco`, abriu o pedido e o GitHub avisou que há conflito com o `main`. Ninguém errou. Você e um colega mexeram na mesma linha, e o Git está perguntando qual versão vale.'
+    en: 'In your team, nobody commits straight to `main`: every change goes through someone else. You pushed `aviso-disco`, opened the request and GitHub said there is a conflict with `main`. Nobody did anything wrong. You and a colleague changed the same line, and Git is asking which version counts.'
+  content:
+    - heading: { pt: O pull request, en: The pull request }
+    - text:
+        pt: 'Um **pull request** (PR) é um pedido no GitHub: "revisem este branch e juntem ao `main`". Ele mostra o diff, guarda a conversa e só entra depois de aprovado, se a equipe exigir. Não é um comando do Git.'
+        en: 'A **pull request** (PR) is a request on GitHub: "review this branch and merge it into `main`". It shows the diff, keeps the conversation and only goes in after approval, if the team requires it. It is not a Git command.'
+    - list:
+        - pt: 'Envie o branch: `git push -u origin aviso-disco`.'
+          en: 'Push the branch: `git push -u origin aviso-disco`.'
+        - pt: 'No GitHub, abra o PR do `aviso-disco` para o `main`.'
+          en: 'On GitHub, open the PR from `aviso-disco` to `main`.'
+        - pt: 'Na descrição, diga o que muda, por que, como você testou e o que pode dar errado.'
+          en: 'In the description, say what changes, why, how you tested it and what could go wrong.'
+        - pt: 'Alguém revisa e comenta. Se pedirem ajuste, grave no **mesmo branch** e dê push. O PR se atualiza sozinho.'
+          en: 'Someone reviews and comments. If they ask for a change, commit to the **same branch** and push. The PR updates itself.'
+        - pt: 'Aprovado, junte pelo GitHub. Depois, no seu computador, `git switch main` e `git pull`.'
+          en: 'Once approved, merge it on GitHub. Then, on your computer, `git switch main` and `git pull`.'
+      ordered: true
+    - check:
+        id: git-pull-request-conflito-ajuste
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O revisor pediu para trocar uma mensagem no script. Seu PR está aberto. O que você faz?'
+          en: 'The reviewer asked you to change a message in the script. Your PR is open. What do you do?'
+        options:
+          - id: fechar
+            text:
+              pt: Fecha este PR e abre outro com a versão corrigida
+              en: Close this PR and open another with the fixed version
+            feedback:
+              pt: Funciona, mas espalha a conversa em dois lugares. O PR aberto aceita novos commits.
+              en: It works, but it splits the conversation in two places. The open PR takes new commits.
+          - id: main
+            text:
+              pt: Corrige no main e pede para o revisor olhar lá
+              en: Fix it on main and ask the reviewer to look there
+            feedback:
+              pt: Isso passa por fora da revisão, que é o motivo de existir o PR.
+              en: That goes around the review, which is the reason the PR exists.
+          - id: mesmo
+            correct: true
+            text:
+              pt: Grava no mesmo branch e dá push
+              en: Commit to the same branch and push
+        explanation:
+          pt: O PR acompanha o branch. Cada push aparece nele, junto com os comentários que já existem.
+          en: The PR follows the branch. Every push shows up in it, next to the existing comments.
+    - heading: { pt: Por que surge um conflito, en: Why a conflict happens }
+    - text:
+        pt: 'O Git junta sozinho mudanças em lugares diferentes. Ele só para quando os dois lados mexeram na **mesma parte** do arquivo, ou quando um editou e o outro apagou. Aí ele escreve as duas versões no arquivo e espera você decidir.'
+        en: 'Git merges changes in different places on its own. It only stops when both sides changed the **same part** of the file, or when one edited it and the other deleted it. Then it writes both versions in the file and waits for you to decide.'
+    - code: |-
+        $ git switch aviso-disco
+        $ git fetch
+        $ git merge origin/main
+        CONFLICT (content): Merge conflict in disco.ps1
+        $ cat disco.ps1
+        # Avisa quando falta disco
+        <<<<<<< HEAD
+        $minimoGB = 20
+        =======
+        $minimoGB = 15
+        >>>>>>> origin/main
+        $destino = "infra"
+      lang: bash
+      caption:
+        pt: De HEAD até os sinais de igual, o seu branch. Dali até origin/main, o que está chegando.
+        en: 'From HEAD to the equal signs, your branch. From there to origin/main, what is coming in.'
+    - check:
+        id: git-pull-request-conflito-de-quem
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Nesse conflito, de onde vem o valor 15?'
+          en: 'In this conflict, where does the value 15 come from?'
+        options:
+          - id: meu
+            text:
+              { pt: 'Do aviso-disco, o branch atual', en: 'From aviso-disco, the current branch' }
+            feedback:
+              pt: O branch atual é a parte de cima, marcada com HEAD, e ela diz 20.
+              en: The current branch is the top part, marked with HEAD, and it says 20.
+          - id: main
+            correct: true
+            text:
+              { pt: 'Do main que você acabou de baixar', en: 'From the main you just downloaded' }
+          - id: git
+            text: { pt: 'Do Git, que tirou uma média', en: 'From Git, which took an average' }
+            feedback:
+              pt: O Git nunca inventa conteúdo. Cada valor foi escrito por alguém.
+              en: Git never makes up content. Each value was written by someone.
+        explanation:
+          pt: A linha de baixo traz o nome de onde veio a outra versão, origin/main. O colega tinha subido o limite para 15.
+          en: The bottom line carries the name of where the other version came from, origin/main. The colleague had raised the limit to 15.
+    - heading:
+        { pt: Resolver é escrever a versão final, en: Solving means writing the final version }
+    - list:
+        - pt: 'Entenda as duas mudanças. Se não souber por que o outro mudou, **pergunte**.'
+          en: 'Understand both changes. If you do not know why the other person changed it, **ask**.'
+        - pt: 'Edite o arquivo até ele ficar como deve ser. Pode ser uma das versões, as duas ou uma terceira. Apague as três marcas.'
+          en: 'Edit the file until it is the way it should be. It may be one version, both or a third one. Delete the three marks.'
+        - pt: 'Rode `git diff --check`. Ele aponta marcas esquecidas.'
+          en: 'Run `git diff --check`. It points out forgotten marks.'
+        - pt: 'Teste o script.'
+          en: 'Test the script.'
+        - pt: '`git add disco.ps1`, `git commit` e `git push`.'
+          en: '`git add disco.ps1`, `git commit` and `git push`.'
+      ordered: true
+    - warning:
+        pt: 'O `git add` diz ao Git "resolvi", e ele **acredita**. Se as marcas ainda estiverem lá, elas vão para o commit. Confira antes do add.'
+        en: '`git add` tells Git "I solved it", and Git **believes you**. If the marks are still there, they go into the commit. Check before the add.'
+    - tip:
+        pt: 'Se perdeu no meio? `git merge --abort` devolve tudo ao ponto de antes do merge. Comece o merge sem edições soltas e pode desistir com tranquilidade.'
+        en: 'Lost halfway? `git merge --abort` puts everything back to where it was before the merge. Start the merge with no unsaved edits and you can safely give up.'
+  practice:
+    - id: git-pull-request-conflito-nao-e-erro
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: um conflito quer dizer que alguém usou o Git do jeito errado.'
+        en: 'True or false: a conflict means someone used Git the wrong way.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Conflitos fazem parte do trabalho em equipe.
+        en: It is false. Conflicts are part of teamwork.
+      justifications:
+        - id: atraso
+          text:
+            pt: O erro é do GitHub, que demorou a sincronizar
+            en: The mistake is GitHub's, which was slow to sync
+          feedback:
+            pt: Não há sincronização automática entre as cópias. Cada um baixa quando quer.
+            en: There is no automatic sync between copies. Each person downloads when they want.
+        - id: mesma-parte
+          correct: true
+          text:
+            pt: Duas pessoas mudaram a mesma parte, e só gente sabe qual vale
+            en: Two people changed the same part, and only people know which one counts
+        - id: travar
+          text:
+            pt: O Git deveria ter travado o arquivo para o segundo editor
+            en: Git should have locked the file for the second editor
+          feedback:
+            pt: O Git não trava arquivos. Ele deixa todos trabalharem e compara no fim.
+            en: Git does not lock files. It lets everyone work and compares at the end.
+      explanation:
+        pt: O Git compara textos, mas não conhece a intenção de quem escreveu. Por isso ele pergunta.
+        en: Git compares text, but it does not know what the writers meant. That is why it asks.
+    - id: git-pull-request-conflito-marcas
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada item ao que ele quer dizer num conflito.
+        en: Match each item with what it means in a conflict.
+      pairs:
+        - id: head
+          left: { code: '<<<<<<< HEAD' }
+          right:
+            text:
+              pt: Começa a versão do branch em que você está
+              en: The version of the branch you are on starts
+          feedback:
+            pt: HEAD é onde você está. A sua versão vem primeiro.
+            en: HEAD is where you are. Your version comes first.
+        - id: meio
+          left: { code: '=======' }
+          right:
+            text:
+              pt: Termina uma versão e começa a outra
+              en: One version ends and the other begins
+          feedback:
+            pt: Os sinais de igual separam as duas versões.
+            en: The equal signs separate the two versions.
+        - id: fim
+          left: { code: '>>>>>>> origin/main' }
+          right:
+            text:
+              pt: Termina a versão que está chegando
+              en: The incoming version ends
+          feedback:
+            pt: Depois desta linha, o arquivo volta ao normal.
+            en: After this line, the file goes back to normal.
+        - id: abort
+          left: { code: git merge --abort }
+          right:
+            text:
+              pt: Desiste do merge e volta ao ponto de antes
+              en: Gives up the merge and goes back to where it was
+          feedback:
+            pt: O abort cancela o merge que está pela metade.
+            en: abort cancels the merge that is halfway.
+      explanation:
+        pt: As três marcas são texto comum que o Git escreveu no arquivo. Resolver inclui apagar as três.
+        en: The three marks are plain text Git wrote in the file. Solving includes deleting all three.
+    - id: git-pull-request-conflito-desistir
+      type: type-command
+      difficulty: 2
+      shell: bash
+      prompt:
+        pt: 'O merge parou com conflito em quatro arquivos, e você quer falar com o colega antes de continuar. Cancele o merge e volte ao ponto de antes.'
+        en: 'The merge stopped with conflicts in four files, and you want to talk to your colleague before going on. Cancel the merge and go back to where you were.'
+      accept:
+        - git merge --abort
+      near:
+        - answer: git reset --hard
+          feedback:
+            pt: Também encerra o merge, mas descarta qualquer edição não gravada. O próprio merge tem uma opção para desistir.
+            en: It also ends the merge, but it discards any unsaved edit. merge itself has an option for giving up.
+        - answer: git reset --hard HEAD
+          feedback:
+            pt: Também encerra o merge, mas descarta qualquer edição não gravada. O próprio merge tem uma opção para desistir.
+            en: It also ends the merge, but it discards any unsaved edit. merge itself has an option for giving up.
+        - answer: git merge abort
+          feedback:
+            pt: Sem os dois hífens, o Git procura um branch chamado abort.
+            en: Without the two hyphens, Git looks for a branch called abort.
+        - answer: git merge --quit
+          feedback:
+            pt: O --quit esquece o merge, mas deixa os arquivos com as marcas. Aqui se quer voltar ao ponto de antes.
+            en: --quit forgets the merge, but leaves the files with the marks. Here you want to go back to where you were.
+        - answer: git rebase --abort
+          feedback:
+            pt: Esse cancela um rebase. O que está pela metade aqui é um merge.
+            en: That cancels a rebase. What is halfway here is a merge.
+      wrongFeedback:
+        pt: Use o comando que você começou, git merge, com a opção de abortar.
+        en: Use the command you started, git merge, with the option to abort.
+      explanation:
+        pt: Desistir de um merge não perde commit nenhum. Os dois branches continuam como estavam.
+        en: Giving up a merge loses no commits. Both branches stay as they were.
+    - id: git-pull-request-conflito-lacunas
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'Você está no `aviso-disco`. Traga o `main` mais novo do remoto, resolva o conflito no editor e conclua.'
+        en: 'You are on `aviso-disco`. Bring in the newest `main` from the remote, solve the conflict in the editor and finish.'
+      code: |-
+        git [[1]]
+        git merge [[2]]
+        # (editor: disco.ps1)
+        git [[3]] disco.ps1
+        git commit --no-edit
+      blanks:
+        - id: '1'
+          accept: [fetch, fetch origin, fetch --all, fetch origin main]
+          near:
+            - answer: pull
+              feedback:
+                pt: O pull também juntaria o aviso-disco do remoto, e isso ninguém pediu. Há um comando que só baixa.
+                en: pull would also merge the remote's aviso-disco, and nobody asked for that. There is a command that only downloads.
+        - id: '2'
+          accept: [origin/main]
+          near:
+            - answer: main
+              feedback:
+                pt: O main do seu computador pode estar velho. O fetch atualizou o origin/main.
+                en: The main on your computer may be old. fetch updated origin/main.
+            - answer: origin main
+              feedback:
+                pt: Com espaço, o Git entende dois nomes. No merge, use a barra.
+                en: With a space, Git reads two names. In merge, use the slash.
+            - answer: aviso-disco
+              feedback:
+                pt: Você já está nele. O que precisa chegar é o main do remoto.
+                en: You are already on it. What needs to come in is the remote's main.
+        - id: '3'
+          accept: [add, stage]
+          near:
+            - answer: restore
+              feedback:
+                pt: O restore descarta edições. Para marcar como resolvido, use add.
+                en: restore discards edits. To mark it as solved, use add.
+      wrongFeedback:
+        pt: Baixe as novidades, junte o main do remoto e marque o arquivo como resolvido.
+        en: Download the news, merge the remote's main and mark the file as solved.
+      explanation:
+        pt: 'O add marca o conflito como resolvido, e o commit conclui o merge. O `--no-edit` aceita a mensagem que o Git preparou.'
+        en: 'add marks the conflict as solved, and the commit finishes the merge. `--no-edit` accepts the message Git prepared.'
+    - id: git-pull-request-conflito-status
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'O merge acabou de parar, com `CONFLICT` no `disco.ps1`. Você ainda não editou nada. Qual trecho aparece no `git status`?'
+        en: 'The merge has just stopped, with `CONFLICT` in `disco.ps1`. You have not edited anything yet. Which piece shows up in `git status`?'
+      code: |-
+        $ git merge origin/main
+        CONFLICT (content): Merge conflict in disco.ps1
+        Automatic merge failed; fix conflicts and then commit the result.
+        $ git status
+      options:
+        - id: ambos
+          correct: true
+          code: |-
+            Unmerged paths:
+              both modified: disco.ps1
+        - id: limpo
+          code: nothing to commit, working tree clean
+          feedback:
+            pt: O merge não foi cancelado. Ele está pela metade, esperando você.
+            en: The merge was not canceled. It is halfway, waiting for you.
+        - id: pronto
+          code: |-
+            Changes to be committed:
+              modified: disco.ps1
+          feedback:
+            pt: Isso só aparece depois do git add, que marca o arquivo como resolvido.
+            en: That only shows up after git add, which marks the file as solved.
+      explanation:
+        pt: Both modified quer dizer que os dois lados mudaram o arquivo. O git status é a lista de tarefas do conflito, com um item por arquivo por resolver.
+        en: Both modified means both sides changed the file. git status is the to-do list of the conflict, with one item per file left to solve.
+    - id: git-pull-request-conflito-ordem
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'O `disco.ps1` está em conflito, e você já editou o arquivo. Procure marcas esquecidas, marque como resolvido, conclua o merge e atualize o PR.'
+        en: '`disco.ps1` is in conflict, and you have already edited the file. Look for forgotten marks, mark it as solved, finish the merge and update the PR.'
+      lines:
+        - git diff --check
+        - git add disco.ps1
+        - git commit --no-edit
+        - git push
+      wrongFeedback:
+        pt: A procura por marcas vem antes do add, e o PR só muda depois do push.
+        en: The search for marks comes before the add, and the PR only changes after the push.
+      explanation:
+        pt: 'Depois do add, o `git diff --check` sozinho já não vê o arquivo, porque ele olha só o que não foi preparado. Por isso ele vem primeiro.'
+        en: 'After the add, `git diff --check` on its own no longer sees the file, because it only looks at what is not staged. That is why it comes first.'
+    - id: git-pull-request-conflito-duas-impressoras
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: você cadastrou a IMP-02 e o colega, no mesmo dia, cadastrou a IMP-03. As duas existem. O `impressoras.csv` parou em conflito nestas linhas. Como o trecho deve ficar?'
+        en: 'New situation: you registered IMP-02 and your colleague, on the same day, registered IMP-03. Both exist. `impressoras.csv` stopped in conflict on these lines. How should this part end up?'
+      options:
+        - id: minha
+          code: IMP-02;2
+          feedback:
+            pt: Assim a impressora do colega some do cadastro, sem ninguém perceber.
+            en: That way the colleague's printer disappears from the list, and nobody notices.
+        - id: dele
+          code: IMP-03;3
+          feedback:
+            pt: Assim o seu próprio cadastro se perde. O conflito não obriga a escolher um lado só.
+            en: That way your own entry is lost. A conflict does not force you to pick just one side.
+        - id: separador
+          code: |-
+            IMP-02;2
+            =======
+            IMP-03;3
+          feedback:
+            pt: Os sinais de igual são uma marca do Git. No CSV, eles virariam uma linha com lixo.
+            en: The equal signs are a Git mark. In the CSV, they would become a junk line.
+        - id: as-duas
+          correct: true
+          code: |-
+            IMP-02;2
+            IMP-03;3
+      explanation:
+        pt: Resolver é chegar ao arquivo certo. Quando os dois acrescentaram linhas a uma lista, quase sempre as duas ficam.
+        en: Solving means getting to the right file. When both sides added lines to a list, almost always both stay.
+    - id: git-pull-request-conflito-sem-conflito
+      type: find-bug
+      difficulty: 5
+      prompt:
+        pt: 'Situação nova: o merge do `main` no seu branch terminou **sem conflito**, mas o script parou de avisar, mesmo com disco cheio. No `main`, um colega tinha renomeado uma variável. Em qual linha está o defeito?'
+        en: 'New situation: merging `main` into your branch finished **without conflicts**, but the script stopped warning, even with a full disk. On `main`, a colleague had renamed a variable. Which line has the fault?'
+      code: |-
+        $minimoGB = 20
+        $pasta = "C:\Relatorios"
+        foreach ($disco in Get-Volume) {
+          $livreGB = $disco.SizeRemaining / 1GB
+          if ($livreGB -lt $limiteGB) {
+            "Pouco espaço: $($disco.DriveLetter)"
+          }
+        }
+      bugLine: 5
+      fix: '  if ($livreGB -lt $minimoGB) {'
+      lineFeedback:
+        '1':
+          pt: Este é o nome novo, que o colega escolheu. Veja quem ainda usa o antigo.
+          en: This is the new name, chosen by the colleague. See who still uses the old one.
+        '4':
+          pt: Esta conta está certa e a variável é usada logo abaixo com o mesmo nome.
+          en: This calculation is right and the variable is used just below with the same name.
+      wrongFeedback:
+        pt: Confira se cada variável usada foi criada em alguma linha.
+        en: Check that every variable used was created on some line.
+      explanation:
+        pt: As mudanças estavam em linhas diferentes, então o Git juntou sem perguntar. Mas $limiteGB não existe mais, e no PowerShell uma variável que não existe vale vazio, sem dar erro. Merge sem conflito ainda precisa de teste.
+        en: The changes were on different lines, so Git merged without asking. But $limiteGB no longer exists, and in PowerShell a variable that does not exist counts as empty, with no error. A merge without conflicts still needs testing.
+    - id: git-pull-request-conflito-descricao
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: seu branch faz o `login.ps1` tentar de novo três vezes quando o servidor de arquivos não responde. Você testou no seu computador, com a rede desligada e ligada. Escreva o título e a descrição do PR para alguém que não acompanhou o assunto.'
+        en: 'New situation: your branch makes `login.ps1` try again three times when the file server does not answer. You tested it on your computer, with the network off and on. Write the PR title and description for someone who has not followed the subject.'
+      modelAnswer:
+        pt: 'Título: Tenta de novo quando o servidor de arquivos não responde no login. Descrição: hoje, se o servidor demora, o `login.ps1` desiste e a pessoa entra sem as pastas de rede. Agora o script tenta três vezes, com uma pausa entre elas. Testei no meu computador, com a rede desligada (avisa e termina) e religada no meio (mapeia as pastas). Não testei em computador do domínio. Risco: o login pode demorar alguns segundos a mais. Para voltar atrás, basta reverter este PR.'
+        en: 'Title: Retry when the file server does not answer at login. Description: today, if the server is slow, `login.ps1` gives up and the person signs in without network folders. Now the script tries three times, with a pause in between. I tested on my computer, with the network off (it warns and ends) and turned back on halfway (it maps the folders). I did not test on a domain computer. Risk: login may take a few seconds longer. To go back, just revert this PR.'
+      rubric:
+        - pt: O título diz o efeito da mudança, não só o nome do arquivo
+          en: The title states the effect of the change, not just the file name
+        - pt: Explica o problema que existia antes
+          en: Explains the problem that existed before
+        - pt: Conta como foi testado e o que ficou sem testar
+          en: Says how it was tested and what was left untested
+        - pt: Aponta o risco ou como voltar atrás
+          en: Points out the risk or how to go back
+      explanation:
+        pt: O revisor não estava com você. Uma descrição honesta, inclusive sobre o que não foi testado, torna a revisão rápida e gera confiança.
+        en: The reviewer was not there with you. An honest description, including what was not tested, makes the review quick and builds trust.
+  takeaways:
+    - pt: O PR acompanha o branch. Ajustes vão no mesmo branch, com push.
+      en: The PR follows the branch. Changes go into the same branch, with a push.
+    - pt: No conflito, a parte de cima é a sua e a de baixo é a que está chegando.
+      en: 'In a conflict, the top part is yours and the bottom part is what is coming in.'
+    - pt: Resolver é escrever a versão certa e apagar as três marcas.
+      en: Solving means writing the right version and deleting the three marks.
+    - pt: Merge sem conflito também precisa de teste.
+      en: A merge without conflicts needs testing too.

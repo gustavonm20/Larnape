@@ -15,10 +15,13 @@ import { levelFor } from '../../../shared/domain/xp.ts';
 import type { ProgressSummary } from '../../../shared/schemas/engine.ts';
 import type { ReviewQueue } from '../../../shared/schemas/review.ts';
 import type {
-  EpisodeSummary,
   ExerciseView,
-  PlayableEpisode,
-} from '../../../shared/schemas/episode.ts';
+  LessonPage,
+  PracticeRound,
+  StudyToday,
+  TopicPage,
+} from '../../../shared/schemas/lesson.ts';
+import type { DayReport } from '../../../shared/schemas/report.ts';
 import type { EditRoomView, PlacementTopic } from '../../../shared/schemas/practice.ts';
 import {
   PERSON_HEADER,
@@ -89,10 +92,15 @@ interface FakeState {
   progress?: ProgressSummary;
   /** What GET /api/review answers; answering a card removes it from the queue. */
   review?: ReviewQueue;
-  /** What GET /api/episodes answers; none when left out. */
-  episodes?: EpisodeSummary[];
-  /** What GET /api/episodes/:id answers, by id. */
-  playable?: Record<string, PlayableEpisode>;
+  /** What GET /api/study answers; no topics when left out. */
+  study?: StudyToday;
+  /** What GET /api/topics/:topic and /api/lessons/:id answer. */
+  topics?: Record<string, TopicPage>;
+  lessons?: Record<string, LessonPage>;
+  /** What GET /api/practice/:topic answers. */
+  practice?: Record<string, PracticeRound>;
+  /** What GET /api/report answers, whatever the day; an empty day when left out. */
+  report?: DayReport;
   /** Phase 2.5: the Sala de edição, the placement test and the desplugada. */
   editRoom?: EditRoomView;
   placementTopics?: PlacementTopic[];
@@ -106,6 +114,26 @@ interface FakeState {
   /** Set when the fake device is a phone: whether it is paired. */
   phone?: { paired: boolean };
   devices?: DeviceView[];
+}
+
+export function emptyStudy(): StudyToday {
+  return { today: TODAY, restDay: false, recommended: null, topics: [] };
+}
+
+export function emptyReport(): DayReport {
+  return {
+    day: TODAY,
+    today: TODAY,
+    study: {
+      minutes: 0,
+      xp: 0,
+      lessons: [],
+      started: [],
+      exercises: { right: 0, total: 0, byTopic: [] },
+      cardsReviewed: 0,
+    },
+    work: { created: [], resolved: [], updated: [], notes: [], minutes: 0 },
+  };
 }
 
 /** A note as the fake server stores it, created on TODAY. */
@@ -409,15 +437,18 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
         };
         return json(200, state.review);
       }
-      if (method === 'GET' && path === '/api/episodes' && active) {
-        return json(200, state.episodes ?? []);
+      if (method === 'GET' && path === '/api/study' && active) {
+        return json(200, state.study ?? emptyStudy());
       }
-      const episode = /^\/api\/episodes\/([\w-]+)$/.exec(path);
-      if (method === 'GET' && episode && active) {
-        const found = state.playable?.[episode[1]!];
-        return found
-          ? json(200, found)
-          : json(404, { error: 'not-found', message: 'Episódio não encontrado.' });
+      if (method === 'GET' && path.startsWith('/api/report') && active) {
+        const day = new URL(path, 'http://localhost').searchParams.get('day') ?? TODAY;
+        return json(200, { ...(state.report ?? emptyReport()), day });
+      }
+      const study = /^\/api\/(topics|lessons|practice)\/([\w-]+)$/.exec(path);
+      if (method === 'GET' && study && active) {
+        const found = state[study[1] as 'topics' | 'lessons' | 'practice']?.[study[2]!];
+        const message = study[1] === 'lessons' ? 'Lição não encontrada.' : 'Tema não encontrado.';
+        return found ? json(200, found) : json(404, { error: 'not-found', message });
       }
       if (method === 'GET' && path === '/api/edit-room' && active) {
         return json(200, state.editRoom ?? { pending: [], fixed: 0 });
@@ -432,7 +463,7 @@ export function installFakeApi(initial: Partial<FakeState> = {}) {
           ? json(200, { topic: placement[1], bank })
           : json(404, {
               error: 'not-found',
-              message: 'Ainda não há nivelamento para este fundamento.',
+              message: 'Ainda não há teste de nível para este tema.',
             });
       }
       if (method === 'POST' && placement && active) {

@@ -48,7 +48,7 @@ export const FIELD_LABELS: Record<string, string> = {
   restWeekdays: msg('Folga planejada'),
   examPeriods: msg('Períodos de prova'),
   dayRolloverHour: msg('Virada do dia'),
-  episodeMinutes: msg('Duração do episódio'),
+  episodeMinutes: msg('Meta de estudo por dia'),
   rhythm: msg('Ritmo semanal'),
 };
 

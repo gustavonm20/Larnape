@@ -24,7 +24,7 @@ import {
 } from '../../shared/domain/review.ts';
 import type { IsoDate } from '../../shared/domain/calendar.ts';
 import { mistakeCard } from '../../shared/domain/exercise.ts';
-import { localize } from '../../shared/schemas/episode.ts';
+import { localize } from '../../shared/schemas/lesson.ts';
 import type { Bilingual, Deck, DeckTopic } from '../../shared/schemas/content.ts';
 import type { Language } from '../../shared/schemas/profile.ts';
 import type {

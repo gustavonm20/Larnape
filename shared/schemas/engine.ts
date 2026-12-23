@@ -8,7 +8,7 @@ import { FUNDAMENTAL_IDS } from '../domain/catalog.ts';
 import type { DayKind, SelfLeague, WeekStatus } from '../domain/streak.ts';
 import type { LevelInfo } from '../domain/xp.ts';
 
-/** The 9 kinds of exercise of the briefing (§7.1 E). */
+/** The 9 kinds of exercise of the briefing (§7.1 E), plus two for English (docs/adr/0023). */
 export const EXERCISE_TYPES = [
   'multiple-choice',
   'true-false',
@@ -19,6 +19,8 @@ export const EXERCISE_TYPES = [
   'find-bug',
   'type-command',
   'open-answer',
+  'dictation',
+  'build-sentence',
 ] as const;
 export type ExerciseType = (typeof EXERCISE_TYPES)[number];
 

@@ -1,6 +1,6 @@
 # Progresso do Larnape
 
-Atualizado em 22/12/2026.
+Atualizado em 23/12/2026.
 
 | Fase | Situação |
 |---|---|
@@ -8,7 +8,7 @@ Atualizado em 22/12/2026.
 | **1 · Fundação** | **Pronta, aguardando sua validação** |
 | 2 · Motor de aprendizagem | **Em andamento:** **etapas 2.1 a 2.5 prontas; aguardando sua validação** |
 | 2B · Modo Trabalho e celular | **Código pronto; falta ligar o Tailscale (com o seu "sim") e testar no seu celular** |
-| 3 · Catálogo e conteúdo | Não iniciada |
+| 3 · Catálogo e conteúdo | **Em andamento:** 60 lições, 755 exercícios e 91 vídeos (ADR 0023); faltam os baralhos completos e os vídeos de 9 lições de inglês |
 | 4 · Sandboxes e Bastidores | Não iniciada |
 | 5 · Carreira | Não iniciada |
 | 6 · Desejáveis | Não iniciada (você escolhe) |
@@ -19,6 +19,35 @@ Meta de calendário: Fases 1 a 3 utilizáveis antes de janeiro de 2027.
 **Mudanças no planejamento (14/12/2026, depois da Fase 1)**
 - O app tem que rodar **no celular, em casa e no trabalho**. A partir da Fase 2, toda tela é conferida em 375 px. O acesso entra na Fase 2B pela opção A do plano §12.1 (rede privada entre os seus aparelhos, pelos dados móveis no trabalho), com nota rápida que funciona sem conexão.
 - Novo **modo Trabalho**: anotações em árvore e chamados criados a partir do que você escolher. A ideia evolui a cada tarefa em [`docs/ideias/modo-trabalho.md`](ideias/modo-trabalho.md) e é implementada na Fase 2B.
+
+---
+
+## 23/12/2026: temas à sua escolha, lições e Trabalho simples (ADR 0023)
+
+Você pediu um app mais fácil e prático nas duas abas:
+- **Trabalho:** duas abas. Criar chamado pede a sala e o que aconteceu, e o completo abre pelo segundo botão. Anotações é um campo aberto.
+- **Estudo:** o app sugere o tema do dia e diz por quê, e os outros ficam logo abaixo. Nada fica trancado.
+- **Lições no lugar de episódios:** 60 lições em 11 temas, com perguntas no meio da leitura, prática e resumo.
+- **Exercícios:** 755, em 11 tipos. Treino por tema ou misturado, 10 por vez, começando pelo que você errou.
+- **Inglês:** aba própria com 10 lições de situações de trabalho, com diálogos em áudio, "Fale junto", ditado e montagem de frase.
+- **Vídeos:** 91 do YouTube, depois da leitura e na página do tema. Só carregam com o seu clique.
+- **Relatório do dia:** no fim das telas principais dos dois modos, com os dias anteriores e o botão de copiar.
+- **Seletor Estudo | Trabalho** no centro. No celular, tema e som foram para "Mais".
+- **Saíram:** o Diretor, o travamento por conclusão e as cinco cenas do player.
+- **Conferido no navegador** em 1280 px e 375 px, claro e escuro: sugestão, tema, lição até o resumo, vídeo tocando, treino, inglês, chamado simples e completo, anotações e relatório.
+- **Achados na conferência e corrigidos:**
+  - o vídeo continuava tocando ao ir para a prática;
+  - comandos de PowerShell e SQL eram recusados por causa de maiúsculas;
+  - um chamado reenviado com a conexão ruim podia virar dois;
+  - o título do chamado quebrava no meio da palavra no celular.
+- **Revisão independente do código:** 11 achados, todos corrigidos. Os principais:
+  - uma lição deixada aberta à noite virava horas de estudo (agora só conta o tempo com a pessoa presente);
+  - uma resposta que não chegava ao computador sumia sem aviso (agora é reenviada ou perguntada de novo);
+  - "Dominada" olhava só a última visita, e retomar uma lição pagava pontos em dobro;
+  - um treino mudava de exercícios ao trocar o tema ou o som;
+  - o relatório chamava de "Em andamento" uma lição já concluída.
+- **Testes:** `npm run check` passa com 405 testes, e `npm run build` compila.
+- **Não testado:** o som das vozes com ouvido humano, e o app num celular de verdade.
 
 ---
 

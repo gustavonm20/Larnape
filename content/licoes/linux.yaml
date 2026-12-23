@@ -1,0 +1,2299 @@
+# Lições de Linux, terminal e PowerShell (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Comandos de texto e de arquivo foram conferidos no Git Bash, e os de PowerShell, no Windows PowerShell 5.1.
+# systemctl, journalctl e grupos seguem a documentação: os trechos de saída são exemplos resumidos.
+
+- id: linux-navegar
+  topic: linux
+  level: 1
+  group: { pt: Arquivos e texto, en: Files and text }
+  title:
+    pt: Andar pelo servidor sem mouse
+    en: Get around the server without a mouse
+  summary:
+    pt: Saiba onde você está, ache arquivos e mova ou apague sem susto.
+    en: Know where you are, find files, and move or delete them without surprises.
+  objectives:
+    - pt: Chegar a uma pasta com caminho absoluto ou relativo
+      en: Reach a folder with an absolute or relative path
+    - pt: Listar, copiar e mover arquivos sem sobrescrever outros
+      en: List, copy and move files without overwriting others
+    - pt: Conferir o que será apagado antes de usar rm
+      en: Check what will be deleted before using rm
+  intro:
+    pt: 'O chamado diz: "o relatório não saiu, veja a pasta `/srv/relatorios` no servidor". Você entra por SSH e encontra uma tela preta com uma linha piscando. Não há ícones nem menu Iniciar. Com cinco comandos você descobre onde está, chega à pasta e vê o que há nela.'
+    en: 'The ticket says: "the report did not come out, check the folder `/srv/relatorios` on the server". You connect through SSH and find a black screen with a blinking line. There are no icons and no Start menu. With five commands you find out where you are, get to the folder and see what is in it.'
+  content:
+    - heading: { pt: A linha já diz onde você está, en: The line already says where you are }
+    - code: |-
+        ana@srv-web:~$ pwd
+        /home/ana
+        ana@srv-web:~$ cd /var/log
+        ana@srv-web:/var/log$ ls
+        apt  nginx  syslog
+      lang: bash
+      caption:
+        pt: pwd mostra a pasta atual, cd muda de pasta e ls lista o que há nela.
+        en: pwd shows the current folder, cd changes folder and ls lists what is in it.
+    - text:
+        pt: 'Antes de cada comando vem o **prompt**: usuário, nome da máquina e pasta atual. Leia o nome da máquina sempre que for mudar algo, para não mexer no servidor errado. Se terminar em `#` em vez de `$`, você está como root, o administrador que pode tudo.'
+        en: 'Before each command comes the **prompt**: user, machine name and current folder. Read the machine name whenever you are about to change something, so you do not touch the wrong server. If it ends in `#` instead of `$`, you are root, the administrator who can do anything.'
+    - text:
+        pt: 'No Linux não existe `C:`. Tudo parte de uma pasta só, a raiz, escrita `/`. Outros discos aparecem como pastas dentro dela.'
+        en: 'Linux has no `C:`. Everything starts from a single folder, the root, written `/`. Other drives show up as folders inside it.'
+    - table:
+        head:
+          - { pt: Pasta, en: Folder }
+          - { pt: O que guarda, en: What it holds }
+        rows:
+          - - '`/home`'
+            - { pt: As pastas pessoais dos usuários, en: The users' personal folders }
+          - - '`/etc`'
+            - {
+                pt: As configurações do sistema e dos serviços,
+                en: System and service configuration,
+              }
+          - - '`/var/log`'
+            - { pt: Os logs, en: The logs }
+          - - '`/tmp`'
+            - {
+                pt: 'Arquivos temporários, que o sistema pode limpar',
+                en: 'Temporary files, which the system may clean up',
+              }
+    - heading: { pt: Caminho completo ou a partir daqui, en: Full path or starting from here }
+    - text:
+        pt: 'Um caminho que começa com `/` é **absoluto**: vale de qualquer lugar. Sem a barra, é **relativo**: parte da pasta atual. `..` é a pasta de cima, `~` é a sua pasta pessoal e `cd -` volta à pasta anterior.'
+        en: 'A path that starts with `/` is **absolute**: it works from anywhere. Without the slash, it is **relative**: it starts from the current folder. `..` is the folder above, `~` is your home folder and `cd -` goes back to the previous folder.'
+    - check:
+        id: linux-navegar-relativo
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Você está em `/var/log` e quer entrar em `/var/log/nginx`. Qual comando funciona?'
+          en: 'You are in `/var/log` and want to enter `/var/log/nginx`. Which command works?'
+        options:
+          - id: barra
+            code: cd /nginx
+            feedback:
+              pt: A barra no começo faz o caminho partir da raiz. Seria uma pasta nginx direto em /.
+              en: The slash at the start makes the path begin at the root. That would be an nginx folder right under /.
+          - id: relativo
+            correct: true
+            code: cd nginx
+          - id: pai
+            code: cd ../nginx
+            feedback:
+              pt: Os dois pontos sobem para /var, e o caminho viraria /var/nginx.
+              en: The two dots go up to /var, and the path would become /var/nginx.
+        explanation:
+          pt: 'Como você já está em `/var/log`, basta o nome da pasta. `cd /var/log/nginx` também funcionaria, de qualquer lugar.'
+          en: 'Since you are already in `/var/log`, the folder name is enough. `cd /var/log/nginx` would work too, from anywhere.'
+    - heading: { pt: 'Ver, copiar e mover', en: 'Look, copy and move' }
+    - code: |-
+        $ ls -lah
+        -rw-r--r-- 1 ana ana  120 Mar 10 09:12 .env
+        -rw-r--r-- 1 ana ana 1.8M Mar 10 09:12 app.log
+
+        $ mkdir antigos
+        $ cp app.conf app.conf.bak
+        $ mv app.log antigos/
+      lang: bash
+      caption:
+        pt: No ls, l mostra detalhes, a inclui os ocultos (que começam com ponto) e h deixa o tamanho legível. cp copia e mv move.
+        en: In ls, l shows details, a includes hidden files (they start with a dot) and h makes sizes readable. cp copies and mv moves.
+    - warning:
+        pt: '`cp` e `mv` **não avisam** quando o destino já existe: eles passam por cima. Rode `ls` no destino antes, ou use `cp -i` e `mv -i`, que perguntam.'
+        en: '`cp` and `mv` **do not warn** when the target already exists: they overwrite it. Run `ls` on the target first, or use `cp -i` and `mv -i`, which ask.'
+    - check:
+        id: linux-navegar-mv-renomeia
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'A pasta `antigos` **não existe**. O que acontece com `mv nota.txt antigos`?'
+          en: 'The folder `antigos` **does not exist**. What happens with `mv nota.txt antigos`?'
+        options:
+          - id: cria
+            text:
+              pt: O mv cria a pasta e põe o arquivo dentro
+              en: mv creates the folder and puts the file inside
+            feedback:
+              pt: O mv não cria pastas. Quem cria é o mkdir.
+              en: mv does not create folders. mkdir does.
+          - id: erro
+            text:
+              pt: Dá erro e nada muda
+              en: It gives an error and nothing changes
+            feedback:
+              pt: Seria assim com a barra no fim, antigos/, porque aí você diz que é uma pasta.
+              en: That would happen with a slash at the end, antigos/, because then you say it is a folder.
+          - id: renomeia
+            correct: true
+            text:
+              pt: O arquivo passa a se chamar antigos
+              en: The file is now called antigos
+        explanation:
+          pt: Mover e renomear são o mesmo comando. Escreva a barra no fim quando o destino for uma pasta. Se ela não existir, o erro avisa você.
+          en: Moving and renaming are the same command. Write the slash at the end when the target is a folder. If it does not exist, the error tells you.
+    - heading: { pt: Apagar com calma, en: Delete with care }
+    - text:
+        pt: 'O `rm` apaga arquivos, e o `rm -r` apaga uma pasta com tudo dentro. No terminal **não há lixeira**. Antes, rode `pwd` para saber onde está e `ls` com o mesmo nome ou padrão que daria ao `rm`.'
+        en: '`rm` deletes files, and `rm -r` deletes a folder with everything in it. The terminal has **no trash bin**. First, run `pwd` to know where you are and `ls` with the same name or pattern you would give to `rm`.'
+    - code: |-
+        $ pwd
+        /srv/relatorios
+        $ ls 2025-*.csv
+        2025-01.csv  2025-02.csv
+        $ mkdir quarentena
+        $ mv 2025-*.csv quarentena/
+      lang: bash
+      caption:
+        pt: A saída mais segura é mover para uma pasta de quarentena e apagar dias depois, se ninguém sentir falta.
+        en: The safer way is to move the files to a quarantine folder and delete them days later, if nobody misses them.
+    - warning:
+        pt: 'Um espaço muda tudo. `rm -r antigos/*` esvazia a pasta `antigos`. `rm -r antigos/ *` apaga a pasta **e tudo o que há em volta**, porque o `*` sozinho vale por todos os nomes da pasta atual.'
+        en: 'One space changes everything. `rm -r antigos/*` empties the `antigos` folder. `rm -r antigos/ *` deletes the folder **and everything around it**, because `*` on its own stands for every name in the current folder.'
+    - tip:
+        pt: 'Aperte `Tab` para completar nomes: você digita menos e descobre na hora se o caminho existe. A seta para cima traz os comandos anteriores, `Ctrl+C` interrompe, e `ls --help` mostra as opções do `ls`.'
+        en: 'Press `Tab` to complete names: you type less and find out right away whether the path exists. The up arrow brings back earlier commands, `Ctrl+C` interrupts, and `ls --help` shows the options of `ls`.'
+  practice:
+    - id: linux-navegar-pastas
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada busca à pasta em que você começaria a olhar.
+        en: Match each search with the folder where you would start looking.
+      pairs:
+        - id: config
+          left:
+            text: { pt: A configuração do servidor SSH, en: The SSH server configuration }
+          right: { code: /etc }
+          feedback:
+            pt: Configurações do sistema e dos serviços ficam em /etc.
+            en: System and service configuration lives in /etc.
+        - id: log
+          left:
+            text: { pt: As mensagens de erro de ontem, en: Yesterday's error messages }
+          right: { code: /var/log }
+          feedback:
+            pt: Logs ficam em /var/log.
+            en: Logs live in /var/log.
+        - id: pessoal
+          left:
+            text: { pt: Os documentos do usuário bruno, en: The documents of the user bruno }
+          right: { code: /home/bruno }
+          feedback:
+            pt: Cada usuário comum tem uma pasta dentro de /home.
+            en: Each regular user has a folder inside /home.
+        - id: temporario
+          left:
+            text:
+              pt: Um arquivo que um instalador criou só para usar na hora
+              en: A file an installer created just to use on the spot
+          right: { code: /tmp }
+          feedback:
+            pt: Arquivos temporários ficam em /tmp.
+            en: Temporary files live in /tmp.
+      explanation:
+        pt: Essa divisão se repete em quase toda distribuição Linux. Saber dela poupa muita busca.
+        en: This layout is the same in almost every Linux distribution. Knowing it saves a lot of searching.
+    - id: linux-navegar-maiusculas
+      type: true-false
+      difficulty: 1
+      prompt:
+        pt: 'Verdadeiro ou falso: no Linux, `Relatorio.txt` e `relatorio.txt` podem existir na mesma pasta.'
+        en: 'True or false: on Linux, `Relatorio.txt` and `relatorio.txt` can exist in the same folder.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Para o Linux, são dois nomes diferentes.
+        en: It is true. To Linux, they are two different names.
+      justifications:
+        - id: ultimo
+          text:
+            pt: O segundo substitui o primeiro, então nunca dá erro
+            en: The second replaces the first, so there is never an error
+          feedback:
+            pt: Nada é substituído. Os dois ficam na pasta, cada um com o seu conteúdo.
+            en: Nothing is replaced. Both stay in the folder, each with its own content.
+        - id: diferentes
+          correct: true
+          text:
+            pt: Maiúsculas e minúsculas contam no nome do arquivo
+            en: Upper and lower case count in the file name
+        - id: extensao
+          text:
+            pt: O Linux só compara a extensão, e ela pode repetir
+            en: 'Linux only compares the extension, and it can repeat'
+          feedback:
+            pt: O nome inteiro conta. A extensão é só parte dele.
+            en: The whole name counts. The extension is just part of it.
+      explanation:
+        pt: No Windows, os dois nomes seriam o mesmo arquivo. Por isso um script que funciona no Windows pode não achar o arquivo no Linux.
+        en: On Windows, both names would be the same file. That is why a script that works on Windows may not find the file on Linux.
+    - id: linux-navegar-listar-tudo
+      type: type-command
+      difficulty: 2
+      shell: bash
+      prompt:
+        pt: 'Sem sair da pasta em que está, liste o conteúdo de `/etc/ssh` com detalhes e incluindo os arquivos ocultos.'
+        en: 'Without leaving the folder you are in, list the contents of `/etc/ssh` with details and including hidden files.'
+      accept:
+        - ls -la /etc/ssh
+        - ls -al /etc/ssh
+        - ls -lah /etc/ssh
+        - ls -l -a /etc/ssh
+        - ls -a -l /etc/ssh
+        - ls -lA /etc/ssh
+        - ls -la /etc/ssh/
+        - ls -al /etc/ssh/
+      near:
+        - answer: ls /etc/ssh
+          feedback:
+            pt: Isso lista só os nomes. Faltam as opções de detalhes e de ocultos.
+            en: That lists only the names. The options for details and hidden files are missing.
+        - answer: ls -l /etc/ssh
+          feedback:
+            pt: Os detalhes aparecem, mas os arquivos que começam com ponto ficam de fora.
+            en: The details show up, but files that start with a dot are left out.
+        - answer: ls -a /etc/ssh
+          feedback:
+            pt: Os ocultos aparecem, mas sem dono, tamanho e data.
+            en: Hidden files show up, but without owner, size and date.
+        - answer: ls -la etc/ssh
+          feedback:
+            pt: Sem a barra no começo, o caminho parte da pasta atual.
+            en: Without the slash at the start, the path begins at the current folder.
+        - answer: cd /etc/ssh
+          feedback:
+            pt: Isso muda de pasta. O ls aceita o caminho direto, sem você sair do lugar.
+            en: That changes folder. ls takes the path directly, without you moving.
+      wrongFeedback:
+        pt: Use ls com as duas opções e, no fim, o caminho completo da pasta.
+        en: Use ls with the two options and, at the end, the full path of the folder.
+      explanation:
+        pt: 'As opções de uma letra podem ir juntas, em qualquer ordem: `-la` e `-al` são iguais.'
+        en: 'One-letter options can go together, in any order: `-la` and `-al` are the same.'
+    - id: linux-navegar-percurso
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: As pastas citadas existem. O que o pwd mostra no fim?
+        en: The folders mentioned exist. What does pwd print at the end?
+      code: |-
+        $ cd /var/log
+        $ cd nginx
+        $ cd ../apt
+        $ pwd
+      options:
+        - id: dentro
+          code: /var/log/nginx/apt
+          feedback:
+            pt: Os dois pontos saem do nginx antes de entrar no apt.
+            en: The two dots leave nginx before entering apt.
+        - id: raiz
+          code: /apt
+          feedback:
+            pt: Para ir à raiz, o caminho teria que começar com barra. Este começa com dois pontos.
+            en: To go to the root, the path would have to start with a slash. This one starts with two dots.
+        - id: certo
+          correct: true
+          code: /var/log/apt
+        - id: var
+          code: /var/apt
+          feedback:
+            pt: Os dois pontos sobem um nível só, de nginx para log.
+            en: The two dots go up just one level, from nginx to log.
+      explanation:
+        pt: 'De `/var/log/nginx`, o `..` sobe para `/var/log`, e o resto do caminho desce para o `apt`. Subir e descer cabem num comando só.'
+        en: 'From `/var/log/nginx`, `..` goes up to `/var/log`, and the rest of the path goes down into `apt`. Going up and down fits in a single command.'
+    - id: linux-navegar-copia-antes
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Antes de editar uma configuração, guarde uma cópia dela. Depois, tire o log velho do caminho, passando-o para a pasta `quarentena`.'
+        en: 'Before editing a configuration, keep a copy of it. Then get the old log out of the way, moving it to the `quarentena` folder.'
+      code: |-
+        [[1]] app.conf app.conf.bak
+        [[2]] antigo.log quarentena/
+      blanks:
+        - id: '1'
+          accept: [cp, cp -i, cp -p, cp -a]
+          near:
+            - answer: mv
+              feedback:
+                pt: O mv renomearia o original, e o serviço ficaria sem o app.conf.
+                en: mv would rename the original, and the service would be left without app.conf.
+            - answer: copy
+              feedback:
+                pt: copy é do Windows. No Linux, o comando é mais curto.
+                en: copy is from Windows. On Linux, the command is shorter.
+        - id: '2'
+          accept: [mv, mv -i, mv -n]
+          near:
+            - answer: cp
+              feedback:
+                pt: O cp deixaria o log velho também no lugar antigo, ocupando espaço em dobro.
+                en: cp would leave the old log in its place too, taking up twice the space.
+            - answer: move
+              feedback:
+                pt: move é do Windows. No Linux, o comando tem duas letras.
+                en: move is from Windows. On Linux, the command has two letters.
+      wrongFeedback:
+        pt: Um comando duplica o arquivo e o outro o muda de lugar.
+        en: One command duplicates the file and the other changes its place.
+      explanation:
+        pt: Com a cópia .bak ao lado, voltar atrás leva um comando. A quarentena faz o mesmo papel para arquivos que você acha que ninguém usa.
+        en: With the .bak copy next to it, going back takes one command. The quarantine plays the same role for files you think nobody uses.
+    - id: linux-navegar-espaco-perigoso
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A ideia era esvaziar só a pasta `antigos`. No fim, `/srv/relatorios` ficou vazia, sem os relatórios deste mês. Em qual linha está o engano?'
+        en: "The idea was to empty only the `antigos` folder. In the end, `/srv/relatorios` was empty, without this month's reports. Which line has the mistake?"
+      code: |-
+        cd /srv/relatorios
+        ls antigos/*
+        rm -r antigos/ *
+        ls antigos
+      bugLine: 3
+      fix: rm -r antigos/*
+      lineFeedback:
+        '1':
+          pt: Esta é a pasta certa. O que importa é o que foi apagado a partir dela.
+          en: This is the right folder. What matters is what was deleted from it.
+        '2':
+          pt: Conferir com ls foi uma boa ideia. Compare este padrão com o que foi usado depois.
+          en: Checking with ls was a good idea. Compare this pattern with the one used afterwards.
+      wrongFeedback:
+        pt: Esta linha não apaga nada. Olhe com atenção os espaços.
+        en: This line deletes nothing. Look closely at the spaces.
+      explanation:
+        pt: 'O espaço separou o alvo em dois: `antigos/` e `*`, que vale por tudo na pasta atual. Para não errar ao digitar, traga o `ls` de volta com a seta para cima e troque só o comando.'
+        en: 'The space split the target in two: `antigos/` and `*`, which stands for everything in the current folder. To avoid typing slips, bring the `ls` back with the up arrow and change only the command.'
+    - id: linux-navegar-sobrescrever
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: 'Na pasta já existe um `lista.txt` seu, com anotações. Você roda `cp /tmp/lista.txt .`, e o ponto quer dizer "esta pasta". O que acontece?'
+        en: 'The folder already has your own `lista.txt`, with notes. You run `cp /tmp/lista.txt .`, and the dot means "this folder". What happens?'
+      options:
+        - id: numerado
+          text:
+            pt: Surge um segundo arquivo, com o nome lista (1).txt
+            en: A second file appears, named lista (1).txt
+          feedback:
+            pt: Quem cria nomes assim é o navegador ou o Windows. O cp usa o nome que você deu.
+            en: Browsers or Windows create names like that. cp uses the name you gave.
+        - id: pergunta
+          text:
+            pt: O cp pergunta se você quer substituir o arquivo
+            en: cp asks whether you want to replace the file
+          feedback:
+            pt: Só com a opção -i. Algumas máquinas já a deixam ligada, mas não conte com isso.
+            en: Only with the -i option. Some machines have it on by default, but do not count on it.
+        - id: perde
+          correct: true
+          text:
+            pt: Suas anotações são substituídas sem aviso
+            en: Your notes are replaced without warning
+        - id: junta
+          text:
+            pt: O conteúdo novo entra no fim do arquivo que já existe
+            en: The new content goes at the end of the existing file
+          feedback:
+            pt: O cp troca o conteúdo inteiro. Quem acrescenta no fim é o >>.
+            en: cp replaces the whole content. >> is what adds to the end.
+      explanation:
+        pt: Silêncio, no terminal, quer dizer que o comando fez o que você pediu. Use -i, ou um ls antes, quando o destino importa.
+        en: Silence, in the terminal, means the command did what you asked. Use -i, or an ls first, when the target matters.
+    - id: linux-navegar-organizar
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'Situação nova: a pasta `/srv/fotos` juntou arquivos de 2024 com os atuais. Vá até ela, veja quais são de 2024, crie a pasta `arquivo-2024`, mova-os para lá e confira.'
+        en: 'New situation: the folder `/srv/fotos` mixed files from 2024 with the current ones. Go to it, see which ones are from 2024, create the folder `arquivo-2024`, move them there and check.'
+      lines:
+        - cd /srv/fotos
+        - ls 2024-*.jpg
+        - mkdir arquivo-2024
+        - mv 2024-*.jpg arquivo-2024/
+        - ls arquivo-2024
+      wrongFeedback:
+        pt: Veja antes de mexer, e a pasta precisa existir antes de receber os arquivos.
+        en: Look before you act, and the folder must exist before it receives the files.
+      explanation:
+        pt: O padrão do ls e o do mv são o mesmo. O que o ls mostrou é exatamente o que o mv vai levar.
+        en: The pattern for ls and for mv is the same. What ls showed is exactly what mv will take.
+    - id: linux-navegar-antes-de-apagar
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: o disco do servidor está quase cheio, e um colega manda por mensagem: "roda aí `rm -rf /srv/app/uploads/*` que libera". O `-f` faz o `rm` não perguntar nada. O que você confere e o que propõe antes de apagar?'
+        en: 'New situation: the server''s disk is almost full, and a colleague sends you a message: "just run `rm -rf /srv/app/uploads/*`, that frees it up". The `-f` makes `rm` ask nothing. What do you check and what do you suggest before deleting?'
+      modelAnswer:
+        pt: 'Confiro no prompt se estou no servidor certo e rodo `ls -lah /srv/app/uploads` para ver o que há lá, com tamanho e data. O nome `uploads` sugere arquivos enviados por usuários, então pergunto ao responsável pelo sistema se podem sair e se há backup. Vejo também se é essa pasta que ocupa o espaço. Se só os antigos podem sair, movo esses para outro disco e apago depois de confirmar que nada parou.'
+        en: "I check in the prompt that I am on the right server and run `ls -lah /srv/app/uploads` to see what is there, with size and date. The name `uploads` suggests files sent by users, so I ask the system's owner whether they can go and whether there is a backup. I also see whether this folder is what takes up the space. If only the old ones can go, I move those to another disk and delete them after confirming nothing stopped working."
+      rubric:
+        - pt: Confere o servidor e lista o conteúdo antes
+          en: Checks the server and lists the contents first
+        - pt: Percebe que podem ser arquivos de usuários e pergunta a quem responde por eles
+          en: Notices they may be users' files and asks whoever is responsible for them
+        - pt: Propõe mover ou fazer backup em vez de apagar direto
+          en: Suggests moving or backing up instead of deleting right away
+      explanation:
+        pt: Disco cheio gera pressa, e com pressa se apaga o que não devia. Dois minutos de conferência saem mais baratos que restaurar um backup.
+        en: A full disk creates a rush, and in a rush people delete what they should not. Two minutes of checking cost less than restoring a backup.
+  takeaways:
+    - pt: Caminho com barra no começo parte da raiz. Sem ela, parte de onde você está.
+      en: A path with a slash at the start begins at the root. Without it, it begins where you are.
+    - pt: cp e mv passam por cima sem avisar. Use -i ou olhe antes com ls.
+      en: cp and mv overwrite without warning. Use -i or look first with ls.
+    - pt: Antes de um rm, rode pwd e um ls com o mesmo padrão.
+      en: Before an rm, run pwd and an ls with the same pattern.
+    - pt: Na dúvida, mova para uma quarentena em vez de apagar.
+      en: 'When in doubt, move to a quarantine instead of deleting.'
+
+- id: linux-ler-filtrar
+  topic: linux
+  level: 2
+  group: { pt: Arquivos e texto, en: Files and text }
+  title:
+    pt: Achar o erro num log enorme
+    en: Find the error in a huge log
+  summary:
+    pt: Leia só o pedaço que interessa e ligue comandos para contar e resumir.
+    en: Read only the part that matters and chain commands to count and summarize.
+  objectives:
+    - pt: Ler o começo, o fim ou um trecho de um arquivo grande
+      en: Read the start, the end or a part of a large file
+    - pt: Filtrar linhas com grep e contar resultados
+      en: Filter lines with grep and count results
+    - pt: Montar um pipe que mostra quem mais aparece num log
+      en: Build a pipe that shows who appears most in a log
+  intro:
+    pt: 'Desde cedo, gente reclama que não consegue entrar no sistema. O log de acesso tem oitenta mil linhas. Abrir no editor trava a tela, e rolar até achar não é um plano. Com `grep` e um pipe, você descobre em segundos quem falhou, quantas vezes e por quê.'
+    en: 'Since early morning, people have complained that they cannot sign in to the system. The access log has eighty thousand lines. Opening it in an editor freezes the screen, and scrolling until you find it is not a plan. With `grep` and a pipe, you find out in seconds who failed, how many times and why.'
+  content:
+    - heading: { pt: Leia só um pedaço, en: Read only a piece }
+    - text:
+        pt: 'Vamos usar um pedaço curto do log, o arquivo `acesso.log`. O caminho é o mesmo num log de oitenta mil linhas.'
+        en: 'We will use a short piece of the log, the file `acesso.log`. The steps are the same in a log with eighty thousand lines.'
+    - code: |-
+        08:01 INFO ana entrou
+        08:03 ERRO bruno senha-invalida
+        08:04 ERRO bruno senha-invalida
+        08:05 INFO bruno entrou
+        08:09 AVISO disco 85%
+        08:12 ERRO carla conta-bloqueada
+        08:15 INFO carla entrou
+        08:20 ERRO bruno senha-invalida
+      lang: acesso.log
+      caption:
+        pt: 'Cada linha tem hora, nível, usuário (ou item) e o que houve, separados por espaço.'
+        en: 'Each line has time, level, user (or item) and what happened, separated by spaces.'
+    - table:
+        head:
+          - { pt: Comando, en: Command }
+          - { pt: Para quê, en: What for }
+        rows:
+          - - '`head -n 20 acesso.log`'
+            - { pt: As 20 primeiras linhas, en: The first 20 lines }
+          - - '`tail -n 20 acesso.log`'
+            - {
+                pt: 'As 20 últimas, onde está o mais recente',
+                en: 'The last 20, where the newest entries are',
+              }
+          - - '`tail -f acesso.log`'
+            - { pt: 'Acompanha ao vivo, até Ctrl+C', en: 'Follows it live, until Ctrl+C' }
+          - - '`less acesso.log`'
+            - {
+                pt: 'Navega. /texto busca, n vai ao próximo e q sai',
+                en: 'Browses. /text searches, n goes to the next one and q quits',
+              }
+    - check:
+        id: linux-ler-filtrar-fim
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'O erro aconteceu agora há pouco. Por onde você começa num log de oitenta mil linhas?'
+          en: 'The error happened just now. Where do you start in a log with eighty thousand lines?'
+        options:
+          - id: cat
+            code: cat acesso.log
+            feedback:
+              pt: O cat despeja as oitenta mil linhas na tela. Funciona, mas não ajuda a achar.
+              en: cat dumps all eighty thousand lines on the screen. It works, but does not help you find anything.
+          - id: head
+            code: head -n 50 acesso.log
+            feedback:
+              pt: O começo do arquivo guarda o mais antigo. O que acabou de acontecer está no fim.
+              en: The start of the file holds the oldest entries. What just happened is at the end.
+          - id: tail
+            correct: true
+            code: tail -n 50 acesso.log
+        explanation:
+          pt: Um log cresce pelo fim. As últimas linhas contam o que acabou de acontecer.
+          en: A log grows from the end. The last lines tell what just happened.
+    - heading: { pt: Filtre com grep, en: Filter with grep }
+    - code: |-
+        $ grep carla acesso.log
+        08:12 ERRO carla conta-bloqueada
+        08:15 INFO carla entrou
+        $ grep -c ERRO acesso.log
+        4
+        $ grep -C 1 bloqueada acesso.log
+        08:09 AVISO disco 85%
+        08:12 ERRO carla conta-bloqueada
+        08:15 INFO carla entrou
+      lang: bash
+      caption:
+        pt: O grep mostra as linhas que têm o texto. O -c conta, e o -C 1 mostra também uma linha antes e uma depois.
+        en: grep shows the lines that contain the text. -c counts, and -C 1 also shows one line before and one after.
+    - warning:
+        pt: 'O `grep` diferencia maiúsculas de minúsculas. `grep erro acesso.log` não mostra **nada** aqui, porque o log escreve `ERRO`. Não conclua que está tudo bem: tente com `-i`, que ignora essa diferença.'
+        en: '`grep` tells upper from lower case. `grep erro acesso.log` shows **nothing** here, because the log writes `ERRO`. Do not conclude that all is well: try `-i`, which ignores that difference.'
+    - heading: { pt: Ligue um comando no outro, en: Connect one command to the next }
+    - text:
+        pt: 'A barra vertical `|` se chama **pipe**. Ela entrega a saída de um comando para o próximo. `grep ERRO acesso.log | grep bruno` pega as linhas de erro e, delas, só as do bruno.'
+        en: "The vertical bar `|` is called a **pipe**. It hands the output of one command to the next. `grep ERRO acesso.log | grep bruno` takes the error lines and, from those, only bruno's."
+    - code: |-
+        $ grep ERRO acesso.log | cut -d ' ' -f 3 | sort | uniq -c | sort -nr
+              3 bruno
+              1 carla
+      lang: bash
+      caption:
+        pt: Quem mais teve erro, do maior para o menor.
+        en: 'Who had the most errors, from most to least.'
+    - list:
+        - pt: '`grep ERRO` deixa só as linhas de erro.'
+          en: '`grep ERRO` keeps only the error lines.'
+        - pt: "`cut -d ' ' -f 3` corta cada linha nos espaços e fica com o 3º pedaço, o usuário."
+          en: "`cut -d ' ' -f 3` splits each line at the spaces and keeps the 3rd piece, the user."
+        - pt: '`sort` põe os nomes iguais lado a lado.'
+          en: '`sort` puts equal names side by side.'
+        - pt: '`uniq -c` junta os vizinhos iguais e conta.'
+          en: '`uniq -c` merges equal neighbors and counts them.'
+        - pt: '`sort -nr` ordena pelo número, do maior para o menor.'
+          en: '`sort -nr` sorts by the number, from largest to smallest.'
+      ordered: true
+    - check:
+        id: linux-ler-filtrar-sem-sort
+        type: predict-output
+        difficulty: 3
+        prompt:
+          pt: 'No log acima, os erros são, em ordem, de bruno, bruno, carla e bruno. O que aparece se você **esquecer** o primeiro `sort`?'
+          en: 'In the log above, the errors are, in order, from bruno, bruno, carla and bruno. What appears if you **forget** the first `sort`?'
+        code: |-
+          $ grep ERRO acesso.log | cut -d ' ' -f 3 | uniq -c
+        options:
+          - id: igual
+            code: |-
+              3 bruno
+              1 carla
+            feedback:
+              pt: Para somar 3, os três bruno precisariam estar juntos. A carla está no meio.
+              en: To add up to 3, the three bruno lines would have to be together. carla is in the middle.
+          - id: separado
+            correct: true
+            code: |-
+              2 bruno
+              1 carla
+              1 bruno
+          - id: um
+            code: |-
+              1 bruno
+              1 bruno
+              1 carla
+              1 bruno
+            feedback:
+              pt: Os dois primeiros bruno são vizinhos, então o uniq os junta.
+              en: The first two bruno lines are neighbors, so uniq merges them.
+        explanation:
+          pt: O uniq só compara cada linha com a anterior. Por isso o sort vem antes dele.
+          en: uniq only compares each line with the previous one. That is why sort comes before it.
+    - warning:
+        pt: 'Para guardar o resultado, use `> resultado.txt`. Só não aponte para o arquivo que está lendo: em `sort lista.txt > lista.txt`, o shell esvazia o arquivo **antes** de o `sort` ler, e você perde tudo.'
+        en: 'To save the result, use `> resultado.txt`. Just do not point at the file you are reading: in `sort lista.txt > lista.txt`, the shell empties the file **before** `sort` reads it, and you lose everything.'
+    - tip:
+        pt: 'Monte o pipe aos poucos. Rode só o `grep`, olhe, acrescente o `cut`, olhe de novo. Nenhum desses comandos muda o log, então pode testar.'
+        en: 'Build the pipe bit by bit. Run just the `grep`, look, add the `cut`, look again. None of these commands changes the log, so feel free to test.'
+  practice:
+    - id: linux-ler-filtrar-ultimas
+      type: type-command
+      difficulty: 1
+      shell: bash
+      prompt:
+        pt: Mostre as 20 últimas linhas do arquivo `/var/log/syslog`.
+        en: Show the last 20 lines of the file `/var/log/syslog`.
+      accept:
+        - tail -n 20 /var/log/syslog
+        - tail -n20 /var/log/syslog
+        - tail -20 /var/log/syslog
+        - tail --lines=20 /var/log/syslog
+        - tail --lines 20 /var/log/syslog
+        - sudo tail -n 20 /var/log/syslog
+        - sudo tail -20 /var/log/syslog
+        - tail /var/log/syslog -n 20
+      near:
+        - answer: tail /var/log/syslog
+          feedback:
+            pt: Sem dizer quantas, o tail mostra 10 linhas.
+            en: Without saying how many, tail shows 10 lines.
+        - answer: head -n 20 /var/log/syslog
+          feedback:
+            pt: O head mostra o começo do arquivo. O fim é com o outro.
+            en: head shows the start of the file. The other one shows the end.
+        - answer: tail 20 /var/log/syslog
+          feedback:
+            pt: Sem o -n, o tail procura um arquivo chamado 20.
+            en: Without -n, tail looks for a file called 20.
+        - answer: tail -f /var/log/syslog
+          feedback:
+            pt: O -f fica acompanhando ao vivo. Aqui se pede uma quantidade de linhas.
+            en: -f keeps following it live. Here you are asked for a number of lines.
+      wrongFeedback:
+        pt: Use tail, a opção que diz quantas linhas e o caminho do arquivo.
+        en: Use tail, the option that says how many lines and the path of the file.
+      explanation:
+        pt: 'tail quer dizer "cauda", e head, "cabeça". Em alguns servidores, ler o syslog pede `sudo`.'
+        en: 'tail shows the end of the file and head the start. On some servers, reading syslog requires `sudo`.'
+    - id: linux-ler-filtrar-opcoes
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada opção do grep ao efeito dela.
+        en: Match each grep option with its effect.
+      pairs:
+        - id: i
+          left: { code: grep -i }
+          right:
+            text: { pt: Ignora maiúsculas e minúsculas, en: Ignores upper and lower case }
+          feedback:
+            pt: O i vem de ignore case.
+            en: The i stands for ignore case.
+        - id: v
+          left: { code: grep -v }
+          right:
+            text: { pt: Mostra as linhas que não têm o texto, en: Shows the lines without the text }
+          feedback:
+            pt: O v inverte a busca.
+            en: The v inverts the search.
+        - id: n
+          left: { code: grep -n }
+          right:
+            text: { pt: Mostra o número de cada linha, en: Shows the number of each line }
+          feedback:
+            pt: O n é de number, e ajuda a achar o ponto no arquivo.
+            en: The n is for number, and it helps you find the spot in the file.
+        - id: r
+          left: { code: grep -r }
+          right:
+            text:
+              { pt: Procura em todos os arquivos da pasta, en: Searches every file in the folder }
+          feedback:
+            pt: O r é de recursivo, ou seja, entra também nas pastas de dentro.
+            en: The r is for recursive, so it also goes into the folders inside.
+      explanation:
+        pt: Dá para juntar as opções. grep -rin timeout /etc/nginx procura na pasta inteira, sem ligar para maiúsculas, e diz a linha.
+        en: Options can be combined. grep -rin timeout /etc/nginx searches the whole folder, ignores case and gives the line number.
+    - id: linux-ler-filtrar-inverter
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'No `acesso.log` da lição há 3 linhas INFO, 4 ERRO e 1 AVISO. O que este comando mostra?'
+        en: 'The `acesso.log` in the lesson has 3 INFO lines, 4 ERRO and 1 AVISO. What does this command print?'
+      code: |-
+        $ grep -v INFO acesso.log | wc -l
+      options:
+        - id: tres
+          code: '3'
+          feedback:
+            pt: Três são as linhas com INFO. O -v mostra as que não têm.
+            en: Three is the number of lines with INFO. -v shows the ones without it.
+        - id: quatro
+          code: '4'
+          feedback:
+            pt: Quatro são só as de ERRO. A linha de AVISO também não tem INFO.
+            en: Four is only the ERRO lines. The AVISO line does not have INFO either.
+        - id: cinco
+          correct: true
+          code: '5'
+        - id: oito
+          code: '8'
+          feedback:
+            pt: Oito é o arquivo inteiro. O grep tirou as três linhas INFO antes da contagem.
+            en: Eight is the whole file. grep removed the three INFO lines before the count.
+      explanation:
+        pt: O grep -v deixa passar 4 ERRO e 1 AVISO, e o wc -l conta as linhas que chegam pelo pipe. Tirar o que é normal ajuda quando você não sabe o que procurar.
+        en: grep -v lets 4 ERRO and 1 AVISO through, and wc -l counts the lines coming through the pipe. Removing what is normal helps when you do not know what to look for.
+    - id: linux-ler-filtrar-ranking
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'Você quer contar quantas linhas há de cada **nível** (INFO, ERRO, AVISO), do mais comum ao mais raro. O nível é o 2º pedaço de cada linha.'
+        en: 'You want to count how many lines there are of each **level** (INFO, ERRO, AVISO), from most common to rarest. The level is the 2nd piece of each line.'
+      code: |-
+        cut -d ' ' -f [[1]] acesso.log | [[2]] | uniq [[3]] | sort -nr
+      blanks:
+        - id: '1'
+          accept: ['2']
+          near:
+            - answer: '1'
+              feedback:
+                pt: O cut conta a partir do 1, e o primeiro pedaço é a hora.
+                en: cut counts from 1, and the first piece is the time.
+            - answer: '3'
+              feedback:
+                pt: O terceiro pedaço é o usuário. O nível vem antes dele.
+                en: The third piece is the user. The level comes before it.
+        - id: '2'
+          accept: [sort]
+          near:
+            - answer: sort -nr
+              feedback:
+                pt: Aqui ainda não há números. Um sort simples já junta os iguais.
+                en: There are no numbers yet. A plain sort is enough to put equals together.
+            - answer: grep
+              feedback:
+                pt: Não falta filtrar nada. Falta pôr os iguais lado a lado.
+                en: There is nothing left to filter. You need to put equals side by side.
+        - id: '3'
+          accept: ['-c', '--count']
+          near:
+            - answer: '-n'
+              feedback:
+                pt: No uniq, quem conta é o -c.
+                en: In uniq, -c is what counts.
+            - answer: '-d'
+              feedback:
+                pt: O -d mostra só os repetidos, sem contar.
+                en: -d shows only the repeated ones, without counting.
+      wrongFeedback:
+        pt: A sequência é cortar o pedaço certo, juntar os iguais e contar.
+        en: The sequence is to cut the right piece, put equals together and count.
+      explanation:
+        pt: 'A receita `sort | uniq -c | sort -nr` responde a "quem aparece mais?" em qualquer lista. Só muda o que vem antes dela.'
+        en: 'The recipe `sort | uniq -c | sort -nr` answers "what appears most?" in any list. Only the part before it changes.'
+    - id: linux-ler-filtrar-mesmo-arquivo
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: `sort nomes.txt > nomes.txt` deixa o arquivo em ordem alfabética.'
+        en: 'True or false: `sort nomes.txt > nomes.txt` leaves the file in alphabetical order.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O arquivo termina vazio.
+        en: It is false. The file ends up empty.
+      justifications:
+        - id: permissao
+          text:
+            pt: O sistema bloqueia a leitura e a escrita ao mesmo tempo
+            en: The system blocks reading and writing at the same time
+          feedback:
+            pt: Não há bloqueio nem mensagem de erro. É isso que torna o engano perigoso.
+            en: There is no block and no error message. That is what makes the mistake dangerous.
+        - id: esvazia
+          correct: true
+          text:
+            pt: O shell esvazia o arquivo antes de o sort começar a ler
+            en: The shell empties the file before sort starts reading
+        - id: duplica
+          text:
+            pt: As linhas em ordem vão para o fim, depois das antigas
+            en: 'The sorted lines go to the end, after the old ones'
+          feedback:
+            pt: Quem acrescenta no fim é o >>. O > começa o arquivo do zero.
+            en: >-
+              The one that adds to the end is >>. A single > starts the file from scratch.
+      explanation:
+        pt: Grave em outro arquivo, confira e só então renomeie. O sort também tem a opção -o nomes.txt, que lê tudo antes de gravar.
+        en: Write to another file, check it and only then rename it. sort also has the option -o nomes.txt, which reads everything before writing.
+    - id: linux-ler-filtrar-ao-vivo
+      type: type-command
+      difficulty: 3
+      shell: bash
+      prompt:
+        pt: 'O colega vai tentar entrar de novo agora. Acompanhe o `app.log` ao vivo, mostrando só as linhas que têm `ERRO`.'
+        en: 'Your colleague is about to try to sign in again. Follow `app.log` live, showing only the lines with `ERRO`.'
+      accept:
+        - tail -f app.log | grep ERRO
+        - tail -f app.log | grep "ERRO"
+        - tail -f app.log | grep 'ERRO'
+        - tail -F app.log | grep ERRO
+        - tail -F app.log | grep "ERRO"
+        - tail -f app.log | grep -i erro
+        - tail -f app.log | grep --line-buffered ERRO
+        - tail -f app.log|grep ERRO
+      near:
+        - answer: grep ERRO app.log
+          feedback:
+            pt: Isso mostra os erros que já estão no arquivo e termina. Falta acompanhar ao vivo.
+            en: That shows the errors already in the file and ends. It does not follow it live.
+        - answer: tail -f app.log
+          feedback:
+            pt: Está acompanhando, mas mostra tudo. Passe a saída para o grep.
+            en: It is following, but it shows everything. Pass the output to grep.
+        - answer: tail app.log | grep ERRO
+          feedback:
+            pt: Sem o -f, o tail lê as 10 últimas linhas e termina.
+            en: Without -f, tail reads the last 10 lines and ends.
+        - answer: grep ERRO app.log | tail -f
+          feedback:
+            pt: A ordem está trocada. Quem acompanha o arquivo é o tail, e o grep filtra o que ele entrega.
+            en: The order is swapped. tail follows the file, and grep filters what it hands over.
+        - answer: tail -f app.log > grep ERRO
+          feedback:
+            pt: O > gravaria num arquivo chamado grep. Para passar a outro comando, use o pipe.
+            en: >-
+              The > would write to a file called grep. To pass it to another command, use the pipe.
+      wrongFeedback:
+        pt: Primeiro o comando que acompanha o arquivo, depois o pipe e o filtro.
+        en: First the command that follows the file, then the pipe and the filter.
+      explanation:
+        pt: Cada linha nova passa pelo grep na hora em que é gravada. Encerre com Ctrl+C.
+        en: Each new line goes through grep the moment it is written. Stop it with Ctrl+C.
+    - id: linux-ler-filtrar-contagem-dupla
+      type: find-bug
+      difficulty: 4
+      prompt:
+        pt: 'Este script lista quem mais errou a senha, mas o bruno aparece **duas vezes** na lista, com 2 e com 1. Em qual linha está o defeito?'
+        en: 'This script lists who got the password wrong most often, but bruno appears **twice** in the list, with 2 and with 1. Which line has the fault?'
+      code: |-
+        cd /srv/app
+        grep senha-invalida acesso.log > erros.txt
+        cut -d ' ' -f 3 erros.txt > usuarios.txt
+        uniq -c usuarios.txt > contagem.txt
+        sort -nr contagem.txt
+      bugLine: 4
+      fix: sort usuarios.txt | uniq -c > contagem.txt
+      lineFeedback:
+        '3':
+          pt: O corte está certo, porque a lista traz os nomes. O problema é como eles são contados.
+          en: The cut is right, because the list has the names. The problem is how they are counted.
+        '5':
+          pt: Este sort ordena as contagens prontas. Quando ele roda, o bruno já foi contado em dois grupos.
+          en: This sort orders the finished counts. By the time it runs, bruno has already been counted in two groups.
+      wrongFeedback:
+        pt: Esta linha faz o que devia. Pense em quem junta os nomes iguais, e quando.
+        en: 'This line does what it should. Think about what merges equal names, and when.'
+      explanation:
+        pt: Outro usuário errou a senha entre duas tentativas do bruno. O uniq só junta vizinhos, então viu dois grupos. Com o sort antes, os três ficam lado a lado.
+        en: Another user got the password wrong between bruno's attempts. uniq only merges neighbors, so it saw two groups. With sort first, all three end up side by side.
+    - id: linux-ler-filtrar-salas
+      type: parsons
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: `chamados.csv` tem linhas como `101;Sala 2;impressora`. Monte o pipe que mostra as 3 salas com mais chamados. São linhas de um comando só, ligadas pelo `|`.'
+        en: 'New situation: `chamados.csv` has lines such as `101;Sala 2;impressora`. Build the pipe that shows the 3 rooms with the most tickets. These are lines of a single command, joined by `|`.'
+      lines:
+        - cut -d ';' -f 2 chamados.csv |
+        - sort |
+        - uniq -c |
+        - sort -nr |
+        - head -n 3
+      wrongFeedback:
+        pt: Pegue a sala, junte as iguais, conte, ordene pela contagem e só então corte as três primeiras.
+        en: Take the room, put equals together, count, sort by the count and only then keep the first three.
+      explanation:
+        pt: Mudou o assunto, do log para uma planilha, e a receita é a mesma. O separador agora é o ponto e vírgula, por isso o -d mudou.
+        en: The subject changed, from a log to a spreadsheet, and the recipe is the same. The separator is now the semicolon, so -d changed.
+    - id: linux-ler-filtrar-nada-encontrado
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: um colega fecha o chamado com "rodei `grep timeout app.log`, não veio nada, então não houve timeout". O usuário diz que caiu ontem à tarde. O que pode ter escapado, e o que você tentaria?'
+        en: 'New situation: a colleague closes the ticket with "I ran `grep timeout app.log`, nothing came up, so there was no timeout". The user says it failed yesterday afternoon. What may have been missed, and what would you try?'
+      modelAnswer:
+        pt: 'Não achar não prova que não houve. O log pode escrever `Timeout` ou `timed out`, então eu tentaria `grep -i "time"`. O de ontem pode estar em outro arquivo, porque os logs costumam ser trocados todo dia: `ls -lh app.log*` mostra os antigos. Eu também iria pelo horário, olhando com `less` o que há perto da hora da reclamação, e conferiria se é este o log do serviço certo.'
+        en: 'Not finding it does not prove it did not happen. The log may write `Timeout` or `timed out`, so I would try `grep -i "time"`. Yesterday''s entries may be in another file, because logs are often rotated every day: `ls -lh app.log*` shows the older ones. I would also go by the time, using `less` to look at what is near the hour of the complaint, and check that this is the log of the right service.'
+      rubric:
+        - pt: Diz que resultado vazio não prova que não houve problema
+          en: Says an empty result does not prove there was no problem
+        - pt: Tenta outra escrita, com -i ou outra palavra
+          en: Tries another spelling, with -i or another word
+        - pt: Procura no arquivo do dia certo ou perto do horário informado
+          en: Looks in the file of the right day or near the reported time
+      explanation:
+        pt: O grep responde só ao que você perguntou. Quando a resposta é vazia, vale desconfiar da pergunta antes.
+        en: grep only answers what you asked. When the answer is empty, it pays to doubt the question first.
+  takeaways:
+    - pt: O mais recente de um log está no fim. Comece por tail.
+      en: The newest entries of a log are at the end. Start with tail.
+    - pt: grep vazio não é boa notícia. Tente com -i e confira o arquivo.
+      en: An empty grep is not good news. Try -i and check the file.
+    - pt: sort, uniq -c e sort -nr, nessa ordem, dizem o que mais se repete.
+      en: 'sort, uniq -c and sort -nr, in that order, tell you what repeats most.'
+    - pt: Nunca grave a saída no mesmo arquivo que está lendo.
+      en: Never write the output to the same file you are reading.
+
+- id: linux-permissoes
+  topic: linux
+  level: 3
+  group: { pt: Cuidar do servidor, en: Looking after the server }
+  title:
+    pt: Resolver um Permission denied sem abrir tudo
+    en: Fix a Permission denied without opening everything
+  summary:
+    pt: Leia as permissões, descubra o que falta e dê só isso.
+    en: Read the permissions, find out what is missing and give only that.
+  objectives:
+    - pt: Ler dono, grupo e permissões na saída do ls -l
+      en: Read owner, group and permissions in the output of ls -l
+    - pt: Dar uma permissão com chmod, por letras ou por números
+      en: Grant a permission with chmod, with letters or numbers
+    - pt: Explicar por que 777 não é solução
+      en: Explain why 777 is not a solution
+  intro:
+    pt: 'O `backup.sh` roda quando a Ana chama, mas o Bruno, da mesma equipe, recebe `Permission denied`. Alguém sugere `chmod 777`, "que resolve tudo". Resolve, e também deixa qualquer conta da máquina trocar o script que o servidor roda toda noite. Lendo uma linha do `ls -l`, você descobre o que falta e dá só isso.'
+    en: '`backup.sh` runs when Ana calls it, but Bruno, from the same team, gets `Permission denied`. Someone suggests `chmod 777`, "it fixes everything". It does, and it also lets any account on the machine replace the script the server runs every night. By reading one line of `ls -l`, you find out what is missing and give only that.'
+  content:
+    - heading: { pt: Leia antes de mudar, en: Read before you change }
+    - code: |-
+        $ ls -l backup.sh
+        -rwxr----- 1 ana infra 512 Mar 10 09:12 backup.sh
+        $ id bruno
+        uid=1002(bruno) gid=1002(bruno) groups=1002(bruno),1005(infra)
+      lang: bash
+      caption:
+        pt: O arquivo é da ana e do grupo infra. O bruno faz parte do infra.
+        en: The file belongs to ana and to the group infra. bruno is a member of infra.
+    - text:
+        pt: 'O primeiro sinal é o tipo: `-` é arquivo e `d` é pasta. Depois vêm três trios: **dono**, **grupo** e **outros**. Em cada trio, `r` é ler, `w` é alterar e `x` é executar. Um hífen quer dizer que aquela permissão falta. O Linux usa **só o primeiro trio** que serve para a pessoa.'
+        en: 'The first sign is the type: `-` is a file and `d` is a folder. Then come three groups of three: **owner**, **group** and **others**. In each one, `r` is read, `w` is write and `x` is execute. A hyphen means that permission is missing. Linux uses **only the first set** that fits the person.'
+    - table:
+        head:
+          - { pt: Trio, en: Set }
+          - { pt: De quem, en: Whose }
+          - { pt: O que pode, en: What they can do }
+        rows:
+          - - '`rwx`'
+            - { pt: 'Dono, a ana', en: 'Owner, ana' }
+            - { pt: 'Ler, alterar e executar', en: 'Read, write and execute' }
+          - - '`r--`'
+            - { pt: Grupo infra, en: Group infra }
+            - { pt: Só ler, en: Read only }
+          - - '`---`'
+            - { pt: Outros, en: Others }
+            - { pt: Nada, en: Nothing }
+    - check:
+        id: linux-permissoes-falta-bruno
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O que falta para o bruno rodar o `backup.sh`?'
+          en: 'What is missing for bruno to run `backup.sh`?'
+        options:
+          - id: dono
+            text: { pt: Ele ser o dono do arquivo, en: Being the owner of the file }
+            feedback:
+              pt: Não precisa. O grupo existe justamente para dar acesso a mais gente.
+              en: Not needed. The group exists precisely to give access to more people.
+          - id: grupo-x
+            correct: true
+            text: { pt: Execução para o grupo, en: Execute for the group }
+          - id: outros-x
+            text: { pt: Execução para os outros, en: Execute for others }
+            feedback:
+              pt: O bruno é do infra, então vale o trio do grupo. O dos outros nem é consultado.
+              en: bruno is in infra, so the group's set applies. The one for others is not even looked at.
+        explanation:
+          pt: Ele não é o dono, mas é do grupo. O trio do grupo é r--, sem o x.
+          en: He is not the owner, but he is in the group. The group's set is r--, without the x.
+    - heading: { pt: Dê só o que falta, en: Give only what is missing }
+    - code: |-
+        $ chmod g+x backup.sh
+        $ ls -l backup.sh
+        -rwxr-x--- 1 ana infra 512 Mar 10 09:12 backup.sh
+      lang: bash
+      caption:
+        pt: 'Leia g+x como "grupo ganha execução". Quem pode ser u (dono), g (grupo), o (outros) ou a (todos).'
+        en: 'Read g+x as "group gains execute". Who can be u (owner), g (group), o (others) or a (all).'
+    - text:
+        pt: 'Você também vai ver números. Cada trio vira uma soma: ler vale **4**, alterar vale **2** e executar vale **1**. Assim, `rwx` é 7, `r-x` é 5 e `---` é 0. O resultado acima é `chmod 750`.'
+        en: 'You will also see numbers. Each set becomes a sum: read is **4**, write is **2** and execute is **1**. So `rwx` is 7, `r-x` is 5 and `---` is 0. The result above is `chmod 750`.'
+    - table:
+        head:
+          - { pt: Número, en: Number }
+          - { pt: Como aparece, en: How it shows }
+          - { pt: Uso comum, en: Common use }
+        rows:
+          - - '`600`'
+            - '`rw-------`'
+            - { pt: Chave SSH e arquivo com senha, en: SSH key and file with a password }
+          - - '`640`'
+            - '`rw-r-----`'
+            - { pt: Configuração que o grupo só lê, en: Configuration the group only reads }
+          - - '`750`'
+            - '`rwxr-x---`'
+            - { pt: Script ou pasta da equipe, en: The team's script or folder }
+          - - '`755`'
+            - '`rwxr-xr-x`'
+            - { pt: Programa ou pasta que todos usam, en: Program or folder everyone uses }
+    - warning:
+        pt: '`chmod 777` dá alteração a **todas** as contas, inclusive à de um serviço invadido. O `-R` repete a mudança em tudo o que há dentro da pasta, e não há comando para desfazer. Antes de um `-R`, confira o caminho com `ls -ld` e anote como estava.'
+        en: '`chmod 777` gives write access to **every** account, including that of a service someone broke into. `-R` repeats the change on everything inside the folder, and there is no undo command. Before a `-R`, check the path with `ls -ld` and note how it was.'
+    - check:
+        id: linux-permissoes-640
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Depois de `chmod 640 banco.conf`, o que uma pessoa do **grupo** do arquivo pode fazer?'
+          en: "After `chmod 640 banco.conf`, what can someone in the file's **group** do?"
+        options:
+          - id: ler-alterar
+            text: { pt: Ler e alterar, en: Read and write }
+            feedback:
+              pt: Isso é o 6, que é o primeiro número e vale para o dono.
+              en: That is the 6, which is the first number and applies to the owner.
+          - id: nada
+            text: { pt: Nada, en: Nothing }
+            feedback:
+              pt: O zero é o último número, o dos outros.
+              en: Zero is the last number, the one for others.
+          - id: ler
+            correct: true
+            text: { pt: Só ler, en: Read only }
+        explanation:
+          pt: 'A ordem é dono, grupo e outros. O do meio é 4, que é só leitura.'
+          en: 'The order is owner, group and others. The middle one is 4, which is read only.'
+    - heading: { pt: 'Dono, grupo e pastas', en: 'Owner, group and folders' }
+    - code: |-
+        $ sudo chown ana:infra relatorio.sh
+        $ sudo usermod -aG infra carla
+        $ id carla
+      lang: bash
+      caption:
+        pt: O chown troca o dono e o grupo do arquivo. O usermod -aG põe a carla no grupo, e vale quando ela entrar de novo.
+        en: chown changes the file's owner and group. usermod -aG puts carla in the group, and it applies the next time she signs in.
+    - warning:
+        pt: 'O `-a` do `usermod -aG` quer dizer **acrescentar**. Sem ele, a pessoa sai de todos os outros grupos extras, inclusive o que dá direito ao `sudo`. Rode `id carla` antes e depois.'
+        en: 'The `-a` in `usermod -aG` means **append**. Without it, the person leaves every other extra group, including the one that grants `sudo`. Run `id carla` before and after.'
+    - text:
+        pt: 'Em **pastas**, as letras mudam de sentido: `r` lista os nomes, `x` deixa entrar e `w` deixa criar e apagar o que há dentro. Por isso, apagar um arquivo depende da permissão da pasta, não da do arquivo.'
+        en: "On **folders**, the letters change meaning: `r` lists the names, `x` lets you in and `w` lets you create and delete what is inside. So deleting a file depends on the folder's permission, not on the file's."
+    - tip:
+        pt: 'Tente primeiro sem `sudo`. O erro de permissão às vezes é um aviso de que você está no lugar errado. Quando precisar, use `sudo` só naquele comando, em vez de ficar como root.'
+        en: 'Try without `sudo` first. A permission error is sometimes a sign that you are in the wrong place. When you need it, use `sudo` for just that command instead of staying as root.'
+  practice:
+    - id: linux-permissoes-quem-edita
+      type: multiple-choice
+      difficulty: 1
+      prompt:
+        pt: 'O `ls -l` mostra `-rw-r--r-- 1 ana infra 240 Mar 10 09:12 avisos.txt`. Tirando o root, quem pode **alterar** o arquivo?'
+        en: '`ls -l` shows `-rw-r--r-- 1 ana infra 240 Mar 10 09:12 avisos.txt`. Apart from root, who can **change** the file?'
+      options:
+        - id: grupo
+          text: { pt: A ana e o grupo infra, en: ana and the group infra }
+          feedback:
+            pt: O trio do grupo é r--. O infra só lê.
+            en: The group's set is r--. infra can only read.
+        - id: todos
+          text: { pt: Qualquer usuário, en: Any user }
+          feedback:
+            pt: O último trio também é r--. Todos leem, mas não alteram.
+            en: The last set is also r--. Everyone can read it, but not change it.
+        - id: ana
+          correct: true
+          text: { pt: Só a ana, en: Only ana }
+      explanation:
+        pt: O w aparece uma vez, no primeiro trio, que é o da dona. Este é o 644, o padrão mais comum para arquivos de texto.
+        en: The w appears once, in the first set, which is the owner's. This is 644, the most common default for text files.
+    - id: linux-permissoes-numeros
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada número ao trio que ele representa.
+        en: Match each number with the set it stands for.
+      pairs:
+        - id: sete
+          left: { code: '7' }
+          right: { code: rwx }
+          feedback:
+            pt: 7 é 4 + 2 + 1, tudo ligado.
+            en: 7 is 4 + 2 + 1, everything on.
+        - id: seis
+          left: { code: '6' }
+          right: { code: rw- }
+          feedback:
+            pt: 6 é 4 + 2, ler e alterar.
+            en: 6 is 4 + 2, read and write.
+        - id: cinco
+          left: { code: '5' }
+          right: { code: r-x }
+          feedback:
+            pt: 5 é 4 + 1, ler e executar.
+            en: 5 is 4 + 1, read and execute.
+        - id: quatro
+          left: { code: '4' }
+          right: { code: r-- }
+          feedback:
+            pt: 4 é só ler.
+            en: 4 is read only.
+      explanation:
+        pt: Cada soma só pode ser feita de um jeito. Por isso um número basta para dizer o trio inteiro.
+        en: Each sum can only be made one way. That is why one number is enough for the whole set.
+    - id: linux-permissoes-chave-ssh
+      type: type-command
+      difficulty: 3
+      shell: bash
+      prompt:
+        pt: 'O `ssh` recusa sua chave porque ela está aberta demais. Deixe `~/.ssh/id_ed25519` com leitura e alteração só para o dono, e nada para o resto.'
+        en: '`ssh` refuses your key because it is too open. Leave `~/.ssh/id_ed25519` with read and write for the owner only, and nothing for the rest.'
+      accept:
+        - chmod 600 ~/.ssh/id_ed25519
+        - chmod 0600 ~/.ssh/id_ed25519
+        - chmod u=rw,go= ~/.ssh/id_ed25519
+        - chmod u=rw,g=,o= ~/.ssh/id_ed25519
+        - chmod 600 $HOME/.ssh/id_ed25519
+        - chmod 600 "$HOME/.ssh/id_ed25519"
+      near:
+        - answer: chmod 700 ~/.ssh/id_ed25519
+          feedback:
+            pt: O 7 também dá execução, e uma chave não é um programa. Falta tirar o 1.
+            en: The 7 also gives execute, and a key is not a program. Take away the 1.
+        - answer: chmod 644 ~/.ssh/id_ed25519
+          feedback:
+            pt: Com 644, todos continuam lendo a sua chave.
+            en: With 644, everyone can still read your key.
+        - answer: chmod 400 ~/.ssh/id_ed25519
+          feedback:
+            pt: O ssh aceitaria, mas o pedido inclui alteração para o dono. Some o 2.
+            en: ssh would accept it, but the request includes write for the owner. Add the 2.
+        - answer: chmod go-rwx ~/.ssh/id_ed25519
+          feedback:
+            pt: Isso fecha para o resto, e costuma bastar. Mas não garante a leitura e a alteração do dono. Defina os três trios de uma vez.
+            en: That closes it to the rest, and it is often enough. But it does not guarantee read and write for the owner. Set all three at once.
+        - answer: sudo chmod 600 ~/.ssh/id_ed25519
+          feedback:
+            pt: Funciona, mas o arquivo já é seu. Sem sudo é o suficiente.
+            en: It works, but the file is already yours. It is enough without sudo.
+      wrongFeedback:
+        pt: Some ler (4) e alterar (2) para o dono, e use zero para o grupo e para os outros.
+        en: Add read (4) and write (2) for the owner, and use zero for the group and for others.
+      explanation:
+        pt: Quem lê a sua chave privada pode entrar no lugar de você. Por isso o ssh se recusa a usar uma chave que outros conseguem ler.
+        en: Whoever reads your private key can sign in as you. That is why ssh refuses to use a key others can read.
+    - id: linux-permissoes-depois-do-chmod
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O arquivo começa como 644. Como ficam as permissões?
+        en: The file starts as 644. What do the permissions end up as?
+      code: |-
+        $ ls -l plantao.txt
+        -rw-r--r-- 1 ana infra 90 Mar 10 09:12 plantao.txt
+        $ chmod g+w,o-r plantao.txt
+        $ ls -l plantao.txt
+      options:
+        - id: certo
+          correct: true
+          code: '-rw-rw----'
+        - id: sem-tirar
+          code: '-rw-rw-r--'
+          feedback:
+            pt: Faltou a segunda parte, o-r, que tira a leitura dos outros.
+            en: The second part, o-r, which removes read from others, is missing.
+        - id: so-w
+          code: '-rw--w----'
+          feedback:
+            pt: O sinal de mais acrescenta. O grupo mantém a leitura que já tinha.
+            en: The plus sign adds. The group keeps the read it already had.
+        - id: dono
+          code: '-r--rw----'
+          feedback:
+            pt: O o é de outros, não de dono. O dono é o u, de user.
+            en: The o stands for others, not owner. The owner is u, for user.
+      explanation:
+        pt: O grupo ganhou alteração e os outros perderam a leitura. O dono não foi citado, então nada mudou para ele. Em números, ficou 660.
+        en: The group gained write and others lost read. The owner was not mentioned, so nothing changed for it. In numbers, it is now 660.
+    - id: linux-permissoes-pasta-equipe
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'A pasta `/srv/scripts` deve ser da ana e do grupo infra. Os dois podem tudo nela, e mais ninguém entra.'
+        en: 'The folder `/srv/scripts` must belong to ana and the group infra. Both can do everything in it, and nobody else gets in.'
+      code: |-
+        sudo [[1]] ana:infra /srv/scripts
+        sudo chmod [[2]] /srv/scripts
+        ls -ld /srv/scripts
+      blanks:
+        - id: '1'
+          accept: [chown]
+          near:
+            - answer: chmod
+              feedback:
+                pt: O chmod muda permissões. Para trocar dono e grupo, é outro comando.
+                en: chmod changes permissions. Another command changes owner and group.
+            - answer: chgrp
+              feedback:
+                pt: O chgrp troca só o grupo. Aqui o dono também muda.
+                en: chgrp changes only the group. Here the owner changes too.
+        - id: '2'
+          accept: ['770', '0770', '2770', 'u=rwx,g=rwx,o=', 'ug=rwx,o=']
+          near:
+            - answer: '777'
+              feedback:
+                pt: O último 7 abre a pasta para todas as contas da máquina.
+                en: The last 7 opens the folder to every account on the machine.
+            - answer: '750'
+              feedback:
+                pt: Com 5, o grupo entra e lê, mas não cria nem apaga arquivos.
+                en: With 5, the group can enter and read, but not create or delete files.
+            - answer: '660'
+              feedback:
+                pt: Sem o x, ninguém entra na pasta. Em pastas, ele é a permissão de entrar.
+                en: Without x, nobody can enter the folder. On folders, it is the permission to get in.
+      wrongFeedback:
+        pt: Primeiro diga de quem é a pasta. Depois, tudo para dono e grupo, e zero para os outros.
+        en: First say whose folder it is. Then everything for owner and group, and zero for others.
+      explanation:
+        pt: 'Com 770, `ls -ld` mostra `drwxrwx---`. O `-d` faz o ls mostrar a própria pasta, e não o que há dentro dela.'
+        en: 'With 770, `ls -ld` shows `drwxrwx---`. The `-d` makes ls show the folder itself, not what is inside it.'
+    - id: linux-permissoes-apagar-alheio
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'O bruno pode só **ler** o arquivo `escala.txt`, que é da ana. Na pasta onde ele está, o bruno tem `rwx`. Ele consegue apagar o arquivo?'
+        en: 'bruno can only **read** the file `escala.txt`, which belongs to ana. In the folder where it is, bruno has `rwx`. Can he delete the file?'
+      options:
+        - id: nao-w
+          text:
+            pt: 'Não, porque falta o w no arquivo'
+            en: 'No, because the file lacks w for him'
+          feedback:
+            pt: O w do arquivo controla mudar o conteúdo. Apagar mexe na lista de nomes da pasta.
+            en: The file's w controls changing its content. Deleting changes the folder's list of names.
+        - id: nao-dono
+          text:
+            pt: 'Não, porque só o dono apaga um arquivo'
+            en: 'No, because only the owner deletes a file'
+          feedback:
+            pt: Essa regra só vale em pastas com uma proteção extra, como a /tmp.
+            en: That rule only applies to folders with an extra protection, such as /tmp.
+        - id: sim
+          correct: true
+          text:
+            pt: 'Sim, porque ele tem w e x na pasta'
+            en: 'Yes, because he has w and x on the folder'
+      explanation:
+        pt: O nome do arquivo está guardado na pasta, e quem pode alterar a pasta pode tirar o nome de lá. Por isso, proteger só o arquivo não basta.
+        en: The file's name is stored in the folder, and whoever can change the folder can take the name out of it. So protecting only the file is not enough.
+    - id: linux-permissoes-primeiro-trio
+      type: true-false
+      difficulty: 5
+      prompt:
+        pt: 'Verdadeiro ou falso: num arquivo `----r-----` da ana e do grupo infra, a ana consegue ler, porque ela também é do infra.'
+        en: 'True or false: with a file `----r-----` that belongs to ana and the group infra, ana can read it, because she is also in infra.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. A ana recebe Permission denied.
+        en: It is false. ana gets Permission denied.
+      justifications:
+        - id: soma
+          text:
+            pt: O Linux soma os trios e exige leitura em todos
+            en: Linux adds up the sets and requires read in all of them
+          feedback:
+            pt: Não há soma. Um trio só é consultado, e os outros são ignorados.
+            en: There is no adding up. Only one set is checked, and the others are ignored.
+        - id: dona
+          correct: true
+          text:
+            pt: Como dona, vale para ela só o primeiro trio, que está vazio
+            en: 'As the owner, only the first set applies to her, and it is empty'
+        - id: grupo-dono
+          text:
+            pt: O dono nunca pode fazer parte do grupo do arquivo
+            en: The owner can never be in the file's group
+          feedback:
+            pt: Pode, e é o mais comum. O que conta é qual trio o Linux consulta primeiro.
+            en: They can, and it is the usual case. What counts is which set Linux checks first.
+      explanation:
+        pt: 'O Linux pergunta "é o dono?". Se for, usa o primeiro trio e para por aí. Como dona, a ana ainda pode se dar a leitura com `chmod u+r`.'
+        en: 'Linux asks "is this the owner?". If so, it uses the first set and stops there. As the owner, ana can still give herself read with `chmod u+r`.'
+    - id: linux-permissoes-usermod
+      type: find-bug
+      difficulty: 4
+      aiGenerated: true
+      prompt:
+        pt: 'Situação nova: a carla já usava o `sudo` e precisava entrar também no grupo `infra`. Uma IA sugeriu estes comandos. No dia seguinte, o `sudo` dela parou de funcionar. Em qual linha está o defeito?'
+        en: 'New situation: carla already used `sudo` and also needed to join the group `infra`. An AI suggested these commands. The next day, her `sudo` stopped working. Which line has the fault?'
+      code: |-
+        id carla
+        getent group infra
+        sudo usermod -G infra carla
+        id carla
+      bugLine: 3
+      fix: sudo usermod -aG infra carla
+      lineFeedback:
+        '2':
+          pt: Esta linha só mostra se o grupo existe e quem está nele.
+          en: This line only shows whether the group exists and who is in it.
+        '4':
+          pt: Este id já mostraria a perda, se alguém comparasse com o primeiro. Mas ele não causa nada.
+          en: This id would already show the loss, if someone compared it with the first one. But it causes nothing.
+      wrongFeedback:
+        pt: Esta linha só consulta. Procure a que muda os grupos.
+        en: This line only looks things up. Find the one that changes the groups.
+      explanation:
+        pt: 'Sozinho, o `-G` define a lista inteira de grupos extras, e a lista passou a ter só o infra. Com `-aG`, o infra entra e os outros ficam. Outro administrador resolve com `sudo usermod -aG sudo carla`, em sistemas em que o grupo se chama `sudo`.'
+        en: 'On its own, `-G` sets the whole list of extra groups, and the list became just infra. With `-aG`, infra goes in and the others stay. Another administrator can fix it with `sudo usermod -aG sudo carla`, on systems where the group is called `sudo`.'
+    - id: linux-permissoes-resposta-777
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: o site interno dava erro ao ler a pasta `/srv/site`. O serviço web roda com a conta `www-data`. Um colega fez `chmod -R 777 /srv/site` e voltou a funcionar. O que você diria a ele, e o que faria no lugar?'
+        en: 'New situation: the internal site failed when reading the folder `/srv/site`. The web service runs as the account `www-data`. A colleague ran `chmod -R 777 /srv/site` and it works again. What would you tell them, and what would you do instead?'
+      modelAnswer:
+        pt: 'Voltou a funcionar porque faltava leitura para o `www-data`, então o diagnóstico de permissão estava certo. O problema é que o 777 deixa qualquer conta alterar o site, e, se alguém explorar uma falha nele, pode trocar as páginas. Eu olharia a situação com `ls -ld /srv/site` e `ls -l /srv/site`, poria o grupo `www-data` nos arquivos com `chgrp` e daria ao grupo só leitura nos arquivos e leitura com entrada nas pastas (640 e 750). Depois testaria o site e anotaria no chamado.'
+        en: 'It works again because `www-data` was missing read access, so the permission diagnosis was right. The problem is that 777 lets any account change the site, and if someone exploits a flaw in it, they can replace the pages. I would look at things with `ls -ld /srv/site` and `ls -l /srv/site`, give the files the group `www-data` with `chgrp` and let the group only read the files, and read and enter the folders (640 and 750). Then I would test the site and note it in the ticket.'
+      rubric:
+        - pt: Explica o risco de qualquer conta poder alterar os arquivos
+          en: Explains the risk of any account being able to change the files
+        - pt: Dá acesso só à conta do serviço, por dono ou grupo
+          en: Gives access only to the service account, through owner or group
+        - pt: Dá só leitura, sem alteração
+          en: Gives read only, without write
+        - pt: Olha as permissões atuais antes de mudar
+          en: Looks at the current permissions before changing them
+      explanation:
+        pt: O 777 esconde a pergunta que importa, que é quem precisa de quê. Respondida a pergunta, a permissão certa quase se escreve sozinha.
+        en: 777 hides the question that matters, which is who needs what. Once it is answered, the right permission almost writes itself.
+  takeaways:
+    - pt: 'Leia os três trios na ordem: dono, grupo e outros.'
+      en: 'Read the three sets in order: owner, group and others.'
+    - pt: Ler vale 4, alterar vale 2 e executar vale 1.
+      en: Read is 4, write is 2 and execute is 1.
+    - pt: Dê a permissão que falta a quem precisa. 777 dá tudo a todos.
+      en: Give the missing permission to whoever needs it. 777 gives everything to everyone.
+    - pt: Para pôr alguém num grupo, use usermod -aG, com o a.
+      en: 'To put someone in a group, use usermod -aG, with the a.'
+
+- id: linux-processos-servicos
+  topic: linux
+  level: 3
+  group: { pt: Cuidar do servidor, en: Looking after the server }
+  title:
+    pt: Descobrir por que um serviço caiu
+    en: Find out why a service went down
+  summary:
+    pt: Veja o estado, leia o motivo no log e só então reinicie.
+    en: 'See the state, read the reason in the log and only then restart.'
+  objectives:
+    - pt: Consultar o estado de um serviço e se ele liga sozinho no boot
+      en: Check the state of a service and whether it starts at boot
+    - pt: Achar o motivo de uma queda com journalctl
+      en: Find the reason for a failure with journalctl
+    - pt: Encerrar um processo do jeito menos arriscado
+      en: End a process in the least risky way
+  intro:
+    pt: 'São 8h10 e o site interno não abre. Alguém sugere reiniciar o servidor inteiro. Pode até resolver, mas derruba tudo o mais que roda ali, e amanhã o problema volta sem ninguém saber por quê. Três comandos mostram o que parou e o motivo.'
+    en: 'It is 8:10 am and the internal site does not open. Someone suggests restarting the whole server. It may even work, but it takes down everything else running there, and tomorrow the problem comes back with nobody knowing why. Three commands show what stopped and the reason.'
+  content:
+    - heading: { pt: Processo e serviço, en: Process and service }
+    - text:
+        pt: 'Um **processo** é um programa em execução, com um número só dele, o PID. Um **serviço** é um programa que fica rodando em segundo plano, como um site ou um banco. Na maioria das distribuições, quem liga e vigia os serviços é o **systemd**, e você fala com ele pelo `systemctl`.'
+        en: 'A **process** is a running program, with a number of its own, the PID. A **service** is a program that keeps running in the background, such as a site or a database. In most distributions, **systemd** starts and watches the services, and you talk to it with `systemctl`.'
+    - code: |-
+        $ systemctl status nginx
+        nginx.service
+             Loaded: loaded (...; enabled; ...)
+             Active: failed (Result: exit-code)
+      lang: bash
+      caption:
+        pt: Saída resumida. O nginx é um servidor web, o programa que entrega o site.
+        en: Shortened output. nginx is a web server, the program that delivers the site.
+    - text:
+        pt: 'São duas informações diferentes. **Loaded** diz se ele liga sozinho quando a máquina liga: `enabled` é sim, `disabled` é não. **Active** diz como ele está agora: `active` rodando, `inactive` parado, `failed` parou por erro.'
+        en: 'These are two different facts. **Loaded** says whether it starts on its own when the machine starts: `enabled` is yes, `disabled` is no. **Active** says how it is right now: `active` running, `inactive` stopped, `failed` stopped because of an error.'
+    - check:
+        id: linux-processos-servicos-nao-subiu
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O servidor foi reiniciado à noite. Um serviço que funcionava ontem está `disabled` e `inactive`. O que explica melhor?'
+          en: 'The server was restarted overnight. A service that worked yesterday is `disabled` and `inactive`. What explains it best?'
+        options:
+          - id: manual
+            correct: true
+            text:
+              pt: Alguém o ligou à mão e não o habilitou no boot
+              en: Someone started it by hand and did not enable it at boot
+          - id: erro
+            text:
+              pt: Ele tentou subir hoje e parou por causa de um erro
+              en: It tried to start today and stopped because of an error
+            feedback:
+              pt: Nesse caso, o estado seria failed. Aqui ele nem tentou.
+              en: In that case, the state would be failed. Here it did not even try.
+          - id: removido
+            text:
+              pt: A atualização da noite removeu o serviço
+              en: Last night's update removed the service
+            feedback:
+              pt: Se tivesse sido removido, o systemctl diria que não encontrou o serviço.
+              en: If it had been removed, systemctl would say it could not find the service.
+        explanation:
+          pt: 'Rodar agora e ligar no boot são coisas separadas. `sudo systemctl enable --now nome` faz as duas.'
+          en: 'Running now and starting at boot are separate things. `sudo systemctl enable --now name` does both.'
+    - heading: { pt: A ordem da investigação, en: The order of the investigation }
+    - code: |-
+        $ systemctl status nginx
+        $ sudo journalctl -u nginx -n 30
+        $ sudo nginx -t
+        $ sudo systemctl restart nginx
+        $ systemctl is-active nginx
+        active
+      lang: bash
+      caption:
+        pt: O estado, o motivo, o teste da configuração, o reinício e a conferência.
+        en: The state, the reason, the configuration test, the restart and the check.
+    - text:
+        pt: 'O `journalctl` lê o log que o systemd guarda. `-u` escolhe o serviço e `-n 30` traz as 30 últimas linhas. `--since "1 hour ago"` limita pelo tempo e `-f` acompanha ao vivo.'
+        en: '`journalctl` reads the log systemd keeps. `-u` picks the service and `-n 30` brings the last 30 lines. `--since "1 hour ago"` limits it by time and `-f` follows it live.'
+    - table:
+        head:
+          - { pt: Comando, en: Command }
+          - { pt: O que faz, en: What it does }
+        rows:
+          - - '`systemctl start` / `stop`'
+            - {
+                pt: 'Liga ou para agora, sem mudar o boot',
+                en: 'Starts or stops it now, without changing boot',
+              }
+          - - '`systemctl restart`'
+            - {
+                pt: 'Para e liga de novo, e derruba quem está usando',
+                en: 'Stops and starts it again, dropping whoever is using it',
+              }
+          - - '`systemctl reload`'
+            - {
+                pt: 'Relê a configuração sem parar, se o serviço souber',
+                en: 'Rereads the configuration without stopping, if the service can',
+              }
+          - - '`systemctl enable` / `disable`'
+            - {
+                pt: 'Muda só o boot, a não ser com --now',
+                en: 'Changes only the boot, unless you add --now',
+              }
+    - warning:
+        pt: 'Reiniciar com a configuração quebrada piora tudo: o serviço que ainda estava no ar cai e não volta. Teste antes. No nginx é `sudo nginx -t`, e muitos serviços têm algo parecido. E avise quem usa.'
+        en: 'Restarting with a broken configuration makes things worse: the service that was still up goes down and does not come back. Test first. In nginx it is `sudo nginx -t`, and many services have something similar. And tell the people who use it.'
+    - check:
+        id: linux-processos-servicos-antes-reiniciar
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'O site está no ar. Você mudou uma linha do `nginx.conf` e quer que ela passe a valer. Qual é o próximo passo?'
+          en: 'The site is up. You changed a line in `nginx.conf` and want it to take effect. What is the next step?'
+        options:
+          - id: restart
+            code: sudo systemctl restart nginx
+            feedback:
+              pt: Se a linha tiver um erro, o site cai agora. Teste antes, leva um segundo.
+              en: If the line has a mistake, the site goes down now. Test first, it takes a second.
+          - id: enable
+            code: sudo systemctl enable nginx
+            feedback:
+              pt: Isso só muda o que acontece no boot. A configuração nova não seria lida.
+              en: That only changes what happens at boot. The new configuration would not be read.
+          - id: teste
+            correct: true
+            code: sudo nginx -t
+        explanation:
+          pt: 'Com o teste aprovado, `sudo systemctl reload nginx` aplica a mudança sem derrubar quem está no site.'
+          en: 'Once the test passes, `sudo systemctl reload nginx` applies the change without dropping the people on the site.'
+    - heading: { pt: Quando o problema é um processo, en: When the problem is a process }
+    - code: |-
+        $ ps aux | grep relatorio
+        ana   4312 97.0  2.1 ... python3 relatorio.py
+        ana   4398  0.0  0.0 ... grep relatorio
+      lang: bash
+      caption:
+        pt: A 2ª coluna é o PID e a 3ª, o uso de CPU. A última linha é o próprio grep. O comando top mostra isso ao vivo, e q sai.
+        en: The 2nd column is the PID and the 3rd is CPU use. The last line is grep itself. The command top shows this live, and q quits.
+    - text:
+        pt: '`kill 4312` **pede** para o processo encerrar, e ele tem a chance de salvar e fechar os arquivos. `kill -9 4312` **corta na hora**, sem chance de salvar nada.'
+        en: '`kill 4312` **asks** the process to end, and it gets the chance to save and close its files. `kill -9 4312` **cuts it off at once**, with no chance to save anything.'
+    - warning:
+        pt: 'Antes do `kill`, rode `ps -p 4312 -f` e confirme que o número é do programa certo. Use o `-9` só se o pedido comum não funcionar em alguns segundos. Se for um serviço, prefira `systemctl stop`, porque o systemd pode ligar de novo o que você matou.'
+        en: 'Before `kill`, run `ps -p 4312 -f` and confirm the number belongs to the right program. Use `-9` only if the normal request does not work within a few seconds. If it is a service, prefer `systemctl stop`, because systemd may start again what you killed.'
+    - tip:
+        pt: 'Serviço que não sobe sem motivo claro? Olhe `df -h`, que mostra o espaço em disco. Disco em 100% derruba banco, log e site, e no log aparece `No space left on device`.'
+        en: 'A service that will not start for no clear reason? Look at `df -h`, which shows disk space. A disk at 100% takes down databases, logs and sites, and the log shows `No space left on device`.'
+  practice:
+    - id: linux-processos-servicos-verbos
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada necessidade ao comando.
+        en: Match each need with the command.
+      pairs:
+        - id: status
+          left:
+            text: { pt: Ver se o serviço está rodando, en: See whether the service is running }
+          right: { code: systemctl status cups }
+          feedback:
+            pt: status mostra o estado e as últimas linhas do log.
+            en: status shows the state and the last lines of the log.
+        - id: enable
+          left:
+            text: { pt: Fazer o serviço ligar no boot, en: Make the service start at boot }
+          right: { code: sudo systemctl enable cups }
+          feedback:
+            pt: enable cuida do próximo boot.
+            en: enable deals with the next boot.
+        - id: stop
+          left:
+            text: { pt: Parar o serviço agora, en: Stop the service now }
+          right: { code: sudo systemctl stop cups }
+          feedback:
+            pt: stop para agora, mas ele volta no boot se estiver habilitado.
+            en: 'stop stops it now, but it comes back at boot if it is enabled.'
+        - id: log
+          left:
+            text: { pt: Ler por que ele parou, en: Read why it stopped }
+          right: { code: sudo journalctl -u cups }
+          feedback:
+            pt: O motivo está no log, e quem lê o log é o journalctl.
+            en: The reason is in the log, and journalctl is what reads it.
+      explanation:
+        pt: O cups é o serviço de impressão de muitos sistemas Linux. Os verbos são os mesmos para qualquer serviço.
+        en: cups is the printing service on many Linux systems. The verbs are the same for any service.
+    - id: linux-processos-servicos-ler-log
+      type: type-command
+      difficulty: 2
+      shell: bash
+      prompt:
+        pt: 'Mostre as 50 últimas linhas do log do serviço `cups`.'
+        en: 'Show the last 50 log lines of the service `cups`.'
+      accept:
+        - sudo journalctl -u cups -n 50
+        - journalctl -u cups -n 50
+        - sudo journalctl -n 50 -u cups
+        - journalctl -n 50 -u cups
+        - sudo journalctl -u cups.service -n 50
+        - journalctl -u cups.service -n 50
+        - journalctl -u cups | tail -n 50
+        - sudo journalctl -u cups | tail -n 50
+      near:
+        - answer: journalctl -u cups
+          feedback:
+            pt: Isso abre o log desde o começo. Falta dizer quantas linhas.
+            en: That opens the log from the beginning. Say how many lines.
+        - answer: journalctl -n 50
+          feedback:
+            pt: Isso mistura todos os serviços. Falta escolher o cups.
+            en: That mixes every service. You need to pick cups.
+        - answer: systemctl status cups
+          feedback:
+            pt: O status mostra só as linhas mais recentes, umas dez. Para 50, use o comando que lê o log.
+            en: status shows only the most recent lines, about ten. For 50, use the command that reads the log.
+        - answer: journalctl cups -n 50
+          feedback:
+            pt: Falta o -u, que diz que cups é o nome do serviço.
+            en: The -u is missing, which says cups is the name of the service.
+      wrongFeedback:
+        pt: Use journalctl com a opção que escolhe o serviço e a que limita as linhas.
+        en: Use journalctl with the option that picks the service and the one that limits the lines.
+      explanation:
+        pt: 'O `-u` vem de unit, o nome que o systemd dá a cada serviço. Sem `sudo`, algumas contas veem só parte do log.'
+        en: 'The `-u` stands for unit, the name systemd gives each service. Without `sudo`, some accounts see only part of the log.'
+    - id: linux-processos-servicos-enable-agora
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: um serviço está parado, e `sudo systemctl enable nginx` o coloca no ar imediatamente.'
+        en: 'True or false: a service is stopped, and `sudo systemctl enable nginx` brings it up immediately.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. Ele continua parado até alguém ligar ou até o próximo boot.
+        en: It is false. It stays stopped until someone starts it or until the next boot.
+      justifications:
+        - id: sudo
+          text:
+            pt: O enable só funciona com a conta root aberta
+            en: enable only works while signed in as root
+          feedback:
+            pt: O sudo já basta. A questão é o que o enable faz, não quem o roda.
+            en: sudo is enough. The point is what enable does, not who runs it.
+        - id: boot
+          correct: true
+          text:
+            pt: O enable só define o que acontece quando a máquina ligar
+            en: enable only sets what happens when the machine starts
+        - id: reload
+          text:
+            pt: Antes do enable é preciso rodar um reload
+            en: You need to run a reload before enable
+          feedback:
+            pt: O reload é para um serviço que já está rodando reler a configuração.
+            en: reload is for a service already running to reread its configuration.
+      explanation:
+        pt: 'Com `enable --now`, o serviço liga na hora e também em todo boot.'
+        en: 'With `enable --now`, the service starts right away and also at every boot.'
+    - id: linux-processos-servicos-dois-estados
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: O nginx estava rodando sem problemas. O que os dois últimos comandos respondem, nesta ordem?
+        en: 'nginx was running with no problems. What do the last two commands answer, in this order?'
+      code: |-
+        $ sudo systemctl enable nginx
+        $ sudo systemctl stop nginx
+        $ systemctl is-enabled nginx
+        $ systemctl is-active nginx
+      options:
+        - id: desligado
+          code: |-
+            disabled
+            inactive
+          feedback:
+            pt: O stop não desfaz o enable. Para isso existe o disable.
+            en: stop does not undo enable. disable is the one for that.
+        - id: ligado
+          code: |-
+            enabled
+            active
+          feedback:
+            pt: O stop parou o serviço agora, então ele não está ativo.
+            en: stop stopped the service now, so it is not active.
+        - id: certo
+          correct: true
+          code: |-
+            enabled
+            inactive
+      explanation:
+        pt: Parado agora, mas ligará no próximo boot. Se a intenção era aposentar o serviço, faltou o disable.
+        en: 'Stopped now, but it will start at the next boot. If the plan was to retire the service, disable is missing.'
+    - id: linux-processos-servicos-lacunas
+      type: fill-code
+      difficulty: 3
+      prompt:
+        pt: 'O serviço `cups` está parado e desligado no boot. Ligue agora **e** deixe ligado para sempre com um comando só. Depois confira.'
+        en: 'The service `cups` is stopped and off at boot. Start it now **and** keep it on for good with a single command. Then check.'
+      code: |-
+        sudo systemctl [[1]] [[2]] cups
+        systemctl [[3]] cups
+      blanks:
+        - id: '1'
+          accept: [enable]
+          near:
+            - answer: start
+              feedback:
+                pt: O start liga só agora. No próximo boot, ele voltaria parado.
+                en: start only starts it now. At the next boot, it would be stopped again.
+            - answer: restart
+              feedback:
+                pt: O restart não muda o que acontece no boot.
+                en: restart does not change what happens at boot.
+        - id: '2'
+          accept: ['--now']
+          near:
+            - answer: now
+              feedback:
+                pt: Quase. Faltam os dois hífens da opção.
+                en: Almost. The option needs its two hyphens.
+            - answer: '-now'
+              feedback:
+                pt: Opção de palavra inteira leva dois hífens.
+                en: A whole-word option takes two hyphens.
+        - id: '3'
+          accept: [status, is-active, is-enabled]
+      wrongFeedback:
+        pt: O verbo é o do boot, com a opção que também liga agora. Para conferir, peça o estado.
+        en: The verb is the one for boot, with the option that also starts it now. To check, ask for the state.
+      explanation:
+        pt: 'Sem a opção `--now`, seriam dois comandos, um enable e um start. A conferência no fim mostra se o serviço ficou mesmo de pé.'
+        en: 'Without `--now`, it would take two commands, an enable and a start. The check at the end shows whether the service really stayed up.'
+    - id: linux-processos-servicos-kill-apressado
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'O `relatorio.py` estava lento, e um colega o encerrou com estes comandos. O arquivo que ele gravava ficou cortado no meio. Em qual linha houve pressa?'
+        en: '`relatorio.py` was slow, and a colleague ended it with these commands. The file it was writing was left cut in half. Which line was too hasty?'
+      code: |-
+        ps aux | grep relatorio
+        ps -p 4312 -f
+        kill -9 4312
+        ls -lh relatorio.csv
+      bugLine: 3
+      fix: kill 4312
+      lineFeedback:
+        '1':
+          pt: Procurar o PID é o primeiro passo certo.
+          en: Looking for the PID is the right first step.
+        '2':
+          pt: Confirmar de quem é o número evita matar outro programa. Está certo.
+          en: Confirming whose number it is avoids killing another program. This is right.
+      wrongFeedback:
+        pt: Esta linha só consulta. Procure a que mexe no processo.
+        en: This line only looks things up. Find the one that acts on the process.
+      explanation:
+        pt: O -9 não dá ao programa a chance de terminar de gravar. Peça com um kill comum, espere alguns segundos e só insista com o -9 se ele não sair.
+        en: -9 does not give the program the chance to finish writing. Ask with a normal kill, wait a few seconds and only insist with -9 if it does not exit.
+    - id: linux-processos-servicos-passo-a-passo
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'O site caiu depois de uma mudança na configuração. Veja o estado, leia o motivo no log, corrija o arquivo, teste a configuração, ligue o serviço e confira.'
+        en: 'The site went down after a configuration change. See the state, read the reason in the log, fix the file, test the configuration, start the service and check.'
+      lines:
+        - systemctl status nginx
+        - sudo journalctl -u nginx -n 30
+        - sudo nano /etc/nginx/nginx.conf
+        - sudo nginx -t
+        - sudo systemctl start nginx
+        - systemctl is-active nginx
+      wrongFeedback:
+        pt: O log diz o que corrigir, então vem antes do editor. O teste fica entre a correção e a partida.
+        en: The log says what to fix, so it comes before the editor. The test sits between the fix and the start.
+      explanation:
+        pt: 'Olhar, entender, corrigir, testar, ligar e conferir. O `nano` é um editor simples de terminal: `Ctrl+O` grava e `Ctrl+X` sai.'
+        en: 'Look, understand, fix, test, start and check. `nano` is a simple terminal editor: `Ctrl+O` saves and `Ctrl+X` quits.'
+    - id: linux-processos-servicos-disco-cheio
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: o banco de dados não sobe. O log diz `No space left on device`, e o `df -h` mostra a partição `/var` em 100%. Qual é o melhor próximo passo?'
+        en: 'New situation: the database does not start. The log says `No space left on device`, and `df -h` shows the `/var` partition at 100%. What is the best next step?'
+      options:
+        - id: reiniciar
+          text:
+            pt: 'Tentar ligar o banco mais algumas vezes, com um intervalo entre as tentativas'
+            en: 'Try starting the database a few more times, with a pause between attempts'
+          feedback:
+            pt: O disco continua cheio, então o resultado será o mesmo.
+            en: The disk is still full, so the result will be the same.
+        - id: apagar
+          text:
+            pt: 'Apagar tudo o que há em /var/log, porque log não faz falta'
+            en: 'Delete everything in /var/log, because logs are not needed'
+          feedback:
+            pt: Você perderia as pistas sem saber se é isso que ocupa o disco. Meça antes.
+            en: You would lose the clues without knowing whether that is what fills the disk. Measure first.
+        - id: medir
+          correct: true
+          text:
+            pt: 'Medir com du quais pastas de /var ocupam mais'
+            en: 'Measure with du which folders in /var take up the most'
+        - id: reinstalar
+          text:
+            pt: 'Reinstalar o banco, que deve ter sido corrompido'
+            en: 'Reinstall the database, which must be corrupted'
+          feedback:
+            pt: O log já deu o motivo, e reinstalar pode custar os dados.
+            en: The log already gave the reason, and reinstalling could cost you the data.
+      explanation:
+        pt: '`sudo du -xh --max-depth=1 /var | sort -h` lista as pastas, da menor para a maior. Sabendo quem cresceu, você decide o que mover ou limpar, e por que cresceu.'
+        en: '`sudo du -xh --max-depth=1 /var | sort -h` lists the folders, from smallest to largest. Knowing which one grew, you decide what to move or clean, and why it grew.'
+    - id: linux-processos-servicos-registro
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: às 9h, o sistema de ponto parou. Você viu `failed` no status, e o log dizia que a porta 8080 já estava em uso. Era um teste esquecido por um colega. Com o teste encerrado, o serviço voltou às 9h20. Escreva o registro no chamado para quem pegar um caso parecido.'
+        en: 'New situation: at 9 am, the time clock system stopped. You saw `failed` in the status, and the log said port 8080 was already in use. It was a test a colleague had left running. With the test ended, the service came back at 9:20. Write the ticket note for whoever gets a similar case.'
+      modelAnswer:
+        pt: 'Sintoma: sistema de ponto fora do ar das 9h às 9h20. Verifiquei: `systemctl status` mostrava `failed`, e o `journalctl -u` do serviço dizia que a porta 8080 já estava em uso. Causa: um programa de teste, deixado rodando no mesmo servidor, ocupava a porta. Solução: confirmei com o dono do teste, encerrei o processo com `kill`, liguei o serviço e conferi com `systemctl is-active`. Os usuários voltaram a registrar o ponto. Prevenção: testes passam a rodar em outra máquina ou em outra porta.'
+        en: "Symptom: time clock system down from 9:00 to 9:20. Checked: `systemctl status` showed `failed`, and the service's `journalctl -u` said port 8080 was already in use. Cause: a test program, left running on the same server, was holding the port. Fix: I confirmed with the owner of the test, ended the process with `kill`, started the service and checked with `systemctl is-active`. Users were able to clock in again. Prevention: tests now run on another machine or another port."
+      rubric:
+        - pt: Diz o sintoma e o horário
+          en: States the symptom and the time
+        - pt: Mostra onde o motivo apareceu, no log do serviço
+          en: Shows where the reason appeared, in the service log
+        - pt: Conta o que foi feito e como confirmou que voltou
+          en: Says what was done and how the recovery was confirmed
+        - pt: Sugere como evitar de novo, sem acusar o colega
+          en: Suggests how to avoid it again, without blaming the colleague
+      explanation:
+        pt: Sintoma, causa, solução e prevenção. Um registro assim faz a próxima pessoa resolver em cinco minutos.
+        en: Symptom, cause, fix and prevention. A note like this lets the next person solve it in five minutes.
+  takeaways:
+    - pt: enabled fala do boot. active fala de agora.
+      en: enabled is about boot. active is about right now.
+    - pt: Leia o log com journalctl -u antes de reiniciar.
+      en: Read the log with journalctl -u before restarting.
+    - pt: Teste a configuração antes de um restart.
+      en: Test the configuration before a restart.
+    - pt: Comece com kill comum. O -9 é o último recurso.
+      en: Start with a normal kill. -9 is the last resort.
+
+- id: linux-powershell-suporte
+  topic: linux
+  level: 3
+  group: { pt: PowerShell no Windows, en: PowerShell on Windows }
+  title:
+    pt: Investigar um Windows com PowerShell
+    en: Investigate a Windows PC with PowerShell
+  summary:
+    pt: Consulte serviços, processos e eventos e anexe a prova ao chamado.
+    en: Check services, processes and events, and attach the evidence to the ticket.
+  objectives:
+    - pt: Descobrir um comando com Get-Command e Get-Help
+      en: Discover a command with Get-Command and Get-Help
+    - pt: Filtrar serviços, processos e eventos no pipeline
+      en: Filter services, processes and events in the pipeline
+    - pt: Exportar um resultado para CSV que o Excel abre bem
+      en: Export a result to a CSV that Excel opens well
+  intro:
+    pt: 'Cinco pessoas do 3º andar não conseguem imprimir. Dá para abrir a tela de Serviços em cada computador, clicar e anotar à mão. Ou usar o PowerShell, que já vem no Windows: ele mostra o estado da impressão, acha o erro no log de eventos e gera um arquivo para anexar ao chamado. Muito do que vale no Linux vale aqui.'
+    en: 'Five people on the 3rd floor cannot print. You can open the Services screen on each computer, click around and take notes by hand. Or use PowerShell, which comes with Windows: it shows the state of printing, finds the error in the event log and creates a file to attach to the ticket. Much of what works on Linux works here.'
+  content:
+    - heading: { pt: 'Verbo, hífen, substantivo', en: 'Verb, hyphen, noun' }
+    - text:
+        pt: 'Os comandos se chamam **cmdlets** e têm sempre a mesma forma: `Get-Service`, `Restart-Service`, `Get-Process`. `Get` só consulta. `Set`, `Stop`, `Restart` e `Remove` mudam algo. Maiúsculas e minúsculas não fazem diferença.'
+        en: 'Commands are called **cmdlets** and always have the same shape: `Get-Service`, `Restart-Service`, `Get-Process`. `Get` only looks. `Set`, `Stop`, `Restart` and `Remove` change something. Upper and lower case make no difference.'
+    - code: |-
+        Get-Command -Noun Service
+        Get-Help Restart-Service -Examples
+        Get-Help Restart-Service -Online
+      lang: PowerShell
+      caption:
+        pt: O primeiro lista os comandos sobre serviços. Os outros mostram exemplos e abrem a página de ajuda. Se a ajuda vier incompleta, rode Update-Help como administrador.
+        en: The first lists the commands about services. The others show examples and open the help page. If the help comes up incomplete, run Update-Help as administrator.
+    - check:
+        id: linux-powershell-suporte-so-olha
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Você está no computador do usuário e quer só olhar, sem mudar nada. Qual comando é seguro?'
+          en: "You are on the user's computer and only want to look, without changing anything. Which command is safe?"
+        options:
+          - id: set
+            code: Set-Service -Name Spooler -StartupType Automatic
+            feedback:
+              pt: Set muda uma configuração. Aqui, a forma como o serviço inicia.
+              en: Set changes a setting. Here, the way the service starts.
+          - id: get
+            correct: true
+            code: Get-Service -Name Spooler
+          - id: stop
+            code: Stop-Service -Name Spooler
+            feedback:
+              pt: Stop para o serviço, e a pessoa deixa de imprimir.
+              en: Stop stops the service, and the person can no longer print.
+        explanation:
+          pt: O verbo avisa o efeito. Tudo o que começa com Get pode ser rodado para investigar.
+          en: The verb tells you the effect. Anything that starts with Get can be run to investigate.
+    - heading: { pt: O pipe leva objetos, en: The pipe carries objects }
+    - text:
+        pt: 'No Linux, o pipe passa **texto**, e você corta colunas com `cut`. No PowerShell, ele passa **objetos**: cada serviço chega inteiro, com propriedades que têm nome, como `Name` e `Status`. Você pede pelo nome, sem contar colunas. Para ver quais existem, use `Get-Service | Get-Member`.'
+        en: 'On Linux, the pipe passes **text**, and you cut columns with `cut`. In PowerShell, it passes **objects**: each service arrives whole, with named properties such as `Name` and `Status`. You ask by name, without counting columns. To see which ones exist, use `Get-Service | Get-Member`.'
+    - code: |-
+        Get-Service |
+          Where-Object Status -eq 'Stopped' |
+          Select-Object Name, Status, StartType
+      lang: PowerShell
+      caption:
+        pt: Todos os serviços, só os parados, só três propriedades. O pipe no fim da linha avisa que o comando continua.
+        en: 'All services, only the stopped ones, only three properties. The pipe at the end of the line says the command goes on.'
+    - table:
+        head:
+          - { pt: No Linux, en: On Linux }
+          - { pt: No PowerShell, en: In PowerShell }
+        rows:
+          - - '`man ls`'
+            - '`Get-Help Get-ChildItem`'
+          - - '`ps aux`'
+            - '`Get-Process`'
+          - - '`systemctl status cups`'
+            - '`Get-Service Spooler`'
+          - - '`journalctl`'
+            - '`Get-WinEvent`'
+          - - '`grep ERRO app.log`'
+            - '`Select-String ERRO app.log`'
+          - - '`tail -n 20 -f app.log`'
+            - '`Get-Content app.log -Tail 20 -Wait`'
+          - - '`sort` / `head -n 5`'
+            - '`Sort-Object` / `Select-Object -First 5`'
+    - warning:
+        pt: 'Compare com letras: `-eq` (igual), `-ne` (diferente), `-gt` (maior), `-lt` (menor) e `-like` (com `*`). O `>` **não compara**, ele grava num arquivo. `Where-Object { $_.WorkingSet64 > 500MB }` não filtra nada e ainda cria um arquivo na pasta. O `$_` é o item da vez.'
+        en: 'Compare with letters: `-eq` (equal), `-ne` (not equal), `-gt` (greater), `-lt` (less) and `-like` (with `*`). `>` **does not compare**, it writes to a file. `Where-Object { $_.WorkingSet64 > 500MB }` filters nothing and even creates a file in the folder. `$_` is the current item.'
+    - check:
+        id: linux-powershell-suporte-coringa
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Você quer os serviços cujo nome começa com `Win`. Qual filtro funciona?'
+          en: 'You want the services whose name starts with `Win`. Which filter works?'
+        options:
+          - id: eq
+            code: Where-Object Name -eq 'Win*'
+            feedback:
+              pt: O -eq compara letra por letra. Ele procuraria um serviço chamado Win*, com o asterisco.
+              en: -eq compares letter by letter. It would look for a service called Win*, with the asterisk.
+          - id: igual
+            code: Where-Object Name = 'Win*'
+            feedback:
+              pt: No PowerShell, o sinal de igual não compara. Este comando dá erro.
+              en: In PowerShell, the equal sign does not compare. This command gives an error.
+          - id: like
+            correct: true
+            code: Where-Object Name -like 'Win*'
+        explanation:
+          pt: 'Só o `-like` entende o asterisco como "qualquer coisa". O `-eq` serve para o nome exato.'
+          en: 'Only `-like` reads the asterisk as "anything". `-eq` is for the exact name.'
+    - heading: { pt: O caso da impressora, en: The printer case }
+    - code: |-
+        Get-Service -Name Spooler
+        Restart-Service -Name Spooler -WhatIf
+        Restart-Service -Name Spooler
+      lang: PowerShell
+      caption:
+        pt: O Spooler é o serviço de impressão. O -WhatIf diz o que seria feito, sem fazer. Reiniciar pede PowerShell aberto como administrador e interrompe o que está imprimindo, então avise.
+        en: Spooler is the printing service. -WhatIf says what would be done, without doing it. Restarting needs PowerShell opened as administrator and interrupts whatever is printing, so let people know.
+    - code: |-
+        Get-WinEvent -FilterHashtable @{
+          LogName = 'System'
+          Level = 2
+          StartTime = (Get-Date).AddDays(-1)
+        } -MaxEvents 20 |
+          Select-Object TimeCreated, Id, ProviderName, Message
+      lang: PowerShell
+      caption:
+        pt: 'Até 20 erros do log do sistema desde ontem. Level 2 é erro, e 3 é aviso. O Get-EventLog, mais antigo, só existe no Windows PowerShell 5.1.'
+        en: 'Up to 20 errors from the system log since yesterday. Level 2 is error, and 3 is warning. The older Get-EventLog only exists in Windows PowerShell 5.1.'
+    - check:
+        id: linux-powershell-suporte-sem-eventos
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: 'Você procurou erros da última hora, e o `Get-WinEvent` respondeu em vermelho que nenhum evento foi encontrado. O que isso quer dizer?'
+          en: 'You searched for errors from the last hour, and `Get-WinEvent` answered in red that no events were found. What does it mean?'
+        options:
+          - id: sem-permissao
+            text: { pt: Falta permissão para ler o log, en: You lack permission to read the log }
+            feedback:
+              pt: A falta de permissão tem mensagem própria, de acesso negado.
+              en: Lack of permission has its own message, about access being denied.
+          - id: nada
+            correct: true
+            text: { pt: Nenhum evento atende ao filtro, en: No event matches the filter }
+          - id: log-quebrado
+            text: { pt: O log de eventos está com defeito, en: The event log is damaged }
+            feedback:
+              pt: O log respondeu. Ele só não tem nada com esses critérios.
+              en: The log answered. It just has nothing with those criteria.
+        explanation:
+          pt: O cmdlet trata lista vazia como erro, e por isso o texto vermelho assusta. Aumente o período ou confira o filtro antes de concluir.
+          en: The cmdlet treats an empty list as an error, and that is why the red text looks scary. Widen the period or check the filter before concluding.
+    - heading: { pt: Guarde a prova, en: Keep the evidence }
+    - code: |-
+        Get-Service |
+          Select-Object Name, Status, StartType |
+          Export-Csv servicos.csv -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+      lang: PowerShell
+      caption:
+        pt: O ponto e vírgula faz o Excel em português separar as colunas. O UTF8 preserva os acentos, e o -NoTypeInformation tira uma linha técnica do começo.
+        en: The semicolon makes Excel in Portuguese split the columns. UTF8 keeps the accents, and -NoTypeInformation removes a technical line at the top.
+    - warning:
+        pt: 'O `Format-Table` serve só para a **tela**. Ele troca os dados por instruções de desenho, e o CSV sai cheio de códigos estranhos. Antes de exportar, use `Select-Object`.'
+        en: '`Format-Table` is only for the **screen**. It replaces the data with drawing instructions, and the CSV comes out full of strange codes. Before exporting, use `Select-Object`.'
+  practice:
+    - id: linux-powershell-suporte-equivalentes
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: 'Ligue cada comando do Linux ao parente dele no PowerShell.'
+        en: 'Match each Linux command with its PowerShell relative.'
+      pairs:
+        - id: ps
+          left: { code: ps aux }
+          right: { code: Get-Process }
+          feedback:
+            pt: Os dois listam o que está em execução.
+            en: Both list what is running.
+        - id: systemctl
+          left: { code: systemctl status }
+          right: { code: Get-Service }
+          feedback:
+            pt: Os dois mostram o estado de um serviço.
+            en: Both show the state of a service.
+        - id: journalctl
+          left: { code: journalctl }
+          right: { code: Get-WinEvent }
+          feedback:
+            pt: Os dois leem o log do sistema.
+            en: Both read the system log.
+        - id: grep
+          left: { code: grep }
+          right: { code: Select-String }
+          feedback:
+            pt: Os dois procuram um texto dentro de arquivos.
+            en: Both search for text inside files.
+        - id: man
+          left: { code: man }
+          right: { code: Get-Help }
+          feedback:
+            pt: Os dois abrem a ajuda de um comando.
+            en: Both open the help for a command.
+      explanation:
+        pt: As perguntas da investigação são as mesmas nos dois sistemas. O que muda é o nome do comando e o que passa pelo pipe.
+        en: The questions of an investigation are the same on both systems. What changes is the name of the command and what goes through the pipe.
+    - id: linux-powershell-suporte-spooler
+      type: type-command
+      difficulty: 1
+      shell: PowerShell
+      prompt:
+        pt: 'Mostre o estado do serviço `Spooler`, sem mudar nada.'
+        en: 'Show the state of the service `Spooler`, without changing anything.'
+      accept:
+        - Get-Service -Name Spooler
+        - Get-Service Spooler
+        - get-service -name spooler
+        - get-service spooler
+        - Get-Service -Name spooler
+        - Get-Service spooler
+        - Get-Service -name Spooler
+        - gsv Spooler
+      near:
+        - answer: Get-Service
+          feedback:
+            pt: Isso lista todos os serviços. Diga qual você quer.
+            en: That lists every service. Say which one you want.
+        - answer: Get-Services Spooler
+          feedback:
+            pt: O substantivo dos cmdlets fica sempre no singular.
+            en: The noun in a cmdlet is always singular.
+        - answer: Get-Process Spooler
+          feedback:
+            pt: Spooler é o nome do serviço. O processo dele tem outro nome, spoolsv.
+            en: Spooler is the name of the service. Its process has another name, spoolsv.
+        - answer: Restart-Service Spooler
+          feedback:
+            pt: Isso reinicia o serviço. O pedido é só olhar.
+            en: That restarts the service. The request is only to look.
+      wrongFeedback:
+        pt: O verbo é Get, o substantivo é Service, e depois vem o nome do serviço.
+        en: The verb is Get, the noun is Service, and then comes the name of the service.
+      explanation:
+        pt: 'A resposta traz `Status`, `Name` e `DisplayName`. Para ver também se ele inicia sozinho, acrescente `| Select-Object Name, Status, StartType`.'
+        en: 'The answer brings `Status`, `Name` and `DisplayName`. To also see whether it starts on its own, add `| Select-Object Name, Status, StartType`.'
+    - id: linux-powershell-suporte-memoria
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Liste os processos que usam **mais de** 500 MB de memória, do maior para o menor.'
+        en: 'List the processes using **more than** 500 MB of memory, from largest to smallest.'
+      code: |-
+        Get-Process |
+          [[1]] { $_.WorkingSet64 [[2]] 500MB } |
+          Sort-Object WorkingSet64 [[3]]
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [Where-Object, Where, '?']
+          near:
+            - answer: Select-Object
+              feedback:
+                pt: O Select-Object escolhe propriedades. Quem filtra os itens é outro.
+                en: Select-Object picks properties. Another one filters the items.
+            - answer: grep
+              feedback:
+                pt: grep é do Linux e trabalha com texto. Aqui se filtram objetos.
+                en: grep is from Linux and works with text. Here you filter objects.
+        - id: '2'
+          accept: ['-gt']
+          near:
+            - answer: '>'
+              feedback:
+                pt: No PowerShell, > grava num arquivo. Para comparar, use o operador com letras.
+                en: In PowerShell, > writes to a file. To compare, use the operator with letters.
+            - answer: '-ge'
+              feedback:
+                pt: O -ge inclui quem usa exatamente 500 MB. O pedido é mais de 500.
+                en: -ge includes whatever uses exactly 500 MB. The request is more than 500.
+            - answer: '-lt'
+              feedback:
+                pt: O -lt é "menor que". Aqui se quer o contrário.
+                en: -lt is "less than". Here you want the opposite.
+        - id: '3'
+          accept: ['-Descending', '-Desc', '-Des']
+          near:
+            - answer: '-r'
+              feedback:
+                pt: O -r é do sort do Linux. Aqui a opção é uma palavra, que quer dizer "decrescente".
+                en: -r belongs to the Linux sort. Here the option is a word meaning "from high to low".
+      wrongFeedback:
+        pt: Filtre os objetos, compare com o operador de letras e peça a ordem decrescente.
+        en: Filter the objects, compare with the operator made of letters and ask for descending order.
+      explanation:
+        pt: 'O `$_` é cada processo que passa pelo pipe. O PowerShell entende `500MB` como número, então não é preciso converter nada.'
+        en: '`$_` is each process going through the pipe. PowerShell reads `500MB` as a number, so there is nothing to convert.'
+    - id: linux-powershell-suporte-pipeline-ordem
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: 'Qual computador este comando mostra?'
+        en: 'Which computer does this command show?'
+      code: |-
+        $discos = @(
+          [pscustomobject]@{ PC = 'PC-01'; LivreGB = 8 }
+          [pscustomobject]@{ PC = 'PC-02'; LivreGB = 40 }
+          [pscustomobject]@{ PC = 'PC-03'; LivreGB = 15 }
+        )
+        $discos |
+          Where-Object LivreGB -lt 20 |
+          Sort-Object LivreGB -Descending |
+          Select-Object -First 1
+      options:
+        - id: um
+          code: PC-01
+          feedback:
+            pt: Ele tem o menor espaço, mas a ordem é decrescente. O primeiro é o maior dos que passaram.
+            en: It has the least space, but the order is descending. The first is the largest of those that passed.
+        - id: dois
+          code: PC-02
+          feedback:
+            pt: Ele tem o maior espaço, só que 40 não é menor que 20, e o filtro o tirou.
+            en: It has the most space, but 40 is not less than 20, so the filter removed it.
+        - id: tres
+          correct: true
+          code: PC-03
+      explanation:
+        pt: Passam o PC-01, com 8, e o PC-03, com 15. Em ordem decrescente, o 15 vem primeiro. Para achar o caso mais grave, bastaria tirar o -Descending.
+        en: PC-01, with 8, and PC-03, with 15, pass. In descending order, 15 comes first. To find the most serious case, just remove -Descending.
+    - id: linux-powershell-suporte-whatif
+      type: true-false
+      difficulty: 2
+      prompt:
+        pt: 'Verdadeiro ou falso: `Stop-Service Spooler -WhatIf` para a impressão e depois mostra o que foi feito.'
+        en: 'True or false: `Stop-Service Spooler -WhatIf` stops printing and then shows what was done.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O serviço continua rodando.
+        en: It is false. The service keeps running.
+      justifications:
+        - id: confirma
+          text:
+            pt: Ele pergunta sim ou não antes de parar o serviço
+            en: It asks yes or no before stopping the service
+          feedback:
+            pt: Quem pergunta é o -Confirm. O -WhatIf não pergunta nem executa.
+            en: -Confirm is the one that asks. -WhatIf neither asks nor runs.
+        - id: simula
+          correct: true
+          text:
+            pt: Ele só descreve o que o comando faria
+            en: It only describes what the command would do
+        - id: volta
+          text:
+            pt: Ele para o serviço e liga de novo em seguida
+            en: It stops the service and starts it again right after
+          feedback:
+            pt: Isso é o Restart-Service. Com -WhatIf, nada muda.
+            en: That is Restart-Service. With -WhatIf, nothing changes.
+      explanation:
+        pt: O -WhatIf mostra quais itens seriam afetados. Vale ouro quando o comando pega vários de uma vez, como Stop-Process com um filtro.
+        en: -WhatIf shows which items would be affected. It is priceless when the command takes several at once, such as Stop-Process with a filter.
+    - id: linux-powershell-suporte-csv-estranho
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'Na tela estava tudo certo. O `parados.csv`, porém, saiu com colunas como `pageHeaderEntry` e `shapeInfo`, sem nenhum nome de serviço. Em qual linha está o defeito?'
+        en: 'On the screen everything looked right. But `parados.csv` came out with columns such as `pageHeaderEntry` and `shapeInfo`, without a single service name. Which line has the fault?'
+      code: |-
+        Get-Service |
+          Where-Object Status -eq 'Stopped' |
+          Format-Table Name, StartType |
+          Export-Csv parados.csv -NoTypeInformation -Encoding UTF8
+      bugLine: 3
+      fix: '  Select-Object Name, StartType |'
+      lineFeedback:
+        '2':
+          pt: O filtro está certo e entrega serviços inteiros à linha seguinte.
+          en: The filter is right and hands whole services to the next line.
+        '4':
+          pt: O Export-Csv grava o que recebe. O problema é o que chegou até ele.
+          en: Export-Csv writes what it receives. The problem is what reached it.
+      wrongFeedback:
+        pt: Esta linha faz o que devia. Pense em quem prepara os dados só para a tela.
+        en: This line does what it should. Think about what prepares data only for the screen.
+      explanation:
+        pt: O Format-Table transforma os serviços em instruções de desenho, e o CSV gravou essas instruções. Os comandos Format ficam no fim, e só quando o destino é a tela.
+        en: Format-Table turns the services into drawing instructions, and the CSV recorded those instructions. Format commands go at the end, and only when the target is the screen.
+    - id: linux-powershell-suporte-descobrir
+      type: type-command
+      difficulty: 3
+      shell: PowerShell
+      prompt:
+        pt: 'Você nunca lidou com impressoras no PowerShell. Descubra quais **comandos** têm o substantivo `Printer`.'
+        en: 'You have never dealt with printers in PowerShell. Find out which **commands** have the noun `Printer`.'
+      accept:
+        - Get-Command -Noun Printer
+        - get-command -noun printer
+        - Get-Command -Noun printer
+        - Get-Command *-Printer
+        - get-command *-printer
+        - Get-Command *Printer*
+        - get-command *printer*
+        - gcm -Noun Printer
+      near:
+        - answer: Get-Printer
+          feedback:
+            pt: Esse lista as impressoras do computador. É um dos comandos que a busca mostraria.
+            en: That lists the computer's printers. It is one of the commands the search would show.
+        - answer: Get-Command Printer
+          feedback:
+            pt: Assim ele procura um comando chamado só Printer. Falta dizer que é o substantivo.
+            en: That looks for a command called just Printer. Say that it is the noun.
+        - answer: Get-Command -Verb Printer
+          feedback:
+            pt: Printer é o substantivo, a parte depois do hífen. O verbo vem antes.
+            en: Printer is the noun, the part after the hyphen. The verb comes before.
+        - answer: Get-Help Printer
+          feedback:
+            pt: A ajuda procura nos textos e pode achar algo. Para listar comandos, há um mais direto.
+            en: Help searches its texts and may find something. To list commands, there is a more direct one.
+      wrongFeedback:
+        pt: Use o comando que procura comandos, com a opção do substantivo.
+        en: Use the command that finds commands, with the noun option.
+      explanation:
+        pt: 'A lista traz `Get-Printer`, `Add-Printer`, `Remove-Printer` e outros. O verbo já diz quais só consultam.'
+        en: 'The list brings `Get-Printer`, `Add-Printer`, `Remove-Printer` and others. The verb already tells you which ones only look.'
+    - id: linux-powershell-suporte-quedas
+      type: parsons
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: um programa cai várias vezes por dia. No log do sistema, o evento 7031 registra um serviço que parou de repente. Monte o comando que separa esses eventos, guarda só a hora e a mensagem e grava num CSV.'
+        en: 'New situation: a program crashes several times a day. In the system log, event 7031 records a service that stopped unexpectedly. Build the command that picks those events, keeps only the time and the message and writes them to a CSV.'
+      lines:
+        - Get-WinEvent -LogName System -MaxEvents 500 |
+        - Where-Object Id -eq 7031 |
+        - Select-Object TimeCreated, Message |
+        - Export-Csv quedas.csv -NoTypeInformation
+      wrongFeedback:
+        pt: O filtro usa o Id. Depois do Select-Object, o Id já não existe, então o filtro vem antes.
+        en: The filter uses Id. After Select-Object, Id is gone, so the filter comes first.
+      explanation:
+        pt: "Isto olha só os 500 eventos mais recentes. Para buscar no log inteiro sem demora, ponha o filtro na origem: `-FilterHashtable @{ LogName = 'System'; Id = 7031 }`."
+        en: "This looks only at the 500 most recent events. To search the whole log quickly, put the filter at the source: `-FilterHashtable @{ LogName = 'System'; Id = 7031 }`."
+    - id: linux-powershell-suporte-plano
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Situação nova: um usuário diz que o computador "fica lento toda tarde". Monte um plano com PowerShell: o que você consulta, em que momento, e o que anexa ao chamado? Não mude nada na máquina ainda.'
+        en: 'New situation: a user says the computer "gets slow every afternoon". Make a plan with PowerShell: what do you check, at what moment, and what do you attach to the ticket? Do not change anything on the machine yet.'
+      modelAnswer:
+        pt: 'Pergunto o horário e consulto **enquanto está lento**. `Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, CPU, WorkingSet64` mostra quem mais usa memória. Repito de manhã, para comparar. Com `Get-WinEvent`, procuro erros do dia perto daquele horário. Exporto as duas listas e os eventos com `Export-Csv`, com a hora no nome do arquivo, e anexo ao chamado com um resumo do que vi. Só uso comandos `Get`.'
+        en: 'I ask for the time and check **while it is slow**. `Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, CPU, WorkingSet64` shows what uses the most memory. I repeat it in the morning, to compare. With `Get-WinEvent`, I look for errors of the day near that time. I export both lists and the events with `Export-Csv`, with the time in the file name, and attach them to the ticket with a summary of what I saw. I only use `Get` commands.'
+      rubric:
+        - pt: Consulta na hora em que o problema acontece
+          en: Checks at the time the problem happens
+        - pt: Lista os processos que mais usam memória ou CPU
+          en: Lists the processes that use the most memory or CPU
+        - pt: Procura eventos de erro perto do horário
+          en: Looks for error events near that time
+        - pt: Exporta o resultado e anexa ao chamado
+          en: Exports the result and attaches it to the ticket
+      explanation:
+        pt: '"Lento" vira uma lista de processos com números. Com duas medições, dá para mostrar o que mudou em vez de adivinhar.'
+        en: '"Slow" becomes a list of processes with numbers. With two measurements, you can show what changed instead of guessing.'
+  takeaways:
+    - pt: O verbo do cmdlet diz o efeito. Get só consulta.
+      en: The verb of a cmdlet tells you the effect. Get only looks.
+    - pt: O pipe do PowerShell leva objetos. Peça as propriedades pelo nome.
+      en: The PowerShell pipe carries objects. Ask for properties by name.
+    - pt: Compare com -eq, -gt e -like. O sinal de maior grava em arquivo.
+      en: 'Compare with -eq, -gt and -like. The greater-than sign writes to a file.'
+    - pt: Para exportar, use Select-Object e Export-Csv. Format-Table é só para a tela.
+      en: 'To export, use Select-Object and Export-Csv. Format-Table is only for the screen.'

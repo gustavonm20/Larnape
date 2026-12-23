@@ -1,9 +1,6 @@
-/** Pieces shared by the two screens of the Ensaios. */
-import type { StripTone } from '../../components/ui/Strip.tsx';
+/** Pieces shared by the two screens of the Revisão. */
 import { msg, type I18n } from '../../i18n/index.tsx';
-import { FUNDAMENTALS } from '../../../../shared/domain/catalog.ts';
 import type { CardStateName, Interval, ReviewRating } from '../../../../shared/domain/review.ts';
-import type { DeckTopic } from '../../../../shared/schemas/content.ts';
 
 /** In the order of the keys 1 to 4. Kept here so the screen does not load the scheduler. */
 export const RATINGS: readonly ReviewRating[] = ['again', 'hard', 'good', 'easy'];
@@ -21,18 +18,6 @@ export const STATE_LABELS: Record<CardStateName, string> = {
   review: msg('em revisão'),
   relearning: msg('reaprendendo'),
 };
-
-const ENGLISH_LABEL = msg('Inglês técnico');
-
-export function topicLabel(topic: DeckTopic, t: I18n['t']): string {
-  if (topic === 'english') return t(ENGLISH_LABEL);
-  return t(FUNDAMENTALS.find((f) => f.id === topic)?.label ?? topic);
-}
-
-export function topicTone(topic: DeckTopic): StripTone {
-  if (topic === 'english') return 'languages';
-  return FUNDAMENTALS.find((f) => f.id === topic)?.series ?? 'plain';
-}
 
 const INTERVAL_KEYS: Record<Interval['unit'], string> = {
   minutes: msg('{n} min'),

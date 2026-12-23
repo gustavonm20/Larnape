@@ -52,8 +52,8 @@
   topic: sql
   difficulty: 1
   prompt:
-    pt: "Verdadeiro ou falso: numa consulta, a cláusula WHERE vem escrita antes do FROM."
-    en: "True or false: in a query, the WHERE clause is written before FROM."
+    pt: 'Verdadeiro ou falso: numa consulta, a cláusula WHERE vem escrita antes do FROM.'
+    en: 'True or false: in a query, the WHERE clause is written before FROM.'
   answer: false
   wrongFeedback:
     pt: É falso. Primeiro você diz de onde os dados vêm (FROM), depois quais linhas ficam (WHERE).
@@ -62,8 +62,8 @@
     - id: ordem-fixa
       correct: true
       text:
-        pt: "A ordem escrita é fixa: SELECT, FROM, WHERE."
-        en: "The written order is fixed: SELECT, FROM, WHERE."
+        pt: 'A ordem escrita é fixa: SELECT, FROM, WHERE.'
+        en: 'The written order is fixed: SELECT, FROM, WHERE.'
     - id: opcional
       text:
         pt: Como o WHERE é opcional, ele pode ir em qualquer lugar.
@@ -281,8 +281,8 @@
   topic: git
   difficulty: 1
   prompt:
-    pt: "Verdadeiro ou falso: o git commit envia os seus commits para o GitHub."
-    en: "True or false: git commit sends your commits to GitHub."
+    pt: 'Verdadeiro ou falso: o git commit envia os seus commits para o GitHub.'
+    en: 'True or false: git commit sends your commits to GitHub.'
   answer: false
   wrongFeedback:
     pt: É falso. O commit fica no seu repositório local até você enviar.
@@ -430,7 +430,11 @@
     - id: status
       left: { code: git status }
       right:
-        text: { pt: Mostra o que mudou e o que está preparado, en: Shows what changed and what is staged }
+        text:
+          {
+            pt: Mostra o que mudou e o que está preparado,
+            en: Shows what changed and what is staged,
+          }
       feedback:
         pt: git status mostra o momento atual do repositório.
         en: git status shows the current moment of the repository.
@@ -444,7 +448,11 @@
     - id: commit
       left: { code: git commit }
       right:
-        text: { pt: Grava um retrato das mudanças preparadas, en: Saves a snapshot of the staged changes }
+        text:
+          {
+            pt: Grava um retrato das mudanças preparadas,
+            en: Saves a snapshot of the staged changes,
+          }
       feedback:
         pt: git commit grava o que está preparado, com uma mensagem.
         en: git commit saves what is staged, with a message.
@@ -764,8 +772,8 @@
   difficulty: 3
   tags: [nivelamento]
   prompt:
-    pt: "Verdadeiro ou falso: o git pull baixa as novidades do remoto e já as junta ao seu branch atual."
-    en: "True or false: git pull downloads the news from the remote and already joins them into your current branch."
+    pt: 'Verdadeiro ou falso: o git pull baixa as novidades do remoto e já as junta ao seu branch atual.'
+    en: 'True or false: git pull downloads the news from the remote and already joins them into your current branch.'
   answer: true
   wrongFeedback:
     pt: É verdadeiro. O pull baixa e integra no mesmo passo.
@@ -1001,8 +1009,8 @@
   difficulty: 1
   tags: [nivelamento]
   prompt:
-    pt: "Verdadeiro ou falso: em Python, a indentação (o recuo no começo da linha) faz parte da sintaxe."
-    en: "True or false: in Python, indentation (the space at the start of a line) is part of the syntax."
+    pt: 'Verdadeiro ou falso: em Python, a indentação (o recuo no começo da linha) faz parte da sintaxe.'
+    en: 'True or false: in Python, indentation (the space at the start of a line) is part of the syntax.'
   answer: true
   wrongFeedback:
     pt: É verdadeiro. Em Python, o recuo diz o que está dentro de um if, de um for ou de uma função.
@@ -1618,8 +1626,8 @@
   difficulty: 3
   tags: [nivelamento]
   prompt:
-    pt: "Verdadeiro ou falso: se backup.sh está na pasta atual e tem permissão de execução, basta digitar backup.sh para rodá-lo."
-    en: "True or false: if backup.sh is in the current folder and is executable, typing backup.sh is enough to run it."
+    pt: 'Verdadeiro ou falso: se backup.sh está na pasta atual e tem permissão de execução, basta digitar backup.sh para rodá-lo.'
+    en: 'True or false: if backup.sh is in the current folder and is executable, typing backup.sh is enough to run it.'
   answer: false
   wrongFeedback:
     pt: É falso. Normalmente aparece "command not found".
@@ -1757,8 +1765,8 @@
   difficulty: 5
   tags: [nivelamento]
   prompt:
-    pt: "Verdadeiro ou falso: um usuário comum com permissão de leitura (r) numa pasta, mas sem a de execução (x), consegue entrar nela com cd."
-    en: "True or false: a regular user with read (r) permission on a folder, but without execute (x), can enter it with cd."
+    pt: 'Verdadeiro ou falso: um usuário comum com permissão de leitura (r) numa pasta, mas sem a de execução (x), consegue entrar nela com cd.'
+    en: 'True or false: a regular user with read (r) permission on a folder, but without execute (x), can enter it with cd.'
   answer: false
   wrongFeedback:
     pt: É falso. O cd responde "Permission denied".

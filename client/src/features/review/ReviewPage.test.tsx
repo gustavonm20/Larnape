@@ -44,7 +44,7 @@ function queueOf(...cards: QueueCard[]): ReviewQueue {
   };
 }
 
-describe('Ensaios', () => {
+describe('Revisão', () => {
   it('invites to add decks when there are no cards', async () => {
     installFakeApi({ people: [fakePerson(1, SAMPLE_PROFILE)] });
     renderApp('/ensaios');
@@ -86,7 +86,7 @@ describe('Ensaios', () => {
     await user.keyboard(' ');
     expect(screen.getByText('Prepara.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /^Fácil/ }));
-    expect(await screen.findByText('Ensaio do dia concluído')).toBeTruthy();
+    expect(await screen.findByText('Revisão do dia concluída')).toBeTruthy();
     expect(screen.getByText(/Você respondeu 2 cards hoje/)).toBeTruthy();
     expect(calls.some((c) => c.path === '/api/sessions/1/finish')).toBe(true);
   });

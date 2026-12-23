@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadContent } from '../../server/content/load.ts';
 import { CONTENT_DIR } from '../../server/test-helpers.ts';
 import { EXERCISE_TYPES } from '../schemas/engine.ts';
-import { localize, type ExerciseView } from '../schemas/episode.ts';
-import { gradeExercise, normalizeAnswer, seededShuffle } from './exercise.ts';
+import { localize, type ExerciseView } from '../schemas/lesson.ts';
+import { gradeExercise, normalizeAnswer, rightAnswerText, seededShuffle } from './exercise.ts';
 
 let all: ExerciseView[] = [];
 const ex = <T extends ExerciseView['type']>(id: string, type: T) => {
@@ -17,7 +17,7 @@ beforeAll(async () => {
 });
 
 describe('the sample content', () => {
-  it('has all 9 types of the briefing', () => {
+  it('has every type: the 9 of the briefing and the 2 for English', () => {
     expect(new Set(all.map((e) => e.type))).toEqual(new Set(EXERCISE_TYPES));
   });
 
@@ -116,6 +116,31 @@ describe('gradeExercise', () => {
     ]);
   });
 
+  it('type command: letter case counts in bash, but not in PowerShell or SQL', () => {
+    const base = ex('git-commit-mensagem', 'type-command');
+    const right = (shell: string, accept: string, command: string) =>
+      gradeExercise({ ...base, shell, accept: [accept] }, { type: 'type-command', command })
+        .correct;
+    expect(
+      right('PowerShell', 'Test-NetConnection a -Port 443', 'test-netconnection a -port 443'),
+    ).toBe(true);
+    expect(
+      right(
+        'SQL',
+        "SELECT nome FROM t WHERE nome = 'Ana'",
+        "select nome from t where nome = 'Ana'",
+      ),
+    ).toBe(true);
+    expect(
+      right(
+        'SQL',
+        "SELECT nome FROM t WHERE nome = 'Ana'",
+        "select nome from t where nome = 'ana'",
+      ),
+    ).toBe(false);
+    expect(right('bash', 'ls -l', 'LS -l')).toBe(false);
+  });
+
   it('open answer: passes with two thirds of the rubric', () => {
     const e = ex('git-explique-staging', 'open-answer');
     const grade = (checked: number[]) =>
@@ -150,5 +175,56 @@ describe('helpers', () => {
       expect([...seededShuffle(lines, seed)].sort()).toEqual(lines);
     }
     expect(seededShuffle(['solo'], 'x')).toEqual(['solo']);
+  });
+});
+
+describe('English exercises', () => {
+  const base = {
+    id: 'ouvir',
+    topic: 'english',
+    difficulty: 2,
+    prompt: 'Ouça e escreva.',
+    explanation: 'x',
+    wrongFeedback: 'Ouça de novo, devagar.',
+  } as const;
+  const dictation: ExerciseView = {
+    ...base,
+    tags: [],
+    type: 'dictation',
+    audio: "I'm from the support team.",
+    accept: ['I am from the support team.'],
+  };
+  const sentence: ExerciseView = {
+    ...base,
+    tags: [],
+    type: 'build-sentence',
+    words: ['Could', 'you', 'restart', 'it', 'now?'],
+    extra: ['to'],
+    accept: ['Could you restart it now?'],
+  };
+
+  it('grades a dictation by its words, not by case, punctuation or apostrophes', () => {
+    const grade = (text: string) => gradeExercise(dictation, { type: 'dictation', text });
+    expect(grade('i’m from the support team').correct).toBe(true);
+    expect(grade('I am from the support team!').correct).toBe(true);
+    const missing = grade("I'm from support team");
+    expect(missing.correct).toBe(false);
+    expect(missing.score).toBeCloseTo(4 / 5);
+    expect(missing.feedback).toEqual(['Ouça de novo, devagar.']);
+    expect(grade('').score).toBe(0);
+  });
+
+  it('grades a sentence by the order of the words', () => {
+    const grade = (words: string[]) => gradeExercise(sentence, { type: 'build-sentence', words });
+    expect(grade(['Could', 'you', 'restart', 'it', 'now?']).correct).toBe(true);
+    const wrong = grade(['Could', 'you', 'to', 'restart', 'it', 'now?']);
+    expect(wrong.correct).toBe(false);
+    expect(wrong.score).toBeCloseTo(5 / 6);
+  });
+
+  it('writes the right answer on the back of the card of a mistake', () => {
+    const labels = { true: 'V', false: 'F', line: 'L' };
+    expect(rightAnswerText(dictation, labels)).toBe("I'm from the support team.");
+    expect(rightAnswerText(sentence, labels)).toBe('Could you restart it now?');
   });
 });

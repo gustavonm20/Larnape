@@ -41,6 +41,9 @@ const PATHS = {
   sparkle:
     'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  headphones: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z',
+  video: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+  external: 'M14 4h6v6M20 4l-9 9M18 13v7H4V6h7',
   plus: 'M12 5v14M5 12h14',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',

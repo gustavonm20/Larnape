@@ -45,7 +45,7 @@ export function PeoplePage() {
       <PageHeader
         title={t('Pessoas neste Larnape')}
         lead={t(
-          'Cada pessoa tem o próprio roteiro, ritmo e configurações. A escolha fica guardada neste aparelho.',
+          'Cada pessoa tem o próprio plano, ritmo e configurações. A escolha fica guardada neste aparelho.',
         )}
       />
 

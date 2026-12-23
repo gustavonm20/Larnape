@@ -34,7 +34,7 @@ export const STEPS: readonly Step[] = [
   {
     id: 'rumo',
     title: msg('Para onde você quer ir'),
-    intro: msg('O objetivo, os interesses e o prazo definem o seu roteiro.'),
+    intro: msg('O objetivo, os interesses e o prazo definem o seu plano.'),
     sections: ['direction'],
   },
   {
@@ -59,7 +59,7 @@ export const STEPS: readonly Step[] = [
   },
   {
     id: 'roteiro',
-    title: msg('Seu roteiro'),
+    title: msg('Seu plano'),
     intro: msg('Confira o plano feito para você, com datas reais, antes de confirmar.'),
     sections: [],
   },

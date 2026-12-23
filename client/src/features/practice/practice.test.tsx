@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { fakePerson, installFakeApi, renderApp } from '../../test/render.tsx';
 import { SAMPLE_PROFILE } from '../../test/sample.ts';
 import { DEFAULT_SETTINGS } from '../../../../shared/schemas/profile.ts';
-import type { ExerciseView } from '../../../../shared/schemas/episode.ts';
+import type { ExerciseView } from '../../../../shared/schemas/lesson.ts';
 
 afterEach(() => {
   cleanup();
@@ -31,8 +31,8 @@ function choice(id: string, difficulty: number): ExerciseView {
 
 const person = () => fakePerson(1, SAMPLE_PROFILE, { ...DEFAULT_SETTINGS, sound: false });
 
-describe('Sala de edição', () => {
-  it('lists the takes and redoes one, sent as a second try', async () => {
+describe('Refazer erros', () => {
+  it('lists the exercises and redoes one, sent as a second try', async () => {
     const user = userEvent.setup();
     const { calls } = installFakeApi({
       people: [person()],
@@ -44,9 +44,9 @@ describe('Sala de edição', () => {
       },
     });
     renderApp('/sala-de-edicao');
-    expect(await screen.findByText('1 tomada para refazer')).toBeTruthy();
+    expect(await screen.findByText('1 exercício para refazer')).toBeTruthy();
     expect(screen.getByText(/2 tentativas que não deram certo/)).toBeTruthy();
-    expect(screen.getByText('1 já refeita')).toBeTruthy();
+    expect(screen.getByText('1 já refeito')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Refazer' }));
     await user.click(screen.getByText('Certa'));
@@ -72,7 +72,7 @@ describe('Sala de edição', () => {
   });
 });
 
-describe('nivelamento', () => {
+describe('teste de nível', () => {
   it('asks without showing the result, then shows the level and offers to skip', async () => {
     const user = userEvent.setup();
     const bank = [1, 2, 2, 3, 3, 4, 4, 5].map((d, i) => choice(`sql-n${i}`, d));
@@ -83,7 +83,7 @@ describe('nivelamento', () => {
       skippable: [{ id: 'amostra-sql-select', title: 'SELECT e WHERE' }],
     });
     renderApp('/nivelamento/sql');
-    await user.click(await screen.findByRole('button', { name: 'Começar o nivelamento' }));
+    await user.click(await screen.findByRole('button', { name: 'Começar o teste' }));
 
     // Always right: up to 8 questions, nothing graded on screen, no AI question.
     for (let i = 0; i < 8; i++) {
@@ -105,8 +105,8 @@ describe('nivelamento', () => {
       kind: 'placement',
     });
 
-    await user.click(screen.getByRole('button', { name: 'Pular estes episódios' }));
-    expect(await screen.findByText(/eles contam como feitos/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Pular estas lições' }));
+    expect(await screen.findByText(/elas contam como feitas/)).toBeTruthy();
     expect(calls.some((c) => c.path === '/api/activities/amostra-sql-select/skip')).toBe(true);
   });
 });

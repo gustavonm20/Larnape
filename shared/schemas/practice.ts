@@ -6,12 +6,12 @@
 import { z } from 'zod';
 import type { IsoDate } from '../domain/calendar.ts';
 import { DECK_TOPICS, type DeckTopic } from './content.ts';
-import type { ExerciseView } from './episode.ts';
+import type { ExerciseView } from './lesson.ts';
 
 /** A mistake waiting to be retaken: the latest answer to the exercise was wrong. */
 export interface EditRoomItem {
   exercise: ExerciseView;
-  /** The episode where it happened, when there was one. */
+  /** The lesson where it happened, when there was one. */
   activityId: string | null;
   /** How many wrong answers it has had. */
   wrongs: number;
@@ -50,7 +50,7 @@ export interface PlacementOutcome {
   level: number;
   correct: number;
   total: number;
-  /** Episodes below the level found, not done yet: the person may skip them. */
+  /** Lessons below the level found, not done yet: the person may skip them. */
   skippable: Array<{ id: string; title: string }>;
 }
 

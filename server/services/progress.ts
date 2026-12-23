@@ -4,10 +4,10 @@
  * counters: they are replayed from these rows by the rules in shared/domain
  * (docs/adr/0003), so they are always consistent with what happened.
  */
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db/database.ts';
 import { activityProgress, attempt, streakDay, studySession, xpEvent } from '../db/schema.ts';
-import { addDays, type IsoDate } from '../../shared/domain/calendar.ts';
+import { addDays, startOfIsoWeek, type IsoDate } from '../../shared/domain/calendar.ts';
 import { masteryAt, masteryFromEvidence, type Evidence } from '../../shared/domain/mastery.ts';
 import {
   dailyStreak,
@@ -211,12 +211,13 @@ export async function finishSession(
     })
     .where(eq(studySession.id, sessionId));
 
+  const scenes = await newScenes(db, personId, session, finish.scenesCompleted);
   const reachedDailyGoal = await addToStudyDay(
     db,
     personId,
     day,
     finish.minutes,
-    finish.scenesCompleted,
+    scenes,
     settings,
     now,
   );
@@ -227,7 +228,7 @@ export async function finishSession(
     answers.filter((a) => a.firstTry && a.correct && countsAsOwn(a)).map((a) => a.exerciseId),
   ).size;
 
-  // A review sitting (the Ensaios) or a placement test is not an episode: its
+  // A review sitting (the Ensaios) or a placement test is not a lesson: its
   // minutes count for the day, and it can complete the day's goal, but it has no
   // scenes to reward and no activity to mark as done.
   const reviewing = session.kind === 'review' || session.kind === 'placement';
@@ -240,7 +241,7 @@ export async function finishSession(
         reachedDailyGoal,
       })
     : xpForEpisode({
-        scenesCompleted: finish.scenesCompleted,
+        scenesCompleted: scenes,
         firstTryCorrect,
         completed: finish.completed,
         kind: episodeKind(session.kind as SessionKind),
@@ -259,7 +260,8 @@ export async function finishSession(
     );
   }
 
-  if (reviewing) {
+  // A practice round (reinforcement) earns XP, but there is no lesson to mark as done.
+  if (reviewing || session.kind === 'reinforcement') {
     const total = await totalXpOf(db, personId);
     return {
       xp: gains,
@@ -270,8 +272,7 @@ export async function finishSession(
     };
   }
 
-  const own = answers.filter(countsAsOwn);
-  const score = own.length > 0 ? own.reduce((sum, a) => sum + a.score, 0) / own.length : null;
+  const score = await scoreOf(db, personId, session.activityId, answers);
   const mastered = finish.completed && score !== null && score >= MASTERED_SCORE;
   const progress = await saveActivityProgress(db, personId, session.activityId, {
     completed: finish.completed,
@@ -288,6 +289,58 @@ export async function finishSession(
     activityDone: progress.status === 'done',
     mastered: progress.mastered,
   };
+}
+
+/**
+ * The scenes this session adds. A lesson can be left and resumed: what an earlier
+ * unfinished visit already earned does not count again.
+ */
+async function newScenes(
+  db: Db,
+  personId: number,
+  session: { id: number; kind: string; activityId: string },
+  scenes: number,
+): Promise<number> {
+  if (session.kind !== 'regular') return scenes;
+  const earlier = await db
+    .select({ scenes: studySession.scenesCompleted, completed: studySession.completed })
+    .from(studySession)
+    .where(
+      and(
+        eq(studySession.personId, personId),
+        eq(studySession.activityId, session.activityId),
+        lt(studySession.id, session.id),
+      ),
+    )
+    .orderBy(asc(studySession.id));
+  const visits = earlier.slice(earlier.findLastIndex((s) => s.completed) + 1);
+  return Math.max(0, scenes - Math.max(0, ...visits.map((s) => s.scenes)));
+}
+
+/**
+ * How well an activity went: the latest first try of each exercise, whatever the
+ * visit it was answered in, plus the answers of this session.
+ */
+async function scoreOf(
+  db: Db,
+  personId: number,
+  activityId: string,
+  answers: (typeof attempt.$inferSelect)[],
+): Promise<number | null> {
+  const ofActivity = await db
+    .select()
+    .from(attempt)
+    .where(
+      and(
+        eq(attempt.personId, personId),
+        eq(attempt.activityId, activityId),
+        eq(attempt.firstTry, true),
+      ),
+    )
+    .orderBy(asc(attempt.id));
+  const latest = new Map([...answers, ...ofActivity].map((a) => [a.exerciseId, a]));
+  const own = [...latest.values()].filter(countsAsOwn);
+  return own.length > 0 ? own.reduce((sum, a) => sum + a.score, 0) / own.length : null;
 }
 
 /** Keeps the best result of an activity: finishing it again never undoes "done" or "mastered". */
@@ -382,7 +435,26 @@ async function totalXpOf(db: Db, personId: number): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
-async function masteryByTopic(db: Db, personId: number, today: IsoDate): Promise<TopicMastery[]> {
+/** How many days of this week (from Monday) have an answer about a topic. */
+export async function daysOfTopicThisWeek(
+  db: Db,
+  personId: number,
+  topic: string,
+  today: IsoDate,
+): Promise<number> {
+  const rows = await db
+    .selectDistinct({ day: attempt.localDay })
+    .from(attempt)
+    .where(and(eq(attempt.personId, personId), eq(attempt.topic, topic)));
+  const monday = startOfIsoWeek(today);
+  return rows.filter((r) => r.day >= monday && r.day <= today).length;
+}
+
+export async function masteryByTopic(
+  db: Db,
+  personId: number,
+  today: IsoDate,
+): Promise<TopicMastery[]> {
   const rows = await db
     .select()
     .from(attempt)

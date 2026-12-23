@@ -1,483 +1,284 @@
 /**
- * Anotações (idea §4): the tree of notes, the inbox of quick notes, the search,
- * the archive and the trash. Organizing works with buttons (Subir, Descer,
- * Entrar no item de cima, Sair um nível), with Alt + arrows on a focused row,
- * and with "Mover para…" on a phone. Nothing is deleted at once: the trash
- * keeps notes for 30 days, and sending to it asks first.
+ * Anotações (docs/adr/0023): one open field, ready to write, and the latest notes
+ * below. What is written here is a quick note: it goes first to the queue of this
+ * device (queue.ts) and lands in the inbox. Folders, archive and trash are one
+ * link away, for when there is time.
  */
-import { useState, type KeyboardEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout, Spinner } from '../../components/ui/Card.tsx';
-import { Switch } from '../../components/ui/Dialog.tsx';
-import { TextField } from '../../components/ui/Field.tsx';
-import { DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
+import { TextAreaField, TextField } from '../../components/ui/Field.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+import { DayBreak, Strip } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { errorMessage } from '../../lib/api.ts';
-import { localDay } from '../../../../shared/domain/calendar.ts';
-import { isExpired, noteTree, searchNotes, type NoteNode } from '../../../../shared/domain/work.ts';
-import { TRASH_DAYS, type WorkNote } from '../../../../shared/schemas/work.ts';
+import { APP_TIME_ZONE, localDay } from '../../../../shared/domain/calendar.ts';
+import { searchNotes } from '../../../../shared/domain/work.ts';
+import type { WorkNote } from '../../../../shared/schemas/work.ts';
+import { noteTitle, preview, storedHidePreviews, useWorkNotes } from './hooks.ts';
 import {
-  findPlacement,
-  moveInto,
-  noteInput,
-  noteTitle,
-  preview,
-  rememberHidePreviews,
-  storedHidePreviews,
-  treeMove,
-  useApplyMoves,
-  useCreateNote,
-  useDeleteNote,
-  useRestoreNote,
-  useWorkNotes,
-  type TreeAction,
-} from './hooks.ts';
-import { ConfirmTrash, MoveDialog, useWorkTitle } from './parts.tsx';
-import { useOpenQuickNote } from './QuickNote.tsx';
+  COMPACT_ROW,
+  NewTicketDialog,
+  ROW_LINK,
+  SensitiveHints,
+  hasFinePointer,
+  ticketDraftFromNote,
+  useFocusOnOpen,
+  useWorkTitle,
+  type TicketDraft,
+} from './parts.tsx';
+import { NOTE_FIELD_ID } from './QuickNote.tsx';
+import { useKeepNote } from './useKeepNote.ts';
+import { useStoredDraft } from './useStoredDraft.ts';
 import { WaitingNotes } from './WaitingNotes.tsx';
-
-const DAY_MS = 86_400_000;
-
-/** Puts the focus back on a note's row after it moved. */
-function focusNote(id: string) {
-  requestAnimationFrame(() =>
-    document.querySelector<HTMLElement>(`[data-note-link="${CSS.escape(id)}"]`)?.focus(),
-  );
-}
+import { WorkTabs } from './WorkTabs.tsx';
 
 export function NotesPage() {
   useWorkTitle('Anotações');
-  const { t, date } = useI18n();
-  const navigate = useNavigate();
-  const openQuickNote = useOpenQuickNote();
-  const notes = useWorkNotes();
-  const create = useCreateNote();
-  const moves = useApplyMoves();
-  const remove = useDeleteNote();
-  const restore = useRestoreNote();
-  const [query, setQuery] = useState('');
-  const [hidePreviews, setHidePreviews] = useState(storedHidePreviews);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [moving, setMoving] = useState<{ note: WorkNote; fromInbox: boolean } | null>(null);
-  const [trashing, setTrashing] = useState<WorkNote | null>(null);
+  const { t } = useI18n();
+  return (
+    <div className="space-y-12">
+      <div className="space-y-6">
+        <h1 className="sr-only">{t('Anotações')}</h1>
+        <WorkTabs />
+        <NoteForm />
+        <WaitingNotes />
+      </div>
+      <LatestNotes />
+    </div>
+  );
+}
 
-  if (notes.isPending) return <Spinner />;
-  if (notes.isLoadingError) {
-    return (
-      <Callout tone="danger" role="alert">
-        {errorMessage(notes.error, t)}
-      </Callout>
-    );
-  }
+const EMPTY_NOTE = { text: '' };
 
-  const all = notes.data;
-  const tree = noteTree(all);
-  const inbox = all.filter((n) => n.inbox && !n.deletedAt && !n.archivedAt);
-  const archived = all.filter((n) => n.archivedAt && !n.deletedAt);
-  const now = new Date();
-  const trash = all
-    .filter((n) => n.deletedAt && !isExpired(n, now))
-    .sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!));
-  const results = query.trim() ? searchNotes(all, query) : [];
-  const untitled = t('Sem título');
-  const detailOf = (note: WorkNote) => (hidePreviews ? undefined : preview(note.body) || undefined);
+function NoteForm() {
+  const { t } = useI18n();
+  const [draft, setDraft, clearSent] = useStoredDraft('note', EMPTY_NOTE);
+  const { state, keep } = useKeepNote();
+  const [missing, setMissing] = useState(false);
+  useFocusOnOpen(NOTE_FIELD_ID);
 
-  function apply(id: string, action: TreeAction) {
-    const list = treeMove(tree, id, action);
-    if (list.length === 0) return;
-    moves.mutate(list, { onSettled: () => focusNote(id) });
-  }
-
-  function newNote() {
-    create.mutate(noteInput({ parentId: null }), {
-      onSuccess: (note) => void navigate(`/trabalho/anotacoes/${note.id}`),
-    });
-  }
-
-  function onRowKey(event: KeyboardEvent, id: string) {
-    if (!event.altKey) return;
-    const action: TreeAction | null =
-      event.key === 'ArrowUp'
-        ? 'up'
-        : event.key === 'ArrowDown'
-          ? 'down'
-          : event.key === 'ArrowRight'
-            ? 'indent'
-            : event.key === 'ArrowLeft'
-              ? 'outdent'
-              : null;
-    if (!action) return;
-    event.preventDefault();
-    apply(id, action);
-  }
-
-  function renderNode(node: NoteNode, depth: number) {
-    const { note } = node;
-    const place = findPlacement(tree, note.id)!;
-    const isOpen = openId === note.id;
-    const title = noteTitle(note, untitled);
-    return (
-      <li key={note.id} className="space-y-2">
-        <Strip
-          size="sm"
-          title={
-            <Link
-              to={`/trabalho/anotacoes/${note.id}`}
-              data-note-link={note.id}
-              onKeyDown={(e) => onRowKey(e, note.id)}
-              className="inline-flex min-h-11 items-center break-words"
-            >
-              {title}
-            </Link>
-          }
-          detail={detailOf(note)}
-          aside={
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-expanded={isOpen}
-              aria-controls={`organizar-${note.id}`}
-              aria-label={t('Organizar “{title}”', { title })}
-              onClick={() => setOpenId(isOpen ? null : note.id)}
-            >
-              {t('Organizar')}
-            </Button>
-          }
-        />
-        {isOpen && (
-          <div
-            id={`organizar-${note.id}`}
-            role="group"
-            aria-label={t('Organizar “{title}”', { title })}
-            className="flex flex-wrap gap-2 pl-2"
-          >
-            <Button
-              size="sm"
-              icon="arrowUp"
-              disabled={place.index === 0 || moves.isPending}
-              onClick={() => apply(note.id, 'up')}
-            >
-              {t('Subir')}
-            </Button>
-            <Button
-              size="sm"
-              icon="arrowDown"
-              disabled={place.index === place.siblings.length - 1 || moves.isPending}
-              onClick={() => apply(note.id, 'down')}
-            >
-              {t('Descer')}
-            </Button>
-            <Button
-              size="sm"
-              icon="arrowRight"
-              disabled={place.index === 0 || moves.isPending}
-              onClick={() => apply(note.id, 'indent')}
-            >
-              {t('Entrar no item de cima')}
-            </Button>
-            <Button
-              size="sm"
-              icon="arrowLeft"
-              disabled={depth === 0 || moves.isPending}
-              onClick={() => apply(note.id, 'outdent')}
-            >
-              {t('Sair um nível')}
-            </Button>
-            <Button size="sm" icon="folder" onClick={() => setMoving({ note, fromInbox: false })}>
-              {t('Mover para…')}
-            </Button>
-            <Button
-              size="sm"
-              icon="archive"
-              disabled={moves.isPending}
-              onClick={() => moves.mutate([{ id: note.id, patch: { archived: true } }])}
-            >
-              {t('Arquivar')}
-            </Button>
-            <Button size="sm" variant="danger" icon="trash" onClick={() => setTrashing(note)}>
-              {t('Mandar para a lixeira')}
-            </Button>
-          </div>
-        )}
-        {node.children.length > 0 && (
-          <ul
-            className="space-y-2 border-l border-line pl-3 sm:pl-5"
-            aria-label={t('Dentro de “{title}”', { title })}
-          >
-            {node.children.map((child) => renderNode(child, depth + 1))}
-          </ul>
-        )}
-      </li>
-    );
+  function save() {
+    const field = document.getElementById(NOTE_FIELD_ID);
+    if (draft.text.trim() === '') {
+      setMissing(true);
+      field?.focus();
+      return;
+    }
+    // On this device from here on, so the field can be cleared at once.
+    if (!keep(draft.text)) return;
+    clearSent(draft);
+    if (hasFinePointer()) field?.focus();
   }
 
   return (
-    <div className="space-y-10">
-      <PageHeader
-        title={t('Anotações')}
-        lead={t(
-          'Cadernos e sub-anotações, uma caixa de entrada para as notas rápidas e uma lixeira que guarda tudo por {days} dias.',
-          { days: TRASH_DAYS },
-        )}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" icon="plus" onClick={newNote} disabled={create.isPending}>
-            {t('Nova anotação')}
-          </Button>
-          <Button icon="inbox" onClick={openQuickNote}>
-            {t('Nota rápida')}
-          </Button>
-        </div>
-      </PageHeader>
+    <form
+      noValidate
+      className="max-w-2xl space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <TextAreaField
+        id={NOTE_FIELD_ID}
+        label={t('Escreva sua anotação')}
+        value={draft.text}
+        maxLength={20_000}
+        hint={t('A primeira linha vira o título.')}
+        error={missing ? t('Escreva alguma coisa antes de guardar.') : undefined}
+        onChange={(e) => {
+          setDraft({ text: e.target.value });
+          setMissing(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+          event.preventDefault();
+          save();
+        }}
+        className="[&_textarea]:field-sizing-content [&_textarea]:min-h-44"
+      />
+      <SensitiveHints text={draft.text} />
+      {state === 'failed' && (
+        <p role="alert" className="text-sm font-bold text-danger">
+          {t(
+            'Este aparelho não conseguiu guardar a nota. O texto continua aqui: copie-o antes de sair.',
+          )}
+        </p>
+      )}
+      <div className="grid items-center gap-3 sm:flex sm:flex-wrap">
+        <Button type="submit" variant="primary" size="lg" icon="check">
+          {t('Guardar')}
+        </Button>
+        <p role="status" className="text-sm font-bold">
+          {state === 'sending' && t('Guardando a nota…')}
+          {state === 'pc' && t('Anotação guardada.')}
+          {state === 'device' &&
+            t('Nota guardada neste aparelho. Ela vai para o computador quando ele responder.')}
+        </p>
+      </div>
+      <p className="hidden text-sm text-muted pointer-fine:block">
+        {t('No teclado, Ctrl + Enter guarda.')}
+      </p>
+    </form>
+  );
+}
 
-      <WaitingNotes />
+const PAGE = 8;
+/** With fewer notes than this, looking is faster than searching. */
+const SEARCH_FROM = 6;
 
-      <div className="space-y-4">
+function LatestNotes() {
+  const { t } = useI18n();
+  const notes = useWorkNotes();
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const [hidePreviews] = useState(storedHidePreviews);
+  const [ticketDraft, setTicketDraft] = useState<TicketDraft | null>(null);
+
+  const kept = (notes.data ?? []).filter((note) => !note.deletedAt);
+  const current = kept.filter((note) => !note.archivedAt);
+  const searching = query.trim() !== '';
+  // The search also reaches the archive: whoever searches wants to find it.
+  const found = (searching ? searchNotes(kept, query) : current).toSorted(
+    (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+  );
+  const inbox = current.filter((note) => note.inbox).length;
+
+  return (
+    <section aria-labelledby="ultimas-anotacoes" className="space-y-4">
+      <DayBreak as="h2" id="ultimas-anotacoes">
+        {t('Últimas anotações')}
+      </DayBreak>
+      {(searching || current.length >= SEARCH_FROM) && (
         <TextField
           label={t('Buscar nas anotações')}
           type="search"
           value={query}
-          hint={t('Procura no título, no texto e nas etiquetas.')}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <Switch
-          checked={hidePreviews}
-          onCheckedChange={(hide) => {
-            setHidePreviews(hide);
-            rememberHidePreviews(hide);
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(PAGE);
           }}
-          label={t('Esconder prévias')}
-          description={t('Mostra só os títulos nas listas, para quando alguém olha a tela.')}
+          className="max-w-2xl"
         />
-      </div>
-
-      {(moves.isError || remove.isError || restore.isError || create.isError) && (
+      )}
+      <p role="status" className="sr-only">
+        {searching &&
+          (found.length === 1 ? t('1 resultado') : t('{n} resultados', { n: found.length }))}
+      </p>
+      {notes.isPending ? (
+        <Spinner />
+      ) : notes.isLoadingError ? (
         <Callout tone="danger" role="alert">
-          {errorMessage(moves.error ?? remove.error ?? restore.error ?? create.error, t)}
+          {errorMessage(notes.error, t)}
         </Callout>
-      )}
-
-      {query.trim() !== '' && (
-        <section aria-labelledby="resultados" className="space-y-3">
-          <DayBreak as="h2" id="resultados">
-            {results.length === 1 ? t('1 resultado') : t('{n} resultados', { n: results.length })}
-          </DayBreak>
-          {results.length === 0 ? (
-            <p className="text-muted">{t('Nada encontrado.')}</p>
-          ) : (
-            <ul className="grid gap-2">
-              {results.map((note) => (
-                <Strip
-                  key={note.id}
-                  as="li"
-                  size="sm"
-                  title={
-                    <Link
-                      to={`/trabalho/anotacoes/${note.id}`}
-                      className="inline-flex min-h-11 items-center break-words"
-                    >
-                      {noteTitle(note, untitled)}
-                    </Link>
-                  }
-                  detail={detailOf(note)}
-                  aside={
-                    note.inbox ? (
-                      <span className="text-sm text-muted">{t('na caixa de entrada')}</span>
-                    ) : note.archivedAt ? (
-                      <span className="text-sm text-muted">{t('arquivada')}</span>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <section aria-labelledby="caixa-de-entrada" className="space-y-3">
-        <DayBreak as="h2" id="caixa-de-entrada">
-          {t('Caixa de entrada ({n})', { n: inbox.length })}
-        </DayBreak>
-        {inbox.length === 0 ? (
-          <p className="text-muted">{t('Vazia. As notas rápidas aparecem aqui.')}</p>
-        ) : (
-          <ul className="grid gap-2">
-            {inbox.map((note) => {
-              const title = noteTitle(note, untitled);
-              return (
-                <Strip
-                  key={note.id}
-                  as="li"
-                  size="sm"
-                  pending
-                  title={
-                    <Link
-                      to={`/trabalho/anotacoes/${note.id}`}
-                      className="inline-flex min-h-11 items-center break-words"
-                    >
-                      {title}
-                    </Link>
-                  }
-                  detail={detailOf(note)}
-                  aside={
-                    <Button
-                      size="sm"
-                      icon="folder"
-                      aria-label={t('Organizar “{title}” na árvore', { title })}
-                      onClick={() => setMoving({ note, fromInbox: true })}
-                    >
-                      {t('Organizar')}
-                    </Button>
-                  }
-                />
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="arvore" className="space-y-3">
-        <DayBreak as="h2" id="arvore">
-          {t('Árvore')}
-        </DayBreak>
-        {tree.length === 0 ? (
-          <p className="text-muted">
-            {t(
-              'Ainda vazia. Comece com cadernos como “Chamados do dia”, “Procedimentos” ou “Reuniões”.',
-            )}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-muted">
-              {t(
-                'No teclado: Alt + ↑ ou ↓ muda a ordem, Alt + → põe dentro da anotação de cima e Alt + ← tira um nível.',
-              )}
-            </p>
-            <ul className="space-y-2" aria-label={t('Árvore de anotações')}>
-              {tree.map((node) => renderNode(node, 0))}
-            </ul>
-          </>
-        )}
-      </section>
-
-      <details className="group space-y-3">
-        <summary className="flex min-h-11 cursor-pointer items-center font-display text-base font-semibold">
-          {t('Arquivadas ({n})', { n: archived.length })}
-        </summary>
-        {archived.length === 0 ? (
-          <p className="text-muted">{t('Nenhuma anotação arquivada.')}</p>
-        ) : (
-          <ul className="grid gap-2">
-            {archived.map((note) => (
-              <Strip
-                key={note.id}
-                as="li"
-                size="sm"
-                quiet
-                title={
-                  <Link
-                    to={`/trabalho/anotacoes/${note.id}`}
-                    className="inline-flex min-h-11 items-center break-words"
-                  >
-                    {noteTitle(note, untitled)}
-                  </Link>
-                }
-                detail={detailOf(note)}
-                aside={
-                  <Button
-                    size="sm"
-                    icon="refresh"
-                    disabled={moves.isPending}
-                    onClick={() => moves.mutate([{ id: note.id, patch: { archived: false } }])}
-                  >
-                    {t('Desarquivar')}
-                  </Button>
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </details>
-
-      <details className="space-y-3">
-        <summary className="flex min-h-11 cursor-pointer items-center font-display text-base font-semibold">
-          {t('Lixeira ({n})', { n: trash.length })}
-        </summary>
-        <p className="text-sm text-muted">
-          {t('As anotações ficam {days} dias na lixeira. Depois disso, somem de vez.', {
-            days: TRASH_DAYS,
-          })}
+      ) : found.length === 0 ? (
+        <p className="text-muted">
+          {searching ? t('Nada encontrado.') : t('O que você guardar aparece aqui.')}
         </p>
-        {trash.length === 0 ? (
-          <p className="text-muted">{t('A lixeira está vazia.')}</p>
-        ) : (
-          <ul className="grid gap-2">
-            {trash.map((note) => {
-              const left = Math.max(
-                0,
-                TRASH_DAYS - Math.floor((now.getTime() - Date.parse(note.deletedAt!)) / DAY_MS),
-              );
-              const title = noteTitle(note, untitled);
-              return (
-                <Strip
-                  key={note.id}
-                  as="li"
-                  size="sm"
-                  pending
-                  title={title}
-                  detail={`${t('Na lixeira desde {day}', {
-                    day: date(localDay(new Date(note.deletedAt!)), 'short'),
-                  })} · ${left === 1 ? t('some em 1 dia') : t('some em {n} dias', { n: left })}`}
-                  aside={
-                    <Button
-                      size="sm"
-                      icon="refresh"
-                      aria-label={t('Restaurar “{title}”', { title })}
-                      disabled={restore.isPending}
-                      onClick={() => restore.mutate(note.id)}
-                    >
-                      {t('Restaurar')}
-                    </Button>
-                  }
-                />
-              );
-            })}
-          </ul>
+      ) : (
+        <ul className="grid gap-2">
+          {found.slice(0, limit).map((note) => (
+            <NoteRow
+              key={note.id}
+              note={note}
+              hidePreview={hidePreviews}
+              onTicket={() => setTicketDraft(ticketDraftFromNote(note))}
+            />
+          ))}
+        </ul>
+      )}
+      {found.length > limit && (
+        <Button size="sm" onClick={() => setLimit(limit + 3 * PAGE)}>
+          {t('Mostrar mais')}
+        </Button>
+      )}
+      <p className="flex flex-wrap items-center gap-x-4">
+        <Link
+          to="/trabalho/anotacoes/organizar"
+          className="inline-flex min-h-11 items-center gap-2 font-bold"
+        >
+          <Icon name="folder" />
+          {t('Organizar em pastas')}
+        </Link>
+        {inbox > 0 && (
+          <span className="text-sm text-muted">
+            {inbox === 1
+              ? t('1 nota na caixa de entrada.')
+              : t('{n} notas na caixa de entrada.', { n: inbox })}
+          </span>
         )}
-      </details>
-
-      <MoveDialog
-        note={moving?.note ?? null}
-        notes={all}
-        open={moving !== null}
-        onOpenChange={(open) => !open && setMoving(null)}
-        busy={moves.isPending}
-        onMove={(parentId) => {
-          if (!moving) return;
-          const extra = moving.fromInbox ? { inbox: false } : {};
-          moves.mutate(moveInto(all, moving.note.id, parentId, extra), {
-            onSuccess: () => setMoving(null),
-          });
-        }}
-      />
-      {trashing && (
-        <ConfirmTrash
-          note={trashing}
-          notes={all}
+      </p>
+      {ticketDraft && (
+        <NewTicketDialog
+          draft={ticketDraft}
           open
-          onOpenChange={(open) => !open && setTrashing(null)}
-          busy={remove.isPending}
-          onConfirm={() =>
-            remove.mutate(trashing.id, {
-              onSuccess: () => {
-                setTrashing(null);
-                setOpenId(null);
-              },
-            })
-          }
+          onOpenChange={(open) => !open && setTicketDraft(null)}
         />
       )}
-    </div>
+    </section>
+  );
+}
+
+function NoteRow({
+  note,
+  hidePreview,
+  onTicket,
+}: {
+  note: WorkNote;
+  hidePreview: boolean;
+  onTicket: () => void;
+}) {
+  const { t } = useI18n();
+  const title = noteTitle(note, t('Sem título'));
+  const text = hidePreview ? '' : preview(note.title.trim() ? note.body : '');
+  return (
+    <Strip
+      as="li"
+      size="sm"
+      quiet
+      lead={<NoteTime at={note.createdAt} />}
+      className={COMPACT_ROW}
+      title={
+        <Link to={`/trabalho/anotacoes/${note.id}`} className={`text-base ${ROW_LINK}`}>
+          {title}
+        </Link>
+      }
+      detail={
+        (note.archivedAt || text) && (
+          <span className="line-clamp-1 break-words">
+            {[note.archivedAt && t('arquivada'), text].filter(Boolean).join(' · ')}
+          </span>
+        )
+      }
+      aside={
+        <Button
+          size="sm"
+          className="relative"
+          aria-label={t('Virar chamado: {title}', { title })}
+          onClick={onTicket}
+        >
+          <span className="sm:hidden">{t('Chamado')}</span>
+          <span className="hidden sm:inline">{t('Virar chamado')}</span>
+        </Button>
+      }
+    />
+  );
+}
+
+/** The time for a note of today, the day for an older one, as in any list of messages. */
+function NoteTime({ at }: { at: string }) {
+  const { language } = useI18n();
+  const date = new Date(at);
+  const locale = language === 'en' ? 'en-GB' : 'pt-BR';
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: APP_TIME_ZONE }).format(date);
+  return (
+    <time dateTime={at} title={format({ dateStyle: 'short', timeStyle: 'short' })}>
+      {localDay(date) === localDay(new Date())
+        ? format({ hour: '2-digit', minute: '2-digit' })
+        : format({ day: '2-digit', month: '2-digit' })}
+    </time>
   );
 }

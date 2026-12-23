@@ -37,7 +37,7 @@ function clientKeys(): Set<string> {
   const keys = new Set<string>();
   const sources = files(
     join(root, 'client/src'),
-    (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'en.ts',
+    (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !/^en(-\w+)?\.ts$/.test(name),
   );
   const call = /\b(?:t|msg|usePageTitle)\(\s*'((?:[^'\\]|\\.)*)'/g;
   for (const file of sources) {

@@ -1,21 +1,23 @@
 /**
  * Layout of the app after the onboarding (docs/adr/0017).
- * - The header always shows the mode, Estudo | Trabalho, written as text. The
- *   Modo Trabalho has its own menu, a one-color logo and a discreet tab.
+ * - The header always shows the mode, Estudo | Trabalho, written as text and in
+ *   the center. The Modo Trabalho has its own menu, a one-color logo and a discreet tab.
  * - Computer: a rail on the left with the whole menu, like the channel list of
  *   a TV guide.
  * - Phone: a tab bar at the bottom, within reach of the thumb, with the four main
- *   screens and "Mais" for the rest.
+ *   screens and "Mais" for the rest (theme and sound included).
+ * - The main screens of both modes end with the report of the day (docs/adr/0023).
  * Focus moves to the new page after each navigation, so screen readers announce it.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { ModeProvider, WORK_HOME, useMode, type AppMode } from './mode.tsx';
+import { ModeProvider, WORK_HOME, isWorkPath, useMode, type AppMode } from './mode.tsx';
 import { NAV_ITEMS, PHONE_TABS, WORK_NAV_ITEMS, type NavItem } from './navigation.ts';
 import { useOpenShortcuts } from './shortcuts.tsx';
 import { Wordmark, monoFaviconHref } from '../components/brand/Brand.tsx';
-import { useOpenQuickNote, useQuickNoteShortcut } from '../features/work/QuickNote.tsx';
-import { IconButton } from '../components/ui/Button.tsx';
+import { DayReport } from '../features/report/DayReport.tsx';
+import { useQuickNoteShortcut } from '../features/work/QuickNote.tsx';
+import { Button, IconButton } from '../components/ui/Button.tsx';
 import { Dialog } from '../components/ui/Dialog.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -23,18 +25,43 @@ import { useActivePerson, useSaveSettings } from '../lib/api.ts';
 import { cn } from '../lib/cn.ts';
 import { resolvedTheme } from '../lib/preferences.ts';
 
-function HeaderActions() {
+/** Theme and sound: what they are now and how to change them. */
+function useQuickToggles() {
   const person = useActivePerson();
   const save = useSaveSettings();
-  const openShortcuts = useOpenShortcuts();
   const { mode } = useMode();
   const { t } = useI18n();
-  if (!person) return null;
+  if (!person) return [];
   const { settings } = person;
   const isDark = resolvedTheme(settings.theme) === 'dark';
+  return [
+    {
+      icon: isDark ? ('sun' as const) : ('moon' as const),
+      label: isDark ? t('Usar o tema claro') : t('Usar o tema escuro'),
+      onClick: () => save.mutate({ ...settings, theme: isDark ? 'light' : 'dark' }),
+    },
+    // The Modo Trabalho makes no sound, so it has no sound toggle.
+    ...(mode === 'study'
+      ? [
+          {
+            icon: settings.sound ? ('volume' as const) : ('mute' as const),
+            label: settings.sound ? t('Desligar os sons') : t('Ligar os sons'),
+            onClick: () => save.mutate({ ...settings, sound: !settings.sound }),
+          },
+        ]
+      : []),
+  ];
+}
+
+function HeaderActions() {
+  const person = useActivePerson();
+  const toggles = useQuickToggles();
+  const openShortcuts = useOpenShortcuts();
+  const { t } = useI18n();
+  if (!person) return null;
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex min-w-0 items-center justify-end gap-1">
       {/* On a phone only the icon shows; the name stays in the accessible label. */}
       <Link
         to="/pessoas"
@@ -45,20 +72,12 @@ function HeaderActions() {
         <Icon name="users" />
         <span className="hidden truncate sm:inline">{person.name}</span>
       </Link>
-      <IconButton
-        icon={isDark ? 'sun' : 'moon'}
-        label={isDark ? t('Usar o tema claro') : t('Usar o tema escuro')}
-        onClick={() => save.mutate({ ...settings, theme: isDark ? 'light' : 'dark' })}
-      />
-      {/* The Modo Trabalho makes no sound, so it has no sound toggle. */}
-      {mode === 'study' && (
-        <IconButton
-          icon={settings.sound ? 'volume' : 'mute'}
-          label={settings.sound ? t('Desligar os sons') : t('Ligar os sons')}
-          aria-pressed={!settings.sound}
-          onClick={() => save.mutate({ ...settings, sound: !settings.sound })}
-        />
-      )}
+      {/* On a phone these are in "Mais": the mode switch keeps the center of the bar. */}
+      <span className="hidden sm:contents">
+        {toggles.map((toggle) => (
+          <IconButton key={toggle.icon} {...toggle} />
+        ))}
+      </span>
       {/* Keyboard shortcuts do not help on a touch screen; "?" still opens them. */}
       <span className="hidden sm:contents">
         <IconButton icon="keyboard" label={t('Atalhos do teclado (?)')} onClick={openShortcuts} />
@@ -95,7 +114,7 @@ function ModeSwitch() {
               void navigate(option.value === 'work' ? WORK_HOME : '/');
             }}
             className={cn(
-              'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition-colors duration-150',
+              'inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors duration-150 sm:min-w-32 sm:justify-center sm:px-5 sm:text-base',
               active ? 'bg-text text-bg' : 'text-muted hover:text-text',
             )}
           >
@@ -180,63 +199,16 @@ function PhoneTab({ item }: { item: NavItem }) {
 function PhoneTabBar({ onMore }: { onMore: () => void }) {
   const { t } = useI18n();
   const { mode } = useMode();
-  const openQuickNote = useOpenQuickNote();
-  if (mode === 'work') {
-    // The quick note sits in the middle of the bar, under the thumb (idea §7).
-    const [home, notes, tickets] = WORK_NAV_ITEMS;
-    return (
-      <nav
-        aria-label={t('Atalhos principais')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <ul className="grid grid-cols-5">
-          <li>
-            <PhoneTab item={home!} />
-          </li>
-          <li>
-            <PhoneTab item={notes!} />
-          </li>
-          <li>
-            <button
-              type="button"
-              onClick={openQuickNote}
-              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-bold text-text"
-            >
-              <span
-                aria-hidden
-                className="flex h-8 w-14 items-center justify-center rounded-full bg-accent text-on-accent"
-              >
-                <Icon name="plus" />
-              </span>
-              {t('Nota rápida')}
-            </button>
-          </li>
-          <li>
-            <PhoneTab item={tickets!} />
-          </li>
-          <li>
-            <button
-              type="button"
-              onClick={onMore}
-              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-bold text-muted"
-            >
-              <span aria-hidden className="flex h-8 w-14 items-center justify-center">
-                <Icon name="menu" />
-              </span>
-              {t('Mais')}
-            </button>
-          </li>
-        </ul>
-      </nav>
-    );
-  }
-  const tabs = NAV_ITEMS.filter((item) => (PHONE_TABS as readonly string[]).includes(item.to));
+  const tabs =
+    mode === 'work'
+      ? WORK_NAV_ITEMS.filter((item) => isWorkPath(item.to))
+      : NAV_ITEMS.filter((item) => (PHONE_TABS as readonly string[]).includes(item.to));
   return (
     <nav
       aria-label={t('Atalhos principais')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className={cn('grid', mode === 'work' ? 'grid-cols-3' : 'grid-cols-5')}>
         {tabs.map((item) => (
           <li key={item.to}>
             <PhoneTab item={item} />
@@ -257,6 +229,15 @@ function PhoneTabBar({ onMore }: { onMore: () => void }) {
       </ul>
     </nav>
   );
+}
+
+/** The main screens of each mode, which end with the report of the day. */
+function reportMode(pathname: string): AppMode | null {
+  if (['/', '/ingles', '/ensaios'].includes(pathname) || pathname.startsWith('/temas/')) {
+    return 'study';
+  }
+  const work = [WORK_HOME, `${WORK_HOME}/anotacoes`, `${WORK_HOME}/chamados`];
+  return work.includes(pathname) ? 'work' : null;
 }
 
 export function AppShell() {
@@ -285,6 +266,8 @@ function Shell() {
   const previousPath = useRef(pathname);
   const items = mode === 'work' ? WORK_NAV_ITEMS : NAV_ITEMS;
   const homePath = mode === 'work' ? WORK_HOME : '/';
+  const report = reportMode(pathname);
+  const toggles = useQuickToggles();
   useModeFavicon(mode);
 
   // After a navigation, focus moves to the new page, so screen readers announce it.
@@ -331,9 +314,14 @@ function Shell() {
           </nav>
           <div className="border-t border-line px-5 py-4 text-xs text-subtle">
             {mode === 'study' && (
-              <Link to="/styleguide" className="text-subtle">
-                {t('Styleguide (interno)')}
-              </Link>
+              <span className="flex flex-wrap gap-x-4">
+                <Link to="/em-breve" className="text-subtle">
+                  {t('Em breve')}
+                </Link>
+                <Link to="/styleguide" className="text-subtle">
+                  {t('Styleguide (interno)')}
+                </Link>
+              </span>
             )}
             <p className="mt-1">
               {mode === 'work'
@@ -344,8 +332,9 @@ function Shell() {
         </aside>
 
         <div className="min-w-0 pb-24 lg:pb-0">
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-bg/95 px-3 py-2 sm:px-4 lg:px-10">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* Equal sides, so the mode switch stays in the middle whatever they hold. */}
+          <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 bg-bg/95 px-3 py-2 sm:px-4 lg:px-10">
+            <div className="flex min-w-0 items-center">
               {/* On a phone only the symbol shows, to leave room for the mode switch. */}
               <Link
                 to={homePath}
@@ -355,8 +344,8 @@ function Shell() {
                 <Wordmark className="text-lg sm:hidden" symbolOnly mono={mode === 'work'} />
                 <Wordmark className="hidden text-lg sm:block" mono={mode === 'work'} />
               </Link>
-              <ModeSwitch />
             </div>
+            <ModeSwitch />
             <HeaderActions />
           </header>
 
@@ -367,6 +356,7 @@ function Shell() {
             className="mx-auto w-full max-w-5xl px-4 pt-4 pb-12 outline-none sm:pt-6 lg:px-10"
           >
             <Outlet />
+            {report && <DayReport mode={report} />}
           </main>
         </div>
 
@@ -381,6 +371,18 @@ function Shell() {
               ))}
             </ul>
           </nav>
+          <div className="mt-4 grid gap-2 border-t border-line pt-4 sm:hidden">
+            {toggles.map((toggle) => (
+              <Button
+                key={toggle.icon}
+                variant="secondary"
+                icon={toggle.icon}
+                onClick={toggle.onClick}
+              >
+                {toggle.label}
+              </Button>
+            ))}
+          </div>
         </Dialog>
       </div>
     </>

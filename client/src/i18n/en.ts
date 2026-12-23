@@ -1,3 +1,7 @@
+import { EN_REPORT } from './en-report.ts';
+import { EN_STUDY } from './en-study.ts';
+import { EN_WORK } from './en-work.ts';
+
 /**
  * English dictionary: Portuguese key → English text (docs/adr/0014).
  * client/src/i18n/coverage.node.test.ts fails when a key used by the app or the
@@ -9,23 +13,13 @@
  * Streak, Efetivação → getting hired full-time.
  */
 export const EN: Record<string, string> = {
-  'A tela no ar': 'The on-air screen',
-  'Abrir o roteiro': 'Open your script',
+  ...EN_STUDY,
+  ...EN_WORK,
+  ...EN_REPORT,
   'As barras de cor': 'The color bars',
   'Caminho até o próximo nível': 'Progress to the next level',
-  'Horário nobre nas cores do logo: o Larnape é o seu canal e a semana é a sua grade. A moldura é a tinta e o papel do logo, a ação principal leva o azul dele e o conteúdo, as cores das séries nas barras de um sinal de teste. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.':
-    "Prime time in the logo colors: Larnape is your channel and the week is your schedule. The frame is the logo's ink and paper, the main action takes its blue and the content takes the series colors, in the bars of a test pattern. Switch the theme at the top of the page: the contrast table is recalculated with the colors in use.",
   'Linha do tempo das temporadas': 'Timeline of the seasons',
-  'Linhas da grade': 'Schedule rows',
-  'No ar hoje, {weekday}': 'On air today, {weekday}',
   'Nome de um grupo de linhas': 'Name of a group of rows',
-  'O elemento ousado de cada página: uma tela grande, na cor da série, com as linhas finas de uma TV de tubo. Aparece no Início (o que está no ar hoje) e no card dos Ensaios. Uma por página.':
-    'The bold element of each page: a big screen in the series color, with the fine lines of a tube TV. It shows up on Home (what is on air today) and on the Rehearsals card. One per page.',
-  'Oito cores de série, iguais nos dois temas, sempre com tinta escura por cima. Aparecem nas fichas das linhas, na grade da semana e na linha do tempo das temporadas. A cor nunca é o único sinal: o texto sempre diz a série.':
-    'Eight series colors, the same in both themes, always under dark ink. They appear on the row chips, the weekly schedule and the season timeline. Color is never the only signal: the text always names the series.',
-  'Revisar 1 card nos Ensaios': 'Review 1 card in the Rehearsals',
-  'Revisar {n} cards nos Ensaios': 'Review {n} cards in the Rehearsals',
-  'Sua grade da semana': "Your week's schedule",
   'Texto do botão principal:': 'Text on the main button:',
   'Tudo o que tem data ou ordem é uma linha neutra com uma ficha na cor da série, como o número do canal. A ficha contornada guarda a cor cheia para o que importa mais.':
     'Everything with a date or an order is a neutral row with a chip in the series color, like a channel number. The outlined chip keeps the full color for what matters most.',
@@ -61,8 +55,6 @@ export const EN: Record<string, string> = {
   'Baralhos e cards': 'Decks and cards',
   Bom: 'Good',
   'Card atual': 'Current card',
-  'Card criado. Ele aparece nos Ensaios como novo.':
-    'Card created. It shows up in the Rehearsals as new.',
   'Card não encontrado.': 'Card not found.',
   'Como foi lembrar?': 'How was remembering it?',
   Confirmar: 'Confirm',
@@ -72,9 +64,6 @@ export const EN: Record<string, string> = {
   'Criar um card': 'Create a card',
   'De novo': 'Again',
   Difícil: 'Hard',
-  'Ensaio do dia concluído': "Today's rehearsal is done",
-  'Escolha o que entra nos seus Ensaios. Dá para misturar baralhos e cards seus.':
-    'Choose what goes into your Rehearsals. You can mix decks and your own cards.',
   'Escolher baralhos': 'Choose decks',
   'Escreva a frente do card.': 'Write the front of the card.',
   'Escreva o verso do card.': 'Write the back of the card.',
@@ -83,9 +72,7 @@ export const EN: Record<string, string> = {
   Fácil: 'Easy',
   'Gera um arquivo de texto com os seus cards (menos os pausados). No Anki 2.1.54 ou mais novo, use Arquivo › Importar e escolha o arquivo. O progresso das revisões não vai junto: no Anki os cards começam como novos.':
     'Creates a text file with your cards (except the paused ones). In Anki 2.1.54 or newer, use File › Import and choose the file. Your review progress does not go with it: in Anki the cards start as new.',
-  'Inglês técnico': 'Technical English',
   'Levar para o Anki': 'Take it to Anki',
-  'Mostrar a resposta do card nos Ensaios': "Show the card's answer in the Rehearsals",
   'Mostrar resposta': 'Show answer',
   'Nada para mudar.': 'Nothing to change.',
   'Nada para revisar agora.': 'Nothing to review right now.',
@@ -93,8 +80,6 @@ export const EN: Record<string, string> = {
   'O próximo card volta em {n} h.': 'The next card comes back in {n} h.',
   'O próximo card volta em {n} min.': 'The next card comes back in {n} min.',
   'O próximo card volta {when}.': 'The next card comes back {when}.',
-  'Os baralhos completos, com cerca de 200 cards, chegam na Fase 3. Adicionar de novo traz só os cards novos, sem mexer no que você já revisou.':
-    'The full decks, with about 200 cards, arrive in Phase 3. Adding again brings only the new cards, without touching what you already reviewed.',
   'Os cards de um baralho seguem o conteúdo e não são editados aqui.':
     'Deck cards follow the content and are not edited here.',
   'Parar por hoje': 'Stop for today',
@@ -120,7 +105,6 @@ export const EN: Record<string, string> = {
     'You stopped for today. The cards left over will wait for you, no rush.',
   'Você respondeu 1 card hoje.': 'You answered 1 card today.',
   'Você respondeu {n} cards hoje.': 'You answered {n} cards today.',
-  'Voltar aos Ensaios': 'Back to the Rehearsals',
   amostra: 'sample',
   aprendendo: 'learning',
   'em revisão': 'in review',
@@ -187,8 +171,6 @@ export const EN: Record<string, string> = {
     'The Brazilian Internship Law limits internships in higher education to 30 h a week.',
   'O logo Page-Step vem do mesmo desenho dos arquivos de docs/marca: no tema escuro, a lombada e o nome passam para o papel. A claquete é original, feita com formas simples em SVG e com as cores do tema.':
     'The Page-Step logo comes from the same drawing as the files in docs/marca: in the dark theme, the spine and the name turn to paper. The clapperboard is original, made of simple SVG shapes in the theme colors.',
-  'A cor nunca é o único sinal: cada série também tem ícone e rótulo.':
-    'Color is never the only signal: each series also has an icon and a label.',
   'A data exata depende da empresa e da instituição de ensino. Ajuste se for diferente.':
     'The exact date depends on the company and the school. Adjust it if yours is different.',
   'A data que você escolheu para chegar ao seu objetivo principal.':
@@ -199,14 +181,10 @@ export const EN: Record<string, string> = {
     'The law requires an activity report every 6 months. Use the Reel to show deliveries and impact.',
   'A margem de 4 meses é uma sugestão. Ajuste ao seu mercado e à sua região.':
     'The 4-month margin is a suggestion. Adjust it to your market and region.',
-  'A temporada desenhada como um caminho de episódios, especiais e season finale. Cada episódio abre quando você conclui os que vêm antes dele, não por data.':
-    'The season drawn as a path of episodes, specials and the season finale. Each episode opens when you finish the ones before it, not on a date.',
-  'A tira': 'The strip',
   'A versão em português do exame Security+ SY0-701 vale até esta data. A SY0-801 saiu apenas em inglês.':
     'The Portuguese version of the Security+ SY0-701 exam is available until this date. The SY0-801 came out in English only.',
   'Abrindo o Larnape…': 'Opening Larnape…',
   'Abrir diálogo': 'Open dialog',
-  'Abrir o seu roteiro': 'Open your script',
   Acerto: 'Correct answer',
   'Adicionar período': 'Add period',
   'Adicionar uma pessoa': 'Add a person',
@@ -219,16 +197,9 @@ export const EN: Record<string, string> = {
   'Algumas tarefas do dia a dia. Os exemplos e os Casos vão usar isso.':
     'A few everyday tasks. The examples and the Cases will use them.',
   'Alguns campos estão inválidos.': 'Some fields are invalid.',
-  'Alternância entre Catálogo e Trilha': 'Switch between Catalog and Trail',
   'Anel de foco': 'Focus ring',
   'Animar a claquete': 'Animate the clapperboard',
   Animações: 'Animations',
-  'Ao fim de cada cena, a próxima começa depois de uma contagem de 10 s que você pode cancelar.':
-    'At the end of each scene, the next one starts after a 10-second countdown you can cancel.',
-  'Apaga {name} deste Larnape: perfil, roteiro, marcos e configurações. As outras pessoas continuam como estão.':
-    'Deletes {name} from this Larnape: profile, script, milestones and settings. Everyone else stays as they are.',
-  'Aprenda para subir, um episódio por vez. Este começo leva uns 5 minutos, e o plano se ajusta às suas respostas.':
-    'Learn to level up, one episode at a time. This start takes about 5 minutes, and the plan adapts to your answers.',
   'Aprender fazendo, com exercícios': 'Learning by doing, with exercises',
   'Aprender por interesse': 'Learn out of interest',
   Aprofundamento: 'Going deeper',
@@ -236,8 +207,6 @@ export const EN: Record<string, string> = {
   'Aprofundar {area}, o seu interesse principal': 'Go deeper into {area}, your main interest',
   'Após 1 ano de estágio na mesma empresa, há direito a 30 dias de recesso.':
     'After 1 year of internship at the same company, you are entitled to 30 days of leave.',
-  'As mesmas perguntas do onboarding. Mudar a situação, o objetivo, os interesses ou as datas muda o seu roteiro.':
-    'The same questions as the onboarding. Changing your situation, goal, interests or dates changes your script.',
   'As quatro temporadas foram distribuídas entre o seu começo e o seu prazo.':
     'The four seasons were spread between your start and your deadline.',
   'As respostas que você já tinha dado estavam guardadas neste aparelho.':
@@ -260,11 +229,8 @@ export const EN: Record<string, string> = {
     'Backup imported: {rows} rows in {tables} tables.',
   'Backup salvo como {name} na pasta de downloads do navegador.':
     "Backup saved as {name} in the browser's downloads folder.",
-  'Barra de separação: divide temporadas, meses e grupos':
-    'Day break: separates seasons, months and groups',
   Bastidores: 'Behind the scenes',
   'Boas-vindas': 'Welcome',
-  'Boas-vindas, {name}.': 'Welcome, {name}.',
   'Bootcamp ou curso livre': 'Bootcamp or short course',
   'Bordas de controles': 'Control borders',
   'Botão só com ícone': 'Icon-only button',
@@ -275,16 +241,10 @@ export const EN: Record<string, string> = {
   'CS50 e Python': 'CS50 and Python',
   'CS50x FAQ, citado no relatório': 'CS50x FAQ, cited in the report',
   'CS50x, semanas 0 a 5': 'CS50x, weeks 0 to 5',
-  'Cada erro com a explicação da resposta certa':
-    'Each mistake with the explanation of the right answer',
-  'Cada pessoa tem o próprio roteiro, ritmo e configurações. A escolha fica guardada neste aparelho.':
-    'Each person has their own script, rhythm and settings. The choice is saved on this device.',
   'Campo de texto': 'Text field',
   Cancelar: 'Cancel',
   'Candidaturas externas como plano B': 'External applications as plan B',
   'Candidaturas para a primeira vaga': 'Applications for the first job',
-  'Capas geradas por código, com a cor e o padrão de cada série':
-    'Covers generated by code, with the color and pattern of each series',
   'Cargo ou função': 'Job title or role',
   'Carregando…': 'Loading…',
   Carreira: 'Career',
@@ -302,8 +262,6 @@ export const EN: Record<string, string> = {
   'Com descrição': 'With a description',
   'Com erro': 'With an error',
   'Com termo de compromisso': 'With a signed internship agreement',
-  'Comandos de Bash, PowerShell e Git, SQL, HTTP, redes e vocabulário técnico':
-    'Bash, PowerShell and Git commands, SQL, HTTP, networking and technical vocabulary',
   'Começar do zero': 'Start over',
   'Como aparece na sua instituição.': 'As it appears at your school.',
   'Como você aprende': 'How you learn',
@@ -333,7 +291,6 @@ export const EN: Record<string, string> = {
   'Conversa com o gestor sobre os critérios de efetivação':
     'Talk with your manager about the criteria for a full-time offer',
   'Conversa formal de efetivação': 'Formal full-time offer conversation',
-  'Cores das séries no quadro': 'Series colors on the board',
   Credencial: 'Credential',
   'Credencial de nível associado na trilha, se houver orçamento':
     'An associate-level credential in the track, if the budget allows',
@@ -368,8 +325,6 @@ export const EN: Record<string, string> = {
   Destaque: 'Highlight',
   'Deu certo': 'It worked',
   'Dia da sessão desplugada': 'Unplugged session day',
-  'Dia da sessão desplugada: sem IA, sem dicas e sem consulta.':
-    'Unplugged session day: no AI, no hints and no looking things up.',
   'Dia exato': 'Exact day',
   'Dias de estudo': 'Study days',
   'Dias em que você pode estudar': 'Days you can study',
@@ -387,12 +342,8 @@ export const EN: Record<string, string> = {
   'Do seu perfil': 'From your profile',
   Docker: 'Docker',
   'Docker e CI/CD': 'Docker and CI/CD',
-  'Duração do episódio': 'Episode length',
-  'Duração padrão do episódio': 'Default episode length',
   'Dá para mudar qualquer dia depois, em Configurações.':
     'You can change any day later, in Settings.',
-  'Dá para trocar a cada dia. O Diretor ajusta o tamanho das cenas.':
-    'You can change it every day. The Director adjusts the length of the scenes.',
   'E o trabalho?': 'And work?',
   'E quero ir para tecnologia': 'And I want to move into tech',
   'ERP e SAP': 'ERP and SAP',
@@ -401,8 +352,6 @@ export const EN: Record<string, string> = {
   Efetivação: 'Full-time offer',
   'Efetivação ou vaga júnior, com 2 ou 3 projetos e uma contribuição open source':
     'A full-time offer or a junior job, with 2 or 3 projects and an open source contribution',
-  'Enquanto isso, o seu roteiro já mostra as temporadas e os marcos com datas reais.':
-    'Meanwhile, your script already shows the seasons and milestones with real dates.',
   Ensaios: 'Rehearsals',
   'Ensino técnico ou integrado': 'Technical or integrated high school',
   Entendi: 'Got it',
@@ -412,11 +361,7 @@ export const EN: Record<string, string> = {
   'Entre os 2 fundamentos mais pedidos no relatório':
     'Among the 2 most requested fundamentals in the report',
   'Entrevistas simuladas, inclusive em inglês': 'Mock interviews, including in English',
-  'Episódio especial (projeto)': 'Special episode (project)',
-  'Episódios curtos, uma coisa por vez': 'Short episodes, one thing at a time',
   Equipe: 'Team',
-  'Errar faz parte: o erro vai para a Sala de edição.':
-    'Mistakes are part of it: they go to the Editing room.',
   Erro: 'Mistake',
   'Erro (coral suave)': 'Error (soft coral)',
   'Escala de 1 a 5': 'Scale from 1 to 5',
@@ -442,7 +387,6 @@ export const EN: Record<string, string> = {
   'Essa pessoa não existe mais neste Larnape.': 'This person no longer exists in this Larnape.',
   'Esta página não existe': 'This page does not exist',
   'Esta tela deu erro': 'This screen ran into an error',
-  'Estados bloqueado, disponível, concluído e dominado': 'States: locked, open, done and mastered',
   'Estas opções são salvas na hora.': 'These options are saved right away.',
   Estimativa: 'Estimate',
   'Estou começando do zero': 'I am starting from scratch',
@@ -463,20 +407,13 @@ export const EN: Record<string, string> = {
   Fechar: 'Close',
   'Fechar a claquete': 'Close the clapperboard',
   'Fechar um diálogo': 'Close a dialog',
-  'Feedback específico para a alternativa que você escolheu':
-    'Specific feedback for the option you chose',
   Ferramentas: 'Tools',
   Figuração: 'Extra',
   Fim: 'End',
-  'Fim de cena': 'End of scene',
   'Fim previsto do curso': 'Expected end of the course',
-  'Flashcards revisados no momento certo pelo algoritmo FSRS, com baralhos por fundamento e de inglês técnico.':
-    'Flashcards reviewed at the right time by the FSRS algorithm, with decks per fundamental and for technical English.',
   'Foco total nos estudos': 'Full focus on studying',
   'Foco técnico': 'Technical focus',
   'Folga planejada': 'Planned rest day',
-  'Folga planejada: descansar também faz parte do plano.':
-    'Planned rest day: resting is part of the plan too.',
   'Fonte:': 'Source:',
   Formatura: 'Graduation',
   'Formatura prevista': 'Expected graduation',
@@ -487,7 +424,6 @@ export const EN: Record<string, string> = {
   'Fundamentos de {theme}': 'Fundamentals of {theme}',
   'Fundamentos do seu tema estudados e anotados':
     'The fundamentals of your theme studied and noted down',
-  'Gerando seu roteiro…': 'Building your script…',
   Git: 'Git',
   'Git e GitHub': 'Git and GitHub',
   'Git, Linux, PowerShell e redes': 'Git, Linux, PowerShell and networking',
@@ -514,8 +450,6 @@ export const EN: Record<string, string> = {
   Idiomas: 'Languages',
   'Importante para {areas}': 'Important for {areas}',
   'Importar backup…': 'Import backup…',
-  'Importação e exportação em CSV compatível com o Anki':
-    'Import and export as Anki-compatible CSV',
   Incerto: 'Uncertain',
   Informação: 'Information',
   'Informação incerta ou a confirmar.': 'Uncertain information, or still to be confirmed.',
@@ -562,7 +496,6 @@ export const EN: Record<string, string> = {
     'Law 11.788/2008 (Brazilian Internship Law), cited in the report',
   Leitura: 'Reading',
   'Leitura (documentação, artigos)': 'Reading (documentation, articles)',
-  'Lembrete do relatório:': 'A reminder from the report:',
   'Liga e desliga.': 'Turns on and off.',
   'Ligados ao seu trabalho': 'Tied to your work',
   'Ligar os sons': 'Turn sounds on',
@@ -590,8 +523,6 @@ export const EN: Record<string, string> = {
     'Milestones whose date you edited by hand stay as they are.',
   'Marcos recalculados. Os que você editou ficaram como estavam.':
     'Milestones recalculated. The ones you edited stayed as they were.',
-  'Marque o que combina com você. Isso ajusta a duração dos episódios e o tipo de cena.':
-    'Check what suits you. This adjusts the length of episodes and the kind of scenes.',
   'Marque quantas áreas quiser. Para um tema fora de tecnologia, marque “Outro tema”.':
     'Check as many areas as you like. For a theme outside tech, check “Another theme”.',
   'Matriz de decisão com os 5 critérios do relatório, na ordem dada':
@@ -602,7 +533,6 @@ export const EN: Record<string, string> = {
   Menu: 'Menu',
   'Modelo de trabalho': 'Work model',
   Montagem: 'Editing',
-  'Montando seu roteiro…': 'Putting your script together…',
   'Montar o laboratório (Git, VS Code, Python e WSL2)':
     'Set up the lab (Git, VS Code, Python and WSL2)',
   'Mostrar esta lista de atalhos': 'Show this list of shortcuts',
@@ -626,7 +556,7 @@ export const EN: Record<string, string> = {
   'Nenhum período cadastrado.': 'No period added.',
   'Nesses dias as metas caem pela metade sem quebrar a ofensiva. Espelha a redução de jornada que a Lei do Estágio prevê em época de provas, quando consta do termo de compromisso.':
     'On these days the goals are halved without breaking your streak. It mirrors the reduced hours the Brazilian Internship Law allows during exams, when stated in the internship agreement.',
-  'Nivelamento nos fundamentos que mais importam para você':
+  'Teste de nível nos fundamentos que mais importam para você':
     'Placement test on the fundamentals that matter most to you',
   'No ensino superior, o máximo é 30 h.': 'In higher education, the maximum is 30 h.',
   'No estágio vale o que vier primeiro. Limite de 2 anos na mesma empresa: {limit}':
@@ -642,26 +572,17 @@ export const EN: Record<string, string> = {
     'This cannot be undone, except by importing a backup made before. To keep a copy, export the backup first.',
   'Não estou estudando agora': 'I am not studying right now',
   'Não estou trabalhando': 'I am not working',
-  'Não foi possível carregar o roteiro': 'Could not load the script',
   'Não foi possível gerar a prévia': 'Could not build the preview',
   'Não foi possível salvar': 'Could not save',
   'Não sei dizer': 'Not sure',
   'Não verificado': 'Not verified',
   'Nível estimado pela sua experiência: {level}': 'Level estimated from your experience: {level}',
   'Nível nos fundamentos': 'Level in the fundamentals',
-  'O Diretor usa o ritmo para escolher o episódio do dia. O inglês aparece em pelo menos 3 episódios por semana, qualquer que seja o ritmo.':
-    'The Director uses the rhythm to pick the episode of the day. English shows up in at least 3 episodes a week, whatever the rhythm.',
   'O Larnape vira o seu plano': 'Larnape becomes your plan',
   'O app fica em silêncio': 'The app stays silent',
   'O arquivo "{name}" não é um JSON válido.': 'The file "{name}" is not valid JSON.',
-  'O arquivo {name} vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.':
-    'The file {name} will replace all the data in the app, for everyone: profiles, settings and milestones. If something goes wrong, nothing is changed.',
-  'O arquivo {name}, exportado em {date}, vai substituir todos os dados do app, de todas as pessoas: perfis, configurações e marcos. Se algo der errado, nada é alterado.':
-    'The file {name}, exported on {date}, will replace all the data in the app, for everyone: profiles, settings and milestones. If something goes wrong, nothing is changed.',
   'O calendário de 2027 não foi confirmado. Confira no site oficial.':
     'The 2027 calendar has not been confirmed. Check the official website.',
-  'O catálogo de episódios do Larnape cobre carreiras em tecnologia. Para {theme}, o roteiro organiza o seu tempo, as temporadas e os marcos, e o conteúdo vem de você.':
-    "Larnape's episode catalog covers tech careers. For {theme}, the script organizes your time, seasons and milestones, and the content comes from you.",
   'O dia de estudo só vira às 3 h. Assim, o que você fizer até as 2h59 ainda conta para o dia anterior.':
     'The study day only turns at 3 a.m. So what you do until 2:59 a.m. still counts for the day before.',
   'O endereço pode ter mudado.': 'The address may have changed.',
@@ -671,16 +592,8 @@ export const EN: Record<string, string> = {
     'The end of the course. Interns cannot remain interns after graduating.',
   'O fim precisa ser igual ou depois do início.': 'The end must be on or after the start.',
   'O mês em que o curso deve terminar.': 'The month the course should end.',
-  'O nivelamento libera o que você já sabe': 'The placement test unlocks what you already know',
-  'O objetivo, os interesses e o prazo definem o seu roteiro.':
-    'Your goal, interests and deadline shape your script.',
-  'O plano até {date}, feito a partir das suas respostas e gerado em {start}. As datas são um ritmo sugerido: cada episódio abre quando você conclui os anteriores.':
-    'The plan until {date}, made from your answers and generated on {start}. The dates are a suggested pace: each episode opens when you finish the ones before it.',
-  'O prazo do seu roteiro': "Your script's deadline",
   'O prazo está perto demais para montar as quatro temporadas. Revise as datas do seu perfil ou escolha uma meta mais distante.':
     'The deadline is too close to fit the four seasons. Review the dates in your profile or choose a later target.',
-  'O quadro de produção: tiras de cartolina coloridas num quadro de ardósia. Troque o tema no topo da página: a tabela de contraste é recalculada com as cores em uso.':
-    'The production stripboard: colored cardstock strips on a slate board. Switch the theme at the top of the page: the contrast table is recalculated with the colors in use.',
   'O que ajuda você': 'What helps you',
   'O que ajuda você a usar o app': 'What helps you use the app',
   'O que mais pesa na efetivação: o Reel (brag document) semanal, os roteiros de conversa com o gestor, o portfólio e as credenciais.':
@@ -703,30 +616,16 @@ export const EN: Record<string, string> = {
   'O semestre vai de 1 a 12.': 'The semester goes from 1 to 12.',
   'O servidor local não respondeu': 'The local server did not answer',
   'O servidor local parou de responder.': 'The local server stopped answering.',
-  'O único elemento ousado da interface. Cartolina em tom pastel, tinta escura e uma aba da cor da série. Serve para tudo o que tem data ou ordem: o dia, a semana, as prioridades e os marcos.':
-    'The one bold element of the interface. Pastel cardstock, dark ink and a tab in the series color. It is used for everything with a date or an order: the day, the week, the priorities and the milestones.',
   'OWASP Top 10 no projeto': 'OWASP Top 10 in the project',
   'Objetivo principal': 'Main goal',
   Observações: 'Notes',
   'Ofensiva mantida': 'Streak kept',
-  'Onde você refaz as "tomadas" que saíram erradas. Errar faz parte do aprendizado: aqui não há vidas nem punição.':
-    'Where you reshoot the "takes" that went wrong. Mistakes are part of learning: there are no lives and no punishment here.',
-  'Opcional. O que você deixar em “Não sei dizer” é estimado pela sua experiência. O nivelamento da Fase 2 vai medir de verdade, com 5 a 8 questões por fundamento.':
-    'Optional. Whatever you leave as “Not sure” is estimated from your experience. The Phase 2 placement test will measure it properly, with 5 to 8 questions per fundamental.',
-  'Opcional. Se for antes do prazo do estágio, o roteiro mira nela.':
-    'Optional. If it is before the internship deadline, the script aims at it.',
   'Opcional. Sem data, o Larnape planeja 12 meses e lembra você de revisar.':
     'Optional. Without a date, Larnape plans 12 months and reminds you to review.',
-  'Opcional. Sem data, o roteiro mira na sua formatura.':
-    'Optional. Without a date, the script aims at your graduation.',
   'Opção A': 'Option A',
   'Opção B': 'Option B',
-  'Os 10 fundamentos do Larnape são de tecnologia. Para {theme}, o roteiro organiza o tempo e os marcos, e você define o que estudar em cada temporada.':
-    "Larnape's 10 fundamentals are about tech. For {theme}, the script organizes the time and the milestones, and you decide what to study in each season.",
   'Os 4 meses de margem são uma estimativa do próprio relatório, não um dado de pesquisa.':
     "The 4-month margin is the report's own estimate, not research data.",
-  'Por enquanto, os episódios são de amostra; os de verdade chegam na Fase 3. Cada um abre quando você conclui o anterior, e o Diretor vai escolher o do dia entre os que estão abertos.':
-    "For now the episodes are samples; the real ones arrive in Phase 3. Each one opens when you finish the one before it, and the Director will pick the day's episode among the open ones.",
   'Os fundamentos em ordem: o que mais importa para os seus interesses e você conhece menos vem primeiro. É uma sugestão do app; mude seu nível em Configurações e a ordem se ajusta.':
     'The fundamentals in order: what matters most for your interests and what you know least comes first. It is a suggestion from the app; change your level in Settings and the order adjusts.',
   'Os sons estão desligados: ligue no botão de volume do topo para ouvir.':
@@ -764,7 +663,6 @@ export const EN: Record<string, string> = {
     'For example: I study on the bus, I work in shifts, I have little time during exams. It stays on this computer only.',
   'Português (Brasil)': 'Português (Brasil)',
   'Prazo da sua meta': 'Your target deadline',
-  'Prazo do seu roteiro:': "Your script's deadline:",
   'Prazo final do CS50x 2026': 'Final deadline for CS50x 2026',
   Precisão: 'Precision',
   'Prende o foco, fecha com Esc e devolve o foco ao botão que o abriu.':
@@ -795,7 +693,6 @@ export const EN: Record<string, string> = {
   'Projetos por conta própria': 'Projects on my own',
   'Prática guiada em {theme}': 'Guided practice in {theme}',
   'Pré-produção': 'Pre-production',
-  'Próxima cena automática': 'Next scene plays automatically',
   'Próximo nível': 'Next level',
   'Próximos ({n})': 'Upcoming ({n})',
   'Próximos marcos': 'Upcoming milestones',
@@ -836,9 +733,7 @@ export const EN: Record<string, string> = {
   'Reduzir sempre': 'Always reduce',
   'Reel com exportação em Markdown para o relatório semestral e o LinkedIn':
     'A Reel exported as Markdown for the semiannual report and LinkedIn',
-  'Reel e portfólio': 'Reel and portfolio',
   'Reel, portfólio e credenciais': 'Reel, portfolio and credentials',
-  'Refazer até dominar, intercalando assuntos': 'Redo until you master it, mixing topics',
   'Reforço: {list}': 'Reinforcement: {list}',
   'Relatório de carreira 2027': 'Career report 2027',
   'Relatório de carreira 2027 ("meados de 2027", fim da Temporada 2)':
@@ -892,8 +787,6 @@ export const EN: Record<string, string> = {
   'Se você mudar a data, ela deixa de ser recalculada quando o perfil mudar.':
     'If you change the date, it is no longer recalculated when the profile changes.',
   'Season finale': 'Season finale',
-  'Season finale com entrega real ao fim de cada temporada':
-    'A season finale with a real delivery at the end of each season',
   'Season finale:': 'Season finale:',
   Secundário: 'Secondary',
   'Seguir o sistema': 'Follow the system',
@@ -939,7 +832,6 @@ export const EN: Record<string, string> = {
   'Seu tempo': 'Your time',
   'Seus dados continuam salvos no banco local. Recarregar costuma resolver. Se o erro voltar, anote o que estava fazendo: a mensagem abaixo ajuda a encontrar a causa.':
     'Your data is still saved in the local database. Reloading usually fixes it. If the error comes back, note what you were doing: the message below helps find the cause.',
-  'Seus erros viram cards automaticamente': 'Your mistakes become cards automatically',
   'Seus fundamentos prioritários: {list}': 'Your priority fundamentals: {list}',
   'Seus números de estudo, comparados só com você mesmo. Sem ranking com outras pessoas.':
     'Your study numbers, compared only with yourself. No ranking against other people.',
@@ -974,7 +866,6 @@ export const EN: Record<string, string> = {
   Tema: 'Theme',
   'Tempo de estudo': 'Study time',
   'Tempo decorrido da {season}': 'Time elapsed in {season}',
-  'Temporada atual': 'Current season',
   'Temporada {n}: {title}': 'Season {n}: {title}',
   Temporadas: 'Seasons',
   'Tentando…': 'Trying…',
@@ -988,7 +879,6 @@ export const EN: Record<string, string> = {
   'Test-drive de 2 trilhas': 'Test-drive 2 tracks',
   'Testes e qualidade (QA)': 'Testing and quality (QA)',
   'Testes, algoritmos e lógica': 'Testing, algorithms and logic',
-  'Texto do botão principal sobre a fita crepe:': 'Main button text on the masking tape:',
   'Texto longo': 'Long text',
   'Texto maior': 'Larger text',
   'Texto principal': 'Main text',
@@ -998,8 +888,6 @@ export const EN: Record<string, string> = {
   'Tirar uma certificação': 'Get a certification',
   'Tirar uma credencial com bom custo-benefício': 'Get a good-value credential',
   Token: 'Token',
-  'Tons curtos e originais para acerto, erro, fim de cena e ofensiva.':
-    'Short, original tones for right answers, mistakes, end of scene and streak.',
   'Tons sintetizados no navegador (Web Audio), sem nenhum arquivo de áudio de terceiros.':
     'Tones synthesized in the browser (Web Audio), with no third-party audio files.',
   'Trabalho em outra área': 'Working in another field',
@@ -1027,9 +915,6 @@ export const EN: Record<string, string> = {
     'Everything ready to start applying calmly before your deadline.',
   Turma: 'Class',
   'Turnos ou rotina imprevisível': 'Shifts or an unpredictable routine',
-  'Títulos de página em Courier Prime, a fonte feita para roteiros. O resto em Atkinson Hyperlegible Next, pensada para leitura. JetBrains Mono só em código. Escala de 1,25 com base de 16 px. As três fontes têm licença OFL e vêm empacotadas.':
-    'Page titles in Courier Prime, the typeface made for screenplays. The rest in Atkinson Hyperlegible Next, designed for reading. JetBrains Mono only for code. A 1.25 scale on a 16 px base. All three fonts are OFL-licensed and bundled.',
-  'Um episódio de {n} min no seu ritmo.': 'A {n}-minute episode in your rhythm.',
   'Um meetup ou um TDC regional': 'A meetup or a regional TDC',
   'Um painel simples sobre o quadro.': 'A simple panel on the board.',
   'Um projeto de referência na sua especialização': 'A reference project in your specialization',
@@ -1049,11 +934,9 @@ export const EN: Record<string, string> = {
   'Uma entrega reconhecida no trabalho e a conversa sobre o próximo passo':
     'A delivery recognized at work and the conversation about the next step',
   'Uma hora concentrada': 'One focused hour',
-  'Uma nova pessoa no elenco.': 'A new person in the cast.',
   'Uma primeira entrega real no seu tema': 'A first real delivery in your theme',
   'Uma sugestão do Larnape, não um dado do relatório. Ajuste à sua realidade.':
     'A suggestion from Larnape, not data from the report. Adjust it to your reality.',
-  'Uma tira que ainda não abriu (borda tracejada)': 'A strip that is not open yet (dashed border)',
   'Uma vez por semana, sem IA, sem dicas e sem consulta: mede sua evolução real.':
     'Once a week, no AI, no hints and no looking things up: it measures your real progress.',
   'Usar o tema claro': 'Use the light theme',
@@ -1066,10 +949,8 @@ export const EN: Record<string, string> = {
   'Uso com confiança': 'I use it with confidence',
   'Uso leitor de tela': 'I use a screen reader',
   'Ver alguém explicando': 'Watching someone explain',
-  'Ver o roteiro completo': 'See the whole script',
   'Verificado pelo relatório': 'Verified by the report',
   'Virada do dia': 'Day rollover',
-  'Virar o flashcard nos Ensaios': 'Flip the flashcard in Rehearsals',
   'Você começou depois de dezembro de 2026: a Pré-produção ganhou uma semana e a Temporada 1 começa logo depois.':
     'You started after December 2026: Pre-production got a week and Season 1 starts right after it.',
   'Você estuda hoje?': 'Are you studying now?',
@@ -1078,8 +959,6 @@ export const EN: Record<string, string> = {
   'Voltar para o Início': 'Back to Home',
   'Várias escolhas': 'Multiple choices',
   Vídeo: 'Video',
-  'a IA é professora particular, não autora. Pergunte “por quê”, tente depurar sozinho antes de pedir ajuda e nunca entregue código que você não sabe explicar.':
-    'AI is a private tutor, not the author. Ask “why”, try to debug on your own before asking for help and never hand in code you cannot explain.',
   'a data da sua formatura': 'your graduation date',
   'a data que você escolheu': 'the date you chose',
   'a formatura vem antes do limite de 2 anos de estágio':
@@ -1090,7 +969,6 @@ export const EN: Record<string, string> = {
   amanhã: 'tomorrow',
   'até o {date}': 'by {date}',
   'até {date}': 'by {date}',
-  'caminho da temporada': "the season's path",
   catálogo: 'catalog',
   'chega na Fase {phase}': 'arrives in Phase {phase}',
   'com fluência': 'fluent',
@@ -1123,12 +1001,10 @@ export const EN: Record<string, string> = {
   'quarta-feira': 'Wednesday',
   qui: 'Thu',
   'quinta-feira': 'Thursday',
-  'revisão de erros': 'reviewing mistakes',
   'revisão espaçada': 'spaced review',
   seg: 'Mon',
   'segunda-feira': 'Monday',
   'serve a {result}': 'serves {result}',
-  'seu plano com datas': 'your plan with dates',
   sex: 'Fri',
   'sexta-feira': 'Friday',
   'sugestão do app': 'app suggestion',
@@ -1152,39 +1028,21 @@ export const EN: Record<string, string> = {
     'Last day to complete CS50x 2026 and get the free CS50 certificate.',
   'A afirmação é…': 'The statement is…',
   'Ainda não. Vale rever o porquê.': 'Not yet. The reason is worth a look.',
-  'Anteriormente em…': 'Previously on…',
-  'Até a próxima': 'See you next time',
   'Cace o bug': 'Find the bug',
-  'Cena concluída.': 'Scene done.',
-  'Cena {n} de 5 · cerca de {m} min': 'Scene {n} of 5 · about {m} min',
-  Cenas: 'Scenes',
-  'Cenas do episódio': 'Episode scenes',
   'Certo!': 'Right!',
   Comando: 'Command',
   Começar: 'Start',
   'Complete o código': 'Fill in the code',
   Conferir: 'Check',
-  Conteúdo: 'Content',
-  'Corte final': 'Final cut',
   'Código escrito por uma IA': 'Code written by an AI',
   'Descer a linha {n}': 'Move line {n} down',
   'Digite o comando': 'Type the command',
-  'Dominado: a nota ficou alta. O episódio fica marcado assim no seu progresso.':
-    'Mastered: your score was high. The episode is marked that way in your progress.',
   Ensaio: 'Rehearsal',
-  Episódio: 'Episode',
-  'Episódio concluído': 'Episode complete',
-  'Episódio de {n} min': '{n}-min episode',
-  'Episódio não encontrado.': 'Episode not found.',
   'Escolha a linha com o erro': 'Pick the line with the bug',
-  'Esperar aqui': 'Stay here',
   'Exercício {n} de {total}': 'Exercise {n} of {total}',
   'Exercícios certos': 'Exercises right',
   'Explique com suas palavras': 'Explain in your own words',
   Falsa: 'False',
-  'Fechar a cena': 'Close the scene',
-  'Ir agora': 'Go now',
-  'Ir para os Ensaios': 'Go to the Rehearsals',
   'Lacuna {n}': 'Blank {n}',
   'Ligue os pares': 'Match the pairs',
   'Linha {n}. Correção:': 'Line {n}. Fix:',
@@ -1192,32 +1050,21 @@ export const EN: Record<string, string> = {
   'Linhas na ordem atual': 'Lines in their current order',
   'Marque o que a sua resposta tem': 'Tick what your answer has',
   'Múltipla escolha': 'Multiple choice',
-  'Neste episódio, você vai:': 'In this episode, you will:',
   'Não usei IA': 'I did not use AI',
   'O app compara a sua confiança com o acerto, para você calibrar a sensação.':
     'The app compares your confidence with your results, so you can calibrate your gut feeling.',
   'O comando não roda de verdade: o app só confere o que você escreveu.':
     'The command does not really run: the app only checks what you wrote.',
-  'O episódio fica marcado como concluído, e o que vem depois dele na série se abre.':
-    'The episode is marked as done, and what comes after it in the series opens.',
-  'O que você fez já conta para o dia. Dá para voltar e fazer o episódio inteiro quando quiser.':
-    'What you did already counts for the day. You can come back and do the whole episode any time.',
-  'Para levar:': 'To take with you:',
   'Ponha em ordem': 'Put in order',
   'Por quê': 'Why',
   'Por quê?': 'Why?',
   'Preveja a saída': 'Predict the output',
   Prática: 'Practice',
-  'Próxima cena: {scene}.': 'Next scene: {scene}.',
   'Próximo exercício': 'Next exercise',
   'Quase: {pct}% certo': 'Almost: {pct}% right',
-  'Quão seguro você está? (opcional)': 'How sure are you? (optional)',
   'Resposta certa': 'Right answer',
-  'Sair do episódio': 'Leave the episode',
   'Sua resposta': 'Your answer',
   'Subir a linha {n}': 'Move line {n} up',
-  'Terminar o episódio': 'Finish the episode',
-  'Terminei de ler': 'Done reading',
   'Uma resposta modelo': 'A model answer',
   'Usei para entender o conceito': 'I used it to understand the concept',
   'Usei para uma dica': 'I used it for a hint',
@@ -1226,104 +1073,55 @@ export const EN: Record<string, string> = {
   'Ver a resposta modelo': 'See the model answer',
   Verdadeira: 'True',
   'Verdadeiro ou falso': 'True or false',
-  'Voltar ao Início': 'Back to Home',
-  'XP ganho': 'XP earned',
   'agora:': 'now:',
   certa: 'right',
   certeza: 'certain',
   chutando: 'guessing',
   'depois:': 'later:',
-  'feita:': 'done:',
-  'modo prova: metade do tempo': 'exam mode: half the time',
   'sua resposta': 'your answer',
   '{n} de {total}': '{n} of {total}',
-  'Assistir o episódio': 'Watch the episode',
-  'Episódio:': 'Episode:',
   'Confirmar a resposta ou seguir para o próximo exercício':
     'Check the answer or go on to the next exercise',
-  'Ir para a próxima cena de um episódio': 'Go to the next scene of an episode',
   '+{n} XP': '+{n} XP',
-  '1 já refeita': '1 already redone',
   '1 tentativa que não deu certo': '1 try that did not work out',
-  '1 tomada já foi refeita.': '1 take has already been redone.',
-  '1 tomada para refazer': '1 take to redo',
   'Ainda não feito': 'Not done yet',
   'Ainda não há exercícios para a desplugada': 'No exercises for the unplugged session yet',
-  'Ainda não há nivelamento para os seus temas': 'No placement test for your topics yet',
-  'Aqui ficam as tomadas para refazer: os exercícios cuja última resposta não deu certo. Cada um também virou um card nos Ensaios.':
-    'Here are the takes to redo: the exercises whose latest answer did not work out. Each one also became a card in the Rehearsals.',
-  'As que não deram certo estão na Sala de edição, com a resposta e o porquê, e viraram cards nos Ensaios.':
-    'The ones that did not work out are in the Editing room, with the answer and the reason, and they became cards in the Rehearsals.',
   'Base sólida: dá para pular o que é introdutório.':
     'Solid base: you can skip the introductory part.',
-  'Bem à frente: os episódios iniciais vão parecer revisão.':
-    'Well ahead: the first episodes will feel like review.',
   'Calculando o seu nível…': 'Working out your level…',
-  'Começa em {s} s.': 'Starts in {s} s.',
-  'Começando do zero: o melhor é seguir os episódios desde o primeiro.':
-    'Starting from scratch: the best path is to follow the episodes from the first one.',
   'Começar a desplugada': 'Start the unplugged session',
-  'Começar o nivelamento': 'Start the placement test',
   'De 5 a 8 questões. Responda sem consultar nada e sem IA: o resultado só serve se mostrar o que você sabe hoje. Nada é corrigido na hora; você vê o resultado no fim.':
     'Between 5 and 8 questions. Answer without looking anything up and without AI: the result only helps if it shows what you know today. Nothing is graded on the spot; you see the result at the end.',
-  'Domínio alto neste fundamento.': 'High mastery in this fundamental.',
-  'Ela usa os exercícios dos episódios do seu tema, que chegam com o conteúdo da Fase 3.':
-    'It uses the exercises of the episodes on your topic, which arrive with the Phase 3 content.',
-  'Episódios que você pode pular': 'Episodes you can skip',
   Fazer: 'Take it',
   'Feche o que puder ajudar: IA, buscador, anotações.':
     'Close anything that could help: AI, search engine, notes.',
   'Fundamento não encontrado.': 'Fundamental not found.',
-  'Ir para a Sala de edição': 'Go to the Editing room',
   'Nada para refazer': 'Nothing to redo',
   'Nada é corrigido na hora. O resultado aparece no fim.':
     'Nothing is graded on the spot. The result shows at the end.',
   Nivelamento: 'Placement test',
   'Não foi possível salvar o fim da sessão no servidor local. Confira se o Larnape está rodando. As respostas que já chegaram continuam guardadas.':
     'The end of the session could not be saved on the local server. Check that Larnape is running. The answers that already arrived are kept.',
-  'Não foi possível salvar o fim do episódio no servidor local. Confira se o Larnape está rodando. As respostas que já chegaram continuam guardadas.':
-    'The end of the episode could not be saved on the local server. Check that Larnape is running. The answers that already arrived are kept.',
   'Nível {level} de 5': 'Level {level} of 5',
   'O básico do básico já está aí.': 'The very basics are already there.',
   'O termômetro do que ficou de verdade: exercícios do que você já viu, sem IA, sem dicas e sem consulta.':
     'The thermometer of what really stuck: exercises on what you have already seen, with no AI, no hints and no materials.',
-  'Os bancos de questões chegam com o conteúdo da Fase 3.':
-    'The question banks arrive with the Phase 3 content.',
-  'Outras práticas': 'Other practice',
   'Parar aqui': 'Stop here',
-  'Pronto: eles contam como feitos, e o que vem depois já abriu.':
-    'Done: they count as finished, and what comes after them is now open.',
   'Próxima questão': 'Next question',
-  'Pular estes episódios': 'Skip these episodes',
-  'Quando uma resposta não der certo num episódio, ela aparece aqui.':
-    'When an answer in an episode does not work out, it shows up here.',
   'Questão {n} de até {max}': 'Question {n} of up to {max}',
   Refazer: 'Redo',
-  'Refazer a tomada': 'Redo the take',
-  'Sala de edição: 1 tomada para refazer': 'Editing room: 1 take to redo',
-  'Sala de edição: {n} tomadas para refazer': 'Editing room: {n} takes to redo',
   'Sessão desplugada': 'Unplugged session',
-  'Tomada para refazer': 'Take to redo',
   'Tudo certo sem ajuda. Isso é o que ficou de verdade.':
     'All right with no help. That is what really stuck.',
-  'Um teste curto por fundamento, de 5 a 8 questões, que fica mais difícil quando você acerta e mais fácil quando erra. Ele mostra por onde começar e o que você pode pular.':
-    'A short test per fundamental, 5 to 8 questions, that gets harder when you get one right and easier when you miss. It shows where to start and what you can skip.',
-  'Ver os cards nos Ensaios': 'See the cards in the Rehearsals',
   'Você acertou {n} de {total}. É uma sugestão do app: o seu domínio continua mudando com o que você estuda.':
     'You got {n} of {total} right. This is a suggestion from the app: your mastery keeps changing as you study.',
   'Você já se vira no básico.': 'You can already handle the basics.',
-  'Você saiu antes de começar. O episódio continua aqui quando quiser.':
-    'You left before starting. The episode is here whenever you want.',
-  'Voltar ao nivelamento': 'Back to the placement test',
   'Voltar à lista': 'Back to the list',
   'certa:': 'right:',
   'para refazer:': 'to redo:',
   '{n} de {total} sem ajuda': '{n} of {total} with no help',
   '{n} exercícios, um de cada vez.': '{n} exercises, one at a time.',
-  '{n} já refeitas': '{n} already redone',
   '{n} tentativas que não deram certo': '{n} tries that did not work out',
-  '{n} tomadas já foram refeitas.': '{n} takes have already been redone.',
-  '{n} tomadas para refazer': '{n} takes to redo',
   'Último resultado: nível {level} de 5, em {day}.': 'Last result: level {level} of 5, on {day}.',
   '(impacto × urgência, a matriz usada em service desk)':
     '(impact × urgency, the matrix used in service desks)',
@@ -1332,8 +1130,6 @@ export const EN: Record<string, string> = {
   'A descrição vem do trecho que você selecionou, com a ligação para a anotação.':
     'The description comes from the text you selected, with a link to the note.',
   'A lixeira está vazia.': 'The trash is empty.',
-  'A nota rápida cai na caixa de entrada. Organize depois, quando der.':
-    'The quick note lands in the inbox. Organize it later, when you can.',
   'A primeira linha vira o título. Ctrl + Enter guarda.':
     'The first line becomes the title. Ctrl + Enter saves it.',
   'Abertos ({n})': 'Open ({n})',
@@ -1385,15 +1181,12 @@ export const EN: Record<string, string> = {
   'Chamados abertos': 'Open tickets',
   Comentar: 'Comment',
   'Comentário:': 'Comment:',
-  'Começar o diário de hoje': "Start today's log",
   'Como conferir': 'How to check',
   Copiado: 'Copied',
   'Copiar texto do chamado': 'Copy the ticket text',
   'Criar chamado': 'Create ticket',
   'Criar chamado desta anotação': 'Create a ticket from this note',
   'Criar chamado do trecho selecionado': 'Create a ticket from the selected text',
-  'Crie um aqui ou a partir de uma anotação, inteira ou só de um trecho.':
-    'Create one here or from a note, whole or just a part of it.',
   'Código inválido ou vencido. Gere um código novo no computador.':
     'Invalid or expired code. Make a new code on the computer.',
   'De onde veio': 'Where it came from',
@@ -1403,7 +1196,6 @@ export const EN: Record<string, string> = {
   Descer: 'Move down',
   Descrição: 'Description',
   'Diário do turno': 'Shift log',
-  'Diário do turno de hoje': "Today's shift log",
   'Em Markdown: ## para um título, - para uma lista, - [ ] para uma tarefa.':
     'In Markdown: ## for a heading, - for a list, - [ ] for a task.',
   'Em andamento': 'In progress',
@@ -1421,7 +1213,6 @@ export const EN: Record<string, string> = {
   'Guardar na caixa de entrada': 'Save to the inbox',
   Histórico: 'History',
   Impacto: 'Impact',
-  'Início do Trabalho': 'Work home',
   'Isto só pode ser feito no próprio computador.': 'This can only be done on the computer itself.',
   'Levar para o sistema da empresa': "Take it to the company's system",
   'Linha do tempo do chamado': 'Ticket timeline',
@@ -1462,14 +1253,11 @@ export const EN: Record<string, string> = {
     'The browser did not allow copying. Select the text below and copy it by hand.',
   'O que aprendi': 'What I learned',
   'O que chegou': 'What came in',
-  'O que chegou, o que você resolveu, o que ficou pendente e o que aprendeu.':
-    'What came in, what you solved, what is still pending and what you learned.',
   'O que ficou pendente': 'What is still pending',
   'O que já foi tentado': 'What was already tried',
   'O que resolvi': 'What I solved',
   'O que você atende e as suas tarefas, com prioridade por impacto e urgência. O texto pronto para colar no sistema da empresa fica em cada chamado.':
     "What you handle and your own tasks, with priority by impact and urgency. The text ready to paste into the company's system is in each ticket.",
-  'O texto continua aqui: tente de novo.': 'Your text is still here: try again.',
   Objetivo: 'Goal',
   Organizar: 'Organize',
   'Organizar na árvore': 'Organize in the tree',
@@ -1541,12 +1329,10 @@ export const EN: Record<string, string> = {
   impacto: 'impact',
   média: 'medium',
   'na caixa de entrada': 'in the inbox',
-  'nota rápida e chamados abertos': 'quick note and open tickets',
   'o que já foi tentado': 'what was already tried',
   passos: 'steps',
   'perfil, aparência e backup': 'profile, appearance and backup',
   planejada: 'planned',
-  'prioridade, status e histórico': 'priority, status and history',
   solicitante: 'requester',
   solução: 'solution',
   'some em 1 dia': 'gone in 1 day',
@@ -1561,7 +1347,6 @@ export const EN: Record<string, string> = {
   '{n} resultados': '{n} results',
   Árvore: 'Tree',
   'Árvore de anotações': 'Note tree',
-  'árvore, caixa de entrada e lixeira': 'tree, inbox and trash',
   '“{title}” e 1 anotação dentro dela vão para a lixeira. Dá para restaurar por {days} dias.':
     '“{title}” and 1 note inside it go to the trash. You can restore them for {days} days.',
   '“{title}” e as {n} anotações dentro dela vão para a lixeira. Dá para restaurar por {days} dias.':

@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "content:validate": "node scripts/validate-content.ts",
+    "videos:check": "node scripts/check-videos.ts",
     "logo:build": "node scripts/logo/build.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run content:validate"
   },

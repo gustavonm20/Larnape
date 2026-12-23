@@ -114,7 +114,7 @@ export function DeadlineCallout({ profile }: { profile: Profile }) {
   const today = useToday();
   const deadline = computeDeadline(profile, today);
   return (
-    <Callout tone="accent" title={t('O prazo do seu roteiro')} className="sm:col-span-2">
+    <Callout tone="accent" title={t('O prazo do seu plano')} className="sm:col-span-2">
       <p>
         <strong className="text-text">{date(deadline.date)}</strong>:{' '}
         {t(DEADLINE_REASON_TEXT[deadline.reason])}.
@@ -348,9 +348,9 @@ export function DirectionFields({ profile, onChange, errors }: ProfilePartProps)
   const intern = profile.workStatus === 'internship';
   const goals = MAIN_GOALS.filter((goal) => goal !== 'get-hired' || intern);
   const targetHint = intern
-    ? t('Opcional. Se for antes do prazo do estágio, o roteiro mira nela.')
+    ? t('Opcional. Se for antes do prazo do estágio, o plano mira nela.')
     : profile.graduationMonth
-      ? t('Opcional. Sem data, o roteiro mira na sua formatura.')
+      ? t('Opcional. Sem data, o plano mira na sua formatura.')
       : t('Opcional. Sem data, o Larnape planeja 12 meses e lembra você de revisar.');
 
   return (
@@ -494,7 +494,7 @@ export function StartingPointFields({ profile, onChange, errors }: ProfilePartPr
             <p className="font-bold">{t('Seu nível em cada fundamento')}</p>
             <p className="text-sm text-muted">
               {t(
-                'Opcional. O que você deixar em “Não sei dizer” é estimado pela sua experiência. O nivelamento da Fase 2 vai medir de verdade, com 5 a 8 questões por fundamento.',
+                'Opcional. O que você deixar em “Não sei dizer” é estimado pela sua experiência. O teste de nível mede de verdade, com 5 a 8 questões por tema.',
               )}
             </p>
           </div>
@@ -531,7 +531,7 @@ export function StartingPointFields({ profile, onChange, errors }: ProfilePartPr
       ) : (
         <Callout tone="info" title={t('Seu tema, suas fontes')}>
           {t(
-            'Os 10 fundamentos do Larnape são de tecnologia. Para {theme}, o roteiro organiza o tempo e os marcos, e você define o que estudar em cada temporada.',
+            'Os 10 fundamentos do Larnape são de tecnologia. Para {theme}, o plano organiza o tempo e os marcos, e você define o que estudar em cada temporada.',
             { theme: profile.otherTheme || t('o seu tema') },
           )}
         </Callout>
@@ -570,9 +570,7 @@ export function WayFields({ profile, onChange, errors }: ProfilePartProps) {
     <div className="grid gap-6">
       <CheckboxGroup
         legend={t('Como você aprende melhor')}
-        hint={t(
-          'Marque o que combina com você. Isso ajusta a duração dos episódios e o tipo de cena.',
-        )}
+        hint={t('Marque o que combina com você. Isso ajusta a sua meta diária e as sugestões.')}
         values={profile.learning}
         options={options.described(LEARNING_PREFS, LEARNING_PREF_LABELS)}
         onChange={(learning) => onChange({ learning })}
@@ -659,9 +657,9 @@ export function StudySettingsFields({ settings, onChange, errors }: SettingsPart
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <ChoiceCards
-        legend={t('Duração padrão do episódio')}
+        legend={t('Meta de estudo por dia')}
         className="sm:col-span-2"
-        hint={t('Dá para trocar a cada dia. O Diretor ajusta o tamanho das cenas.')}
+        hint={t('Uma sugestão de ritmo. Estudar menos num dia também conta.')}
         columns={4}
         value={settings.episodeMinutes}
         onChange={(episodeMinutes) => onChange({ episodeMinutes })}

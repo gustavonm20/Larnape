@@ -13,10 +13,11 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { DayBreak, PageHeader, Strip } from '../../components/ui/Strip.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { ApiRequestError, api, errorMessage, queryKeys } from '../../lib/api.ts';
+import { topicLabel, topicSeries } from '../../lib/topics.ts';
 import { usePageTitle } from '../../lib/usePageTitle.ts';
 import { DECK_TOPICS, type DeckTopic } from '../../../../shared/schemas/content.ts';
 import type { CardView, CardsOverview, DeckView } from '../../../../shared/schemas/review.ts';
-import { STATE_LABELS, cardCount, topicLabel, topicTone } from './parts.tsx';
+import { STATE_LABELS, cardCount } from './parts.tsx';
 
 function useRefreshCards() {
   const client = useQueryClient();
@@ -35,7 +36,7 @@ function DeckStrip({ deck }: { deck: DeckView }) {
   return (
     <Strip
       as="li"
-      tone={topicTone(deck.topic)}
+      tone={topicSeries(deck.topic)}
       lead={deck.cards}
       title={deck.name}
       detail={
@@ -119,14 +120,14 @@ function NewCardForm() {
         label={t('Assunto')}
         value={topic}
         onChange={(e) => setTopic(e.target.value as DeckTopic)}
-        options={DECK_TOPICS.map((id) => ({ value: id, label: topicLabel(id, t) }))}
+        options={DECK_TOPICS.map((id) => ({ value: id, label: t(topicLabel(id)) }))}
       />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" icon="plus" disabled={create.isPending}>
           {t('Criar card')}
         </Button>
         <span role="status" className="text-sm text-muted">
-          {done ? t('Card criado. Ele aparece nos Ensaios como novo.') : ''}
+          {done ? t('Card criado. Ele aparece na Revisão como novo.') : ''}
         </span>
       </div>
       {create.isError && issues.length === 0 && (
@@ -148,7 +149,7 @@ function AnkiExport({ total }: { total: number }) {
       const url = URL.createObjectURL(new Blob([file], { type: 'text/plain;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'larnape-ensaios.txt';
+      link.download = 'larnape-revisao.txt';
       link.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -286,10 +287,10 @@ export function DecksPage() {
     <div className="max-w-3xl space-y-10">
       <PageHeader
         title={t('Baralhos e cards')}
-        lead={t('Escolha o que entra nos seus Ensaios. Dá para misturar baralhos e cards seus.')}
+        lead={t('Escolha o que entra na sua Revisão. Dá para misturar baralhos e cards seus.')}
       >
         <Link to="/ensaios" className="inline-flex min-h-11 items-center gap-1 font-bold">
-          <Icon name="arrowLeft" size={16} /> {t('Voltar aos Ensaios')}
+          <Icon name="arrowLeft" size={16} /> {t('Voltar à Revisão')}
         </Link>
       </PageHeader>
 
@@ -311,9 +312,7 @@ export function DecksPage() {
               ))}
             </ul>
             <p className="text-sm text-muted">
-              {t(
-                'Os baralhos completos, com cerca de 200 cards, chegam na Fase 3. Adicionar de novo traz só os cards novos, sem mexer no que você já revisou.',
-              )}
+              {t('Adicionar de novo traz só os cards novos, sem mexer no que você já revisou.')}
             </p>
           </>
         )}

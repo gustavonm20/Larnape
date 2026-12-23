@@ -31,18 +31,20 @@ import { IMPACT_LABELS, STATUS_LABELS, TYPE_LABELS, URGENCY_LABELS } from './lab
 import {
   LEVELS,
   PriorityBadge,
+  RoomOptions,
   SensitiveHints,
   StatusBadge,
   useCategorySuggestions,
   useWorkTitle,
 } from './parts.tsx';
-import { ticketText } from './ticketText.ts';
+import { CopyTicketText } from './CopyTicketText.tsx';
 
 const FIELD_LABELS: Record<string, string> = {
   title: msg('título'),
   description: msg('descrição'),
   type: msg('tipo'),
   requester: msg('solicitante'),
+  room: msg('sala ou local'),
   category: msg('categoria'),
   impact: msg('impacto'),
   urgency: msg('urgência'),
@@ -59,6 +61,7 @@ interface Draft {
   description: string;
   type: TicketType;
   requester: string;
+  room: string;
   category: string;
   impact: ImpactLevel;
   urgency: ImpactLevel;
@@ -75,6 +78,7 @@ function draftOf(ticket: TicketView): Draft {
     description: ticket.description,
     type: ticket.type,
     requester: ticket.requester,
+    room: ticket.room,
     category: ticket.category,
     impact: ticket.impact,
     urgency: ticket.urgency,
@@ -105,6 +109,7 @@ const FIELD_NAMES: Record<keyof Draft, string> = {
   description: msg('Descrição'),
   type: msg('Tipo'),
   requester: msg('Solicitante'),
+  room: msg('Sala ou local'),
   category: msg('Categoria'),
   impact: msg('Impacto'),
   urgency: msg('Urgência'),
@@ -154,6 +159,7 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
   const status = usePatchTicket(ticket.id);
   const categories = useCategorySuggestions();
   const listId = useId();
+  const roomsId = useId();
   const form = useDraft(draftOf(ticket), sameValue);
   const { draft } = form;
   const [error, setError] = useState<string | null>(null);
@@ -198,11 +204,17 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
       <header className="space-y-3">
         <BackLink />
         <p className="text-sm text-muted">{t('Chamado {id}', { id: ticket.id })}</p>
-        <h1 className="text-3xl break-words sm:text-4xl">{ticket.title}</h1>
+        <h1 className="text-[clamp(1.6rem,1.1rem+2vw,2.5rem)] leading-tight break-words">
+          {ticket.title}
+        </h1>
         <div className="flex flex-wrap items-center gap-3">
           <PriorityBadge priority={ticket.priority} />
           <StatusBadge label={t(STATUS_LABELS[ticket.status])} waiting={waiting} />
-          {ticket.category && <span className="text-sm text-muted">{t(ticket.category)}</span>}
+          {[ticket.room, ticket.category && t(ticket.category)].filter(Boolean).map((text, i) => (
+            <span key={i} className="text-sm break-words text-muted">
+              {text}
+            </span>
+          ))}
         </div>
       </header>
 
@@ -256,12 +268,17 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
           <SensitiveHints text={draft.description} />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField
-            label={t('Tipo')}
-            value={draft.type}
-            options={TICKET_TYPES.map((value) => ({ value, label: t(TYPE_LABELS[value]) }))}
-            onChange={(e) => set('type', e.target.value as TicketType)}
+          <TextField
+            label={t('Sala ou local')}
+            optional
+            list={roomsId}
+            autoComplete="off"
+            value={draft.room}
+            maxLength={120}
+            hint={t('Por exemplo: Sala 12 ou Recepção.')}
+            onChange={(e) => set('room', e.target.value)}
           />
+          <RoomOptions id={roomsId} />
           <TextField
             label={t('Solicitante')}
             optional
@@ -271,6 +288,12 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
             onChange={(e) => set('requester', e.target.value)}
           />
         </div>
+        <SelectField
+          label={t('Tipo')}
+          value={draft.type}
+          options={TICKET_TYPES.map((value) => ({ value, label: t(TYPE_LABELS[value]) }))}
+          onChange={(e) => set('type', e.target.value as TicketType)}
+        />
         <TextField
           label={t('Categoria')}
           optional
@@ -363,23 +386,8 @@ function TicketDetail({ ticket }: { ticket: TicketView }) {
   );
 }
 
-/** Copies the clean text; when the browser refuses, the text is there to select by hand. */
 function CopyTicket({ ticket }: { ticket: TicketView }) {
   const { t } = useI18n();
-  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
-  const text = ticketText(ticket, t);
-
-  function copy() {
-    if (!navigator.clipboard?.writeText) {
-      setState('manual');
-      return;
-    }
-    navigator.clipboard.writeText(text).then(
-      () => setState('copied'),
-      () => setState('manual'),
-    );
-  }
-
   return (
     <section aria-labelledby="copiar" className="space-y-3">
       <DayBreak as="h2" id="copiar">
@@ -391,32 +399,8 @@ function CopyTicket({ ticket }: { ticket: TicketView }) {
         )}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button icon="copy" onClick={copy}>
-          {t('Copiar texto do chamado')}
-        </Button>
-        <p role="status" className="text-sm font-bold">
-          {state === 'copied' && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="check" size={18} /> {t('Copiado')}
-            </span>
-          )}
-        </p>
+        <CopyTicketText ticket={ticket} label={t('Copiar texto do chamado')} />
       </div>
-      {state === 'manual' && (
-        <div className="space-y-2">
-          <Callout tone="info">
-            {t('O navegador não deixou copiar. Selecione o texto abaixo e copie à mão.')}
-          </Callout>
-          <TextAreaField
-            label={t('Texto do chamado')}
-            readOnly
-            rows={10}
-            value={text}
-            onFocus={(e) => e.currentTarget.select()}
-            className="font-mono"
-          />
-        </div>
-      )}
     </section>
   );
 }

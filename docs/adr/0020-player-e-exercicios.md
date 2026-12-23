@@ -1,6 +1,6 @@
 # 0020. Player de episódios e os 9 tipos de exercício
 
-- Status: aceito
+- Status: aceito; as cinco cenas do player foram substituídas pela ADR 0023
 - Data: 21/12/2026
 
 ## Contexto

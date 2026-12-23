@@ -1,0 +1,2530 @@
+# Lições de SQL (docs/adr/0023). A ordem do arquivo é a ordem sugerida; nada fica trancado.
+# Exercícios dentro da lição herdam o tema dela, por isso não repetem `topic`.
+# Validado por shared/schemas/content.ts (lessonsFileSchema): npm run content:validate
+
+- id: sql-select-where
+  topic: sql
+  level: 1
+  group: { pt: Consultar dados, en: Querying data }
+  title:
+    pt: Buscar só o que interessa com SELECT e WHERE
+    en: Get only what matters with SELECT and WHERE
+  summary:
+    pt: Escolha as colunas, a tabela e as linhas que você quer ver.
+    en: Choose the columns, the table and the rows you want to see.
+  objectives:
+    - pt: Escrever uma consulta com SELECT, FROM e WHERE
+      en: Write a query with SELECT, FROM and WHERE
+    - pt: Combinar condições com AND e OR sem se confundir
+      en: Combine conditions with AND and OR without getting lost
+    - pt: Encontrar valores ausentes com IS NULL
+      en: Find missing values with IS NULL
+  intro:
+    pt: 'Alguém do financeiro pergunta: "quais computadores do 3º andar ainda estão sem dono?". Rolar uma planilha de mil linhas leva a tarde toda. Uma consulta SQL de três linhas responde em um segundo, e continua respondendo amanhã.'
+    en: 'Someone in finance asks: "which computers on the 3rd floor still have no owner?". Scrolling a thousand-row spreadsheet takes all afternoon. A three-line SQL query answers in a second, and it will still answer tomorrow.'
+  content:
+    - heading: { pt: A consulta lê como uma frase, en: A query reads like a sentence }
+    - text:
+        pt: 'Um banco de dados guarda **tabelas**. Cada tabela tem colunas (o que se guarda) e linhas (cada registro). Para pedir dados, você responde a três perguntas: quais colunas, de qual tabela e quais linhas.'
+        en: 'A database holds **tables**. Each table has columns (what is stored) and rows (each record). To ask for data, you answer three questions: which columns, from which table and which rows.'
+    - table:
+        head: [id, modelo, andar, dono]
+        rows:
+          - ['1', Latitude 5440, '3', Ana]
+          - ['2', ThinkPad L14, '3', 'NULL']
+          - ['3', Latitude 5440, '5', Bruno]
+          - ['4', ProBook 440, '3', 'NULL']
+    - code: |-
+        SELECT id, modelo
+        FROM computadores
+        WHERE andar = 3;
+      lang: SQL
+      caption:
+        pt: Colunas, tabela e a condição que cada linha precisa passar.
+        en: Columns, table and the condition each row must pass.
+    - text:
+        pt: 'O `WHERE` testa a condição **linha por linha** e só deixa passar as que dão verdadeiro. Aqui sobram os computadores 1, 2 e 4.'
+        en: '`WHERE` tests the condition **row by row** and only lets through the ones that come out true. Here computers 1, 2 and 4 remain.'
+    - check:
+        id: sql-where-linhas
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: 'Na tabela acima, quantas linhas voltam com `WHERE andar = 5`?'
+          en: 'In the table above, how many rows come back with `WHERE andar = 5`?'
+        options:
+          - id: uma
+            correct: true
+            text: { pt: Uma, en: One }
+          - id: tres
+            text: { pt: Três, en: Three }
+            feedback:
+              pt: Três é a quantidade no 3º andar. No 5º só está o computador do Bruno.
+              en: Three is how many are on the 3rd floor. Only Bruno's computer is on the 5th.
+          - id: quatro
+            text: { pt: 'Quatro, a tabela inteira', en: 'Four, the whole table' }
+            feedback:
+              pt: Sem WHERE viriam as quatro. Com WHERE, só passa quem atende à condição.
+              en: Without WHERE all four would come. With WHERE, only the ones that meet the condition pass.
+        explanation:
+          pt: O WHERE compara o andar de cada linha com 5. Só a linha 3 passa no teste.
+          en: WHERE compares the floor of each row with 5. Only row 3 passes the test.
+    - heading: { pt: Mais de uma condição, en: More than one condition }
+    - text:
+        pt: 'Com `AND`, a linha precisa atender às **duas** condições. Com `OR`, basta **uma**. Quando misturar os dois, use parênteses: o banco resolve `AND` antes de `OR`, e o resultado pode surpreender.'
+        en: 'With `AND`, the row must meet **both** conditions. With `OR`, **one** is enough. When you mix them, use parentheses: the database works out `AND` before `OR`, and the result can surprise you.'
+    - code: |-
+        SELECT id, modelo
+        FROM computadores
+        WHERE modelo = 'Latitude 5440'
+          AND (andar = 3 OR andar = 4);
+      lang: SQL
+    - heading: { pt: Quando o valor não existe, en: When there is no value }
+    - text:
+        pt: '`NULL` quer dizer "valor desconhecido". Nada é igual a um desconhecido, nem outro desconhecido. Por isso `dono = NULL` nunca dá verdadeiro, e a pergunta certa é `dono IS NULL`.'
+        en: '`NULL` means "unknown value". Nothing equals an unknown, not even another unknown. So `dono = NULL` never comes out true, and the right question is `dono IS NULL`.'
+    - warning:
+        pt: '`= NULL` não dá erro. A consulta roda, volta vazia e parece que não há nada para achar. É um engano comum e silencioso.'
+        en: '`= NULL` gives no error. The query runs, comes back empty and it looks like there is nothing to find. It is a common, silent mistake.'
+    - check:
+        id: sql-where-null-check
+        type: find-bug
+        difficulty: 2
+        prompt:
+          pt: 'A consulta devia listar os computadores sem dono do 3º andar, mas volta vazia. Qual linha tem o erro?'
+          en: 'The query should list the computers with no owner on the 3rd floor, but it comes back empty. Which line has the mistake?'
+        code: |-
+          SELECT id, modelo
+          FROM computadores
+          WHERE andar = 3
+            AND dono = NULL;
+        bugLine: 4
+        fix: '  AND dono IS NULL;'
+        lineFeedback:
+          '3':
+            pt: A condição do andar está certa. Olhe a que procura quem não tem dono.
+            en: The floor condition is right. Look at the one that searches for no owner.
+        wrongFeedback:
+          pt: Esta linha está certa. O problema está em comparar com um valor desconhecido.
+          en: This line is right. The problem is comparing with an unknown value.
+        explanation:
+          pt: 'Comparar com NULL usando = nunca dá verdadeiro. IS NULL pergunta se o valor está ausente.'
+          en: 'Comparing with NULL using = never comes out true. IS NULL asks whether the value is missing.'
+    - tip:
+        pt: 'Antes de apagar ou mudar dados, rode um `SELECT` com o mesmo `WHERE`. O que ele mostrar é o que será afetado.'
+        en: 'Before deleting or changing data, run a `SELECT` with the same `WHERE`. What it shows is what will be affected.'
+  practice:
+    - id: sql-where-montar
+      type: parsons
+      difficulty: 1
+      prompt:
+        pt: Monte a consulta que lista o modelo dos computadores do 5º andar.
+        en: Build the query that lists the model of the computers on the 5th floor.
+      lines: ['SELECT modelo', 'FROM computadores', 'WHERE andar = 5;']
+      wrongFeedback:
+        pt: 'Siga a frase: o que mostrar, de onde vem e quais linhas ficam.'
+        en: 'Follow the sentence: what to show, where it comes from and which rows stay.'
+      explanation:
+        pt: SELECT diz a coluna, FROM diz a tabela e WHERE filtra as linhas. O ponto e vírgula fecha o comando.
+        en: SELECT names the column, FROM the table and WHERE filters the rows. The semicolon ends the command.
+    - id: sql-where-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete: o id e o dono dos computadores do 3º andar.'
+        en: 'Fill in: the id and the owner of the computers on the 3rd floor.'
+      code: |-
+        [[1]] id, dono
+        FROM computadores
+        [[2]] andar = 3;
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [SELECT]
+        - id: '2'
+          accept: [WHERE]
+          near:
+            - answer: IF
+              feedback:
+                pt: Em SQL, quem filtra as linhas é o WHERE. IF é de linguagens como Python.
+                en: In SQL, WHERE filters the rows. IF belongs to languages like Python.
+      wrongFeedback:
+        pt: 'Falta a palavra que escolhe as colunas ou a que filtra as linhas.'
+        en: 'The word that picks the columns or the one that filters the rows is missing.'
+      explanation:
+        pt: SELECT abre a consulta escolhendo as colunas. WHERE traz a condição que cada linha precisa passar.
+        en: SELECT opens the query by choosing the columns. WHERE brings the condition each row must pass.
+    - id: sql-where-and-or
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: 'Você quer os computadores do 3º **e** os do 5º andar. Qual condição usar?'
+        en: 'You want the computers on the 3rd **and** the ones on the 5th floor. Which condition do you use?'
+      options:
+        - id: or
+          correct: true
+          code: andar = 3 OR andar = 5
+        - id: and
+          code: andar = 3 AND andar = 5
+          feedback:
+            pt: Nenhum computador está nos dois andares ao mesmo tempo, então a consulta voltaria vazia.
+            en: No computer is on both floors at the same time, so the query would come back empty.
+        - id: virgula
+          code: andar = 3, 5
+          feedback:
+            pt: A vírgula separa colunas no SELECT. No WHERE, as condições se ligam com AND ou OR.
+            en: The comma separates columns in SELECT. In WHERE, conditions are joined with AND or OR.
+      explanation:
+        pt: 'No português dizemos "os do 3º e os do 5º", mas cada linha precisa atender a uma condição **ou** à outra. Por isso, OR.'
+        en: 'In plain speech we say "the 3rd and the 5th", but each row must meet one condition **or** the other. Hence OR.'
+    - id: sql-where-vf-parenteses
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: `a OR b AND c` faz o mesmo que `(a OR b) AND c`.'
+        en: 'True or false: `a OR b AND c` does the same as `(a OR b) AND c`.'
+      answer: false
+      wrongFeedback:
+        pt: É falso. O AND é resolvido primeiro, então vale a OR (b AND c).
+        en: It is false. AND is worked out first, so it means a OR (b AND c).
+      justifications:
+        - id: precedencia
+          correct: true
+          text:
+            pt: O AND é resolvido antes do OR quando não há parênteses
+            en: AND is worked out before OR when there are no parentheses
+        - id: esquerda
+          text:
+            pt: O banco sempre lê as condições da esquerda para a direita
+            en: The database always reads conditions from left to right
+          feedback:
+            pt: Se fosse assim, as duas formas seriam iguais. O AND tem prioridade, como a multiplicação na matemática.
+            en: If so, the two forms would be the same. AND has priority, like multiplication in math.
+        - id: erro
+          text:
+            pt: Misturar AND e OR sem parênteses dá erro
+            en: Mixing AND and OR without parentheses gives an error
+          feedback:
+            pt: Não dá erro, e esse é o perigo. A consulta roda e pode trazer linhas a mais.
+            en: It gives no error, and that is the danger. The query runs and may bring extra rows.
+      explanation:
+        pt: AND tem prioridade sobre OR. Os parênteses deixam a intenção clara para o banco e para quem lê.
+        en: AND has priority over OR. Parentheses make the intention clear for the database and for the reader.
+    - id: sql-where-prever
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: 'Com a tabela da lição, quais ids esta consulta devolve?'
+        en: 'With the table in the lesson, which ids does this query return?'
+      code: |-
+        SELECT id
+        FROM computadores
+        WHERE andar = 3
+          AND dono IS NULL;
+      options:
+        - id: dois-quatro
+          correct: true
+          code: 2 e 4
+        - id: um-dois-quatro
+          code: 1, 2 e 4
+          feedback:
+            pt: O computador 1 está no 3º andar, mas tem dona, a Ana. O AND corta essa linha.
+            en: Computer 1 is on the 3rd floor, but it has an owner, Ana. AND cuts that row.
+        - id: nenhum
+          code: nenhum
+          feedback:
+            pt: Seria assim com dono = NULL. IS NULL encontra os valores ausentes.
+            en: That would happen with dono = NULL. IS NULL finds the missing values.
+      explanation:
+        pt: As linhas 2 e 4 estão no 3º andar e não têm dono. As duas condições precisam valer.
+        en: Rows 2 and 4 are on the 3rd floor and have no owner. Both conditions must hold.
+    - id: sql-where-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada pergunta à condição que responde a ela.
+        en: Match each question with the condition that answers it.
+      pairs:
+        - id: sem-dono
+          left: { text: { pt: Quem está sem dono?, en: Which have no owner? } }
+          right: { code: dono IS NULL }
+          feedback:
+            pt: Valor ausente se procura com IS NULL.
+            en: A missing value is found with IS NULL.
+        - id: com-dono
+          left: { text: { pt: Quem já tem dono?, en: Which already have an owner? } }
+          right: { code: dono IS NOT NULL }
+          feedback:
+            pt: IS NOT NULL deixa passar só as linhas com valor preenchido.
+            en: IS NOT NULL lets through only the rows with a value.
+        - id: acima
+          left: { text: { pt: Quais estão acima do 3º andar?, en: Which are above the 3rd floor? } }
+          right: { code: andar > 3 }
+          feedback:
+            pt: 'Acima do 3º quer dizer maior que 3, sem incluir o 3.'
+            en: 'Above the 3rd means greater than 3, without including 3.'
+        - id: diferente
+          left: { text: { pt: Quais não estão no 3º andar?, en: Which are not on the 3rd floor? } }
+          right: { code: andar <> 3 }
+          feedback:
+            pt: O sinal de diferente em SQL é <>.
+            en: The "not equal" sign in SQL is <>.
+      explanation:
+        pt: Cada pergunta do dia a dia vira uma condição. Treinar essa tradução é metade do trabalho com SQL.
+        en: Each everyday question becomes a condition. Practicing that translation is half of the work with SQL.
+    - id: sql-where-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega diz: "minha consulta com `dono = NULL` não acha ninguém, então todos têm dono". O que você responde?'
+        en: 'A colleague says: "my query with `dono = NULL` finds no one, so everyone has an owner". What do you answer?'
+      modelAnswer:
+        pt: 'A consulta voltaria vazia mesmo que houvesse computadores sem dono. NULL é um valor desconhecido, e comparar com = nunca dá verdadeiro. Troque por `dono IS NULL` e veja quantos aparecem.'
+        en: 'The query would come back empty even if there were computers with no owner. NULL is an unknown value, and comparing with = never comes out true. Change it to `dono IS NULL` and see how many show up.'
+      rubric:
+        - pt: Diz que a conclusão do colega não vale, porque a consulta sempre volta vazia
+          en: Says the colleague's conclusion does not hold, because the query always comes back empty
+        - pt: Explica que NULL é um valor desconhecido e não se compara com =
+          en: Explains that NULL is an unknown value and is not compared with =
+        - pt: Mostra a correção com IS NULL
+          en: Shows the fix with IS NULL
+      explanation:
+        pt: Explicar o erro para outra pessoa é um dos melhores testes de que você entendeu.
+        en: Explaining the mistake to someone else is one of the best tests that you understood it.
+  takeaways:
+    - pt: SELECT escolhe as colunas, FROM a tabela e WHERE as linhas.
+      en: SELECT picks the columns, FROM the table and WHERE the rows.
+    - pt: AND vem antes de OR. Na dúvida, parênteses.
+      en: AND comes before OR. When in doubt, parentheses.
+    - pt: Valor ausente se procura com IS NULL, nunca com = NULL.
+      en: Look for a missing value with IS NULL, never with = NULL.
+
+- id: sql-ordenar-limitar
+  topic: sql
+  level: 1
+  group: { pt: Consultar dados, en: Querying data }
+  title:
+    pt: Ordenar com ORDER BY e cortar com LIMIT
+    en: Sort with ORDER BY and cut with LIMIT
+  summary:
+    pt: Ponha as linhas na ordem que ajuda e pegue só as primeiras.
+    en: Put the rows in a useful order and take only the first ones.
+  objectives:
+    - pt: Ordenar um resultado por uma ou mais colunas
+      en: Sort a result by one or more columns
+    - pt: Escolher a direção, crescente ou decrescente, de cada coluna
+      en: Choose the direction, ascending or descending, of each column
+    - pt: Montar uma lista de "os 3 primeiros" que dá sempre a mesma resposta
+      en: Build a "top 3" list that always gives the same answer
+  intro:
+    pt: 'São 8h. A fila tem 60 chamados e só dá para atender três antes da reunião das 9h. Quais? Se a lista vem em qualquer ordem, você escolhe no olho, e alguém sem internet fica esperando atrás de uma troca de mouse. Duas linhas de SQL põem os urgentes no topo.'
+    en: 'It is 8 a.m. The queue has 60 tickets and you can only handle three before the 9 a.m. meeting. Which ones? If the list comes in any order, you pick by eye, and someone with no internet ends up waiting behind a mouse replacement. Two lines of SQL put the urgent ones at the top.'
+  content:
+    - heading: { pt: Do menor para o maior, en: From lowest to highest }
+    - text:
+        pt: 'Esta é a tabela `chamados`. A `prioridade` vai de 1 (urgente) a 3 (pode esperar), e `minutos` é o tempo estimado para resolver.'
+        en: 'This is the `chamados` (tickets) table. `prioridade` goes from 1 (urgent) to 3 (can wait), and `minutos` is the estimated time to solve it.'
+    - table:
+        head: [id, titulo, prioridade, minutos]
+        rows:
+          - ['101', Sem internet, '1', '25']
+          - ['102', Trocar mouse, '3', '10']
+          - ['103', Impressora parada, '2', '40']
+          - ['104', Senha expirada, '1', '5']
+          - ['105', Notebook lento, '2', '30']
+    - code: |-
+        SELECT id, titulo, minutos
+        FROM chamados
+        ORDER BY minutos;
+      lang: SQL
+      caption:
+        pt: 'Voltam, nesta ordem: 104, 102, 101, 105 e 103.'
+        en: 'They come back in this order: 104, 102, 101, 105 and 103.'
+    - text:
+        pt: "Sem dizer nada, a ordem é **crescente**: números do menor para o maior, datas da mais antiga para a mais nova. Para inverter, escreva `DESC` depois da coluna. Texto é comparado letra por letra, da esquerda para a direita. Por isso, guardado como texto, `'10'` vem antes de `'9'`."
+        en: "If you say nothing, the order is **ascending**: numbers from lowest to highest, dates from oldest to newest. To reverse it, write `DESC` after the column. Text is compared character by character, from left to right. That is why, stored as text, `'10'` comes before `'9'`."
+    - check:
+        id: sql-ordenar-limitar-demorado-primeiro
+        type: multiple-choice
+        difficulty: 1
+        prompt:
+          pt: Qual linha põe o chamado mais demorado no topo da lista?
+          en: Which line puts the ticket that takes longest at the top of the list?
+        options:
+          - id: desc
+            correct: true
+            code: ORDER BY minutos DESC
+          - id: padrao
+            code: ORDER BY minutos
+            feedback:
+              pt: Sem DESC a ordem é crescente, então o mais rápido fica no topo.
+              en: Without DESC the order is ascending, so the quickest one goes on top.
+          - id: desc-antes
+            code: ORDER BY DESC minutos
+            feedback:
+              pt: O DESC vem depois da coluna que ele inverte. Antes dela, dá erro de sintaxe.
+              en: DESC goes after the column it reverses. Before it, you get a syntax error.
+        explanation:
+          pt: DESC vem de "descending", decrescente. Escrito depois da coluna, põe os maiores valores primeiro.
+          en: DESC is short for descending. Written after the column, it puts the highest values first.
+    - heading: { pt: Quando há empate, en: When there is a tie }
+    - text:
+        pt: 'Os chamados 101 e 104 têm prioridade 1. Se você ordenar só por `prioridade`, qual vem antes? O banco não promete nada. Para decidir, dê uma segunda coluna. Ela só é usada **dentro do empate** da primeira.'
+        en: 'Tickets 101 and 104 both have priority 1. If you sort only by `prioridade`, which comes first? The database promises nothing. To decide, give it a second column. It is only used **inside a tie** in the first one.'
+    - code: |-
+        SELECT id, prioridade, minutos
+        FROM chamados
+        ORDER BY prioridade, minutos;
+      lang: SQL
+      caption:
+        pt: 'Urgentes primeiro e, entre eles, o mais rápido: 104, 101, 105, 103 e 102.'
+        en: 'Urgent ones first and, among them, the quickest: 104, 101, 105, 103 and 102.'
+    - warning:
+        pt: 'O `DESC` vale só para a coluna logo antes dele. Em `ORDER BY prioridade, minutos DESC`, a prioridade continua crescente. Para inverter as duas, escreva `DESC` nas duas.'
+        en: '`DESC` only applies to the column right before it. In `ORDER BY prioridade, minutos DESC`, the priority is still ascending. To reverse both, write `DESC` on both.'
+    - check:
+        id: sql-ordenar-limitar-desc-segunda
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: Em que ordem os ids aparecem, de cima para baixo?
+          en: In which order do the ids show up, from top to bottom?
+        code: |-
+          -- id  | prioridade | minutos
+          -- 101 | 1          | 25
+          -- 102 | 3          | 10
+          -- 103 | 2          | 40
+          -- 104 | 1          | 5
+          -- 105 | 2          | 30
+          SELECT id
+          FROM chamados
+          ORDER BY prioridade, minutos DESC;
+        options:
+          - id: so-minutos-desc
+            correct: true
+            code: 101, 104, 103, 105, 102
+          - id: tudo-crescente
+            code: 104, 101, 105, 103, 102
+            feedback:
+              pt: Assim seria sem o DESC. Ele faz o mais demorado vir antes dentro de cada prioridade.
+              en: That is the order without DESC. It makes the longest one come first inside each priority.
+          - id: tudo-decrescente
+            code: 102, 103, 105, 101, 104
+            feedback:
+              pt: Isso exige DESC nas duas colunas. Aqui a prioridade continua do 1 para o 3.
+              en: That needs DESC on both columns. Here the priority still goes from 1 to 3.
+        explanation:
+          pt: Primeiro as prioridades 1, 2 e 3. Dentro da 1, 25 minutos vem antes de 5. Dentro da 2, 40 vem antes de 30.
+          en: First, priorities 1, 2 and 3. Inside 1, 25 minutes comes before 5. Inside 2, 40 comes before 30.
+    - heading: { pt: Só os primeiros, en: Only the first ones }
+    - text:
+        pt: 'O `LIMIT 3` devolve no máximo três linhas. Ele age **por último**, depois da ordenação. "Os três que atendo agora" quer dizer ordenar e então cortar.'
+        en: '`LIMIT 3` returns at most three rows. It acts **last**, after the sorting. "The three I handle now" means sort, then cut.'
+    - code: |-
+        SELECT id, titulo
+        FROM chamados
+        ORDER BY prioridade, minutos
+        LIMIT 3;
+      lang: SQL
+      caption:
+        pt: 'Voltam os chamados 104, 101 e 105.'
+        en: 'Tickets 104, 101 and 105 come back.'
+    - warning:
+        pt: 'Um `LIMIT` sem `ORDER BY` devolve três linhas quaisquer. Hoje pode até parecer certo e amanhã mudar, sem nenhum erro na tela.'
+        en: 'A `LIMIT` without `ORDER BY` returns any three rows. It may even look right today and change tomorrow, with no error on the screen.'
+    - tip:
+        pt: 'O `LIMIT` existe no SQLite, no PostgreSQL e no MySQL. No SQL Server, o mesmo pedido se escreve no começo: `SELECT TOP 3 id, titulo ... ORDER BY prioridade`.'
+        en: '`LIMIT` exists in SQLite, PostgreSQL and MySQL. In SQL Server, the same request goes at the start: `SELECT TOP 3 id, titulo ... ORDER BY prioridade`.'
+  practice:
+    - id: sql-ordenar-limitar-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete: os chamados em ordem de tempo, com o mais demorado primeiro.'
+        en: 'Fill in: the tickets sorted by time, with the longest one first.'
+      code: |-
+        SELECT titulo, minutos
+        FROM chamados
+        [[1]] minutos [[2]];
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [ORDER BY]
+          near:
+            - answer: GROUP BY
+              feedback:
+                pt: GROUP BY junta linhas em grupos. Para ordenar, use ORDER BY.
+                en: GROUP BY gathers rows into groups. To sort, use ORDER BY.
+            - answer: SORT BY
+              feedback:
+                pt: A ideia é essa, mas em SQL a palavra é ORDER BY.
+                en: That is the idea, but in SQL the words are ORDER BY.
+            - answer: ORDER
+              feedback:
+                pt: Quase. Falta o BY.
+                en: Almost. The BY is missing.
+        - id: '2'
+          accept: [DESC]
+          near:
+            - answer: ASC
+              feedback:
+                pt: ASC é a ordem crescente, que põe o mais rápido no topo. Para o mais demorado, DESC.
+                en: ASC is ascending order, which puts the quickest one on top. For the longest, DESC.
+      wrongFeedback:
+        pt: Primeiro as duas palavras que ordenam, depois a que inverte a direção.
+        en: First the two words that sort, then the one that reverses the direction.
+      explanation:
+        pt: ORDER BY escolhe a coluna que manda na ordem. DESC inverte, do maior para o menor.
+        en: ORDER BY picks the column that rules the order. DESC reverses it, from highest to lowest.
+    - id: sql-ordenar-limitar-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte a consulta que mostra o chamado de prioridade 2 mais rápido de resolver.
+        en: Build the query that shows the priority 2 ticket that is quickest to solve.
+      lines:
+        - SELECT id, titulo
+        - FROM chamados
+        - WHERE prioridade = 2
+        - ORDER BY minutos
+        - LIMIT 1;
+      wrongFeedback:
+        pt: Primeiro filtre, depois ordene o que sobrou e só então corte.
+        en: Filter first, then sort what is left, and only then cut.
+      explanation:
+        pt: O WHERE deixa os chamados 103 e 105. Em ordem de minutos, o 105 vem primeiro, e o LIMIT 1 fica só com ele.
+        en: WHERE leaves tickets 103 and 105. Sorted by minutes, 105 comes first, and LIMIT 1 keeps only that one.
+    - id: sql-ordenar-limitar-pares
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada pedido ao final da consulta que responde a ele.
+        en: Match each request with the end of the query that answers it.
+      pairs:
+        - id: urgentes
+          left:
+            {
+              text:
+                {
+                  pt: 'Do mais urgente (1) ao menos urgente (3)',
+                  en: 'From most urgent (1) to least urgent (3)',
+                },
+            }
+          right: { code: ORDER BY prioridade }
+          feedback:
+            pt: O urgente é o número 1, o menor. A ordem crescente já o põe no topo.
+            en: Urgent is number 1, the lowest. Ascending order already puts it on top.
+        - id: menos-urgentes
+          left:
+            {
+              text:
+                { pt: 'Do menos urgente ao mais urgente', en: 'From least urgent to most urgent' },
+            }
+          right: { code: ORDER BY prioridade DESC }
+          feedback:
+            pt: Começar pelo 3 é a ordem decrescente da prioridade.
+            en: Starting with 3 is the descending order of priority.
+        - id: um-so
+          left: { text: { pt: Só o chamado mais demorado, en: Only the ticket that takes longest } }
+          right: { code: ORDER BY minutos DESC LIMIT 1 }
+          feedback:
+            pt: Um chamado só pede LIMIT 1, com o mais demorado no topo.
+            en: A single ticket calls for LIMIT 1, with the longest one on top.
+        - id: tres-rapidos
+          left: { text: { pt: Os três mais rápidos, en: The three quickest ones } }
+          right: { code: ORDER BY minutos LIMIT 3 }
+          feedback:
+            pt: Os mais rápidos têm menos minutos, então a ordem é crescente, com corte em 3.
+            en: The quickest have fewer minutes, so the order is ascending, cut at 3.
+      explanation:
+        pt: Pergunte sempre duas coisas. Qual valor deve ficar no topo, o maior ou o menor? E quantas linhas eu quero?
+        en: Always ask two things. Which value should be on top, the highest or the lowest? And how many rows do I want?
+    - id: sql-ordenar-limitar-prever-limit
+      type: predict-output
+      difficulty: 3
+      prompt:
+        pt: Quais ids a consulta devolve?
+        en: Which ids does the query return?
+      code: |-
+        -- id  | prioridade | minutos
+        -- 101 | 1          | 25
+        -- 102 | 3          | 10
+        -- 103 | 2          | 40
+        -- 104 | 1          | 5
+        -- 105 | 2          | 30
+        SELECT id
+        FROM chamados
+        WHERE prioridade > 1
+        ORDER BY minutos
+        LIMIT 2;
+      options:
+        - id: certo
+          correct: true
+          code: 102, 105
+        - id: corta-antes
+          code: 102, 103
+          feedback:
+            pt: Essas são as duas primeiras linhas da tabela que passam no WHERE. O LIMIT corta depois de ordenar, não antes.
+            en: Those are the first two rows of the table that pass the WHERE. LIMIT cuts after the sorting, not before.
+        - id: sem-where
+          code: 104, 102
+          feedback:
+            pt: O 104 é o mais rápido de todos, mas tem prioridade 1. O WHERE já o tirou.
+            en: 104 is the quickest of all, but its priority is 1. WHERE has already removed it.
+        - id: decrescente
+          code: 103, 105
+          feedback:
+            pt: Esses são os dois mais demorados. Sem DESC, a ordem é do menor para o maior.
+            en: Those are the two longest ones. Without DESC, the order goes from lowest to highest.
+      explanation:
+        pt: O WHERE deixa 102, 103 e 105. Em ordem crescente de minutos ficam 102 (10), 105 (30) e 103 (40). O LIMIT 2 guarda os dois primeiros.
+        en: WHERE leaves 102, 103 and 105. In ascending order of minutes they are 102 (10), 105 (30) and 103 (40). LIMIT 2 keeps the first two.
+    - id: sql-ordenar-limitar-numero-texto
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: "A coluna `patrimonio` foi criada como texto e guarda `'9'`, `'10'` e `'100'`. Em que ordem eles vêm com `ORDER BY patrimonio`?"
+        en: "The `patrimonio` (asset tag) column was created as text and holds `'9'`, `'10'` and `'100'`. In which order do they come with `ORDER BY patrimonio`?"
+      options:
+        - id: texto
+          correct: true
+          code: "'10', '100', '9'"
+        - id: numero
+          code: "'9', '10', '100'"
+          feedback:
+            pt: Essa é a ordem dos números. Como a coluna é texto, o banco compara o primeiro caractere, e "1" vem antes de "9".
+            en: That is the numeric order. Since the column is text, the database compares the first character, and "1" comes before "9".
+        - id: tamanho
+          code: "'100', '10', '9'"
+          feedback:
+            pt: Em texto, "10" é o começo de "100", e o mais curto vem antes.
+            en: As text, "10" is the start of "100", and the shorter one comes first.
+      explanation:
+        pt: Texto se ordena como em um dicionário, caractere por caractere. Se a lista sai em ordem estranha, veja se a coluna de números não foi criada como texto.
+        en: Text is sorted like in a dictionary, character by character. If a list comes out in a strange order, check whether a column of numbers was created as text.
+    - id: sql-ordenar-limitar-bug-direcao
+      type: find-bug
+      difficulty: 3
+      aiGenerated: true
+      prompt:
+        pt: 'Uma IA escreveu esta consulta. O pedido era: "3 chamados de 10 minutos ou mais, os urgentes primeiro e, no empate, o mais demorado antes". O resultado começa com a troca de mouse, de prioridade 3. Qual linha tem o erro?'
+        en: 'An AI wrote this query. The request was: "3 tickets of 10 minutes or more, urgent ones first and, in a tie, the longest one before". The result starts with the mouse replacement, priority 3. Which line has the mistake?'
+      code: |-
+        SELECT id, titulo
+        FROM chamados
+        WHERE minutos >= 10
+        ORDER BY prioridade DESC, minutos
+        LIMIT 3;
+      bugLine: 4
+      fix: ORDER BY prioridade, minutos DESC
+      lineFeedback:
+        '3':
+          pt: O filtro está certo. "10 minutos ou mais" inclui o 10.
+          en: The filter is right. "10 minutes or more" includes 10.
+        '5':
+          pt: O corte está certo. O problema é quem chegou ao topo antes dele.
+          en: The cut is right. The problem is who got to the top before it.
+      wrongFeedback:
+        pt: Esta linha está certa. Compare a direção de cada coluna com o pedido.
+        en: This line is right. Compare the direction of each column with the request.
+      explanation:
+        pt: O DESC ficou na coluna errada. A prioridade urgente é 1, então ela pede ordem crescente. Quem precisa de DESC são os minutos.
+        en: DESC is on the wrong column. The urgent priority is 1, so it needs ascending order. The minutes are what needs DESC.
+    - id: sql-ordenar-limitar-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega roda `SELECT * FROM chamados LIMIT 5;` toda manhã e chama o resultado de "os 5 chamados mais recentes". A tabela tem a coluna `aberto_em`. O que você diz a ele?'
+        en: 'A colleague runs `SELECT * FROM chamados LIMIT 5;` every morning and calls the result "the 5 latest tickets". The table has an `aberto_em` (opened at) column. What do you tell him?'
+      modelAnswer:
+        pt: 'Sem ORDER BY, o banco devolve cinco linhas quaisquer. Pode coincidir com o que você espera, mas nada garante. Para os mais recentes, ordene pela data de abertura, da mais nova para a mais antiga, e depois corte: `SELECT * FROM chamados ORDER BY aberto_em DESC LIMIT 5;`'
+        en: 'Without ORDER BY, the database returns any five rows. It may match what you expect, but nothing guarantees it. For the latest ones, sort by the opening date, newest to oldest, and then cut: `SELECT * FROM chamados ORDER BY aberto_em DESC LIMIT 5;`'
+      rubric:
+        - pt: Diz que, sem ORDER BY, a ordem não é garantida
+          en: Says that, without ORDER BY, the order is not guaranteed
+        - pt: Propõe ordenar por aberto_em com DESC
+          en: Suggests sorting by aberto_em with DESC
+        - pt: Mantém o LIMIT depois da ordenação
+          en: Keeps the LIMIT after the sorting
+      explanation:
+        pt: Uma consulta que "sempre funcionou" por coincidência é difícil de notar. Vale mais dizer a ordem do que confiar nela.
+        en: A query that "always worked" by coincidence is hard to notice. It is better to state the order than to trust it.
+    - id: sql-ordenar-limitar-disco-servidores
+      type: type-command
+      shell: SQL
+      difficulty: 3
+      prompt:
+        pt: 'Outra tabela: `servidores`, com as colunas `nome` e `livre_gb`. Escreva, em uma linha, a consulta que mostra só o nome dos 3 servidores com **menos** espaço livre.'
+        en: 'Another table: `servidores` (servers), with the columns `nome` (name) and `livre_gb` (free GB). Write, in one line, the query that shows only the name of the 3 servers with the **least** free space.'
+      accept:
+        - SELECT nome FROM servidores ORDER BY livre_gb LIMIT 3;
+        - SELECT nome FROM servidores ORDER BY livre_gb LIMIT 3
+        - SELECT nome FROM servidores ORDER BY livre_gb ASC LIMIT 3;
+        - SELECT nome FROM servidores ORDER BY livre_gb ASC LIMIT 3
+        - select nome from servidores order by livre_gb limit 3;
+        - select nome from servidores order by livre_gb limit 3
+        - select nome from servidores order by livre_gb asc limit 3;
+        - select nome from servidores order by livre_gb asc limit 3
+      near:
+        - answer: SELECT nome FROM servidores ORDER BY livre_gb DESC LIMIT 3;
+          feedback:
+            pt: Com DESC vêm os servidores com mais espaço. Os que preocupam têm o menor valor.
+            en: With DESC you get the servers with the most space. The worrying ones have the lowest value.
+        - answer: SELECT nome FROM servidores LIMIT 3;
+          feedback:
+            pt: Sem ORDER BY, vêm três servidores quaisquer.
+            en: Without ORDER BY, you get any three servers.
+        - answer: SELECT nome, livre_gb FROM servidores ORDER BY livre_gb LIMIT 3;
+          feedback:
+            pt: A ordem e o corte estão certos. O pedido era só o nome, e dá para ordenar por uma coluna que não aparece.
+            en: The order and the cut are right. The request was only the name, and you can sort by a column that is not shown.
+      wrongFeedback:
+        pt: 'Siga a ordem: SELECT, FROM, ORDER BY e LIMIT. O menor espaço fica no topo na ordem padrão.'
+        en: 'Follow the order: SELECT, FROM, ORDER BY and LIMIT. The least space comes on top in the default order.'
+      explanation:
+        pt: Menos espaço é o menor valor, então a ordem crescente resolve. Repare que a coluna usada para ordenar não precisa estar no SELECT.
+        en: Least space is the lowest value, so ascending order does it. Notice that the column used for sorting does not have to be in the SELECT.
+    - id: sql-ordenar-limitar-troca-notebooks
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'A tabela `notebooks` tem `andar` e `comprado_em`. O pedido: "agrupe por andar, começando pelo mais alto, e em cada andar mostre primeiro os mais velhos". Qual ordem usar?'
+        en: 'The `notebooks` table has `andar` (floor) and `comprado_em` (bought on). The request: "keep each floor together, starting with the highest one, and on each floor show the oldest first". Which order do you use?'
+      options:
+        - id: certo
+          correct: true
+          code: ORDER BY andar DESC, comprado_em
+        - id: data-antes
+          code: ORDER BY comprado_em, andar DESC
+          feedback:
+            pt: Aqui a data manda, e os andares ficam misturados. A primeira coluna é a que agrupa.
+            en: Here the date rules, and the floors get mixed. The first column is the one that keeps things together.
+        - id: desc-trocado
+          code: ORDER BY andar, comprado_em DESC
+          feedback:
+            pt: Começa pelo andar mais baixo e mostra os mais novos antes. As duas direções estão trocadas.
+            en: It starts with the lowest floor and shows the newest first. Both directions are swapped.
+        - id: desc-nos-dois
+          code: ORDER BY andar DESC, comprado_em DESC
+          feedback:
+            pt: O andar está certo, mas com DESC a compra mais recente vem antes. O mais velho tem a menor data.
+            en: The floor is right, but with DESC the latest purchase comes first. The oldest has the lowest date.
+      explanation:
+        pt: O andar vem primeiro porque manda no agrupamento, e o mais alto pede DESC. O mais velho é a data mais antiga, que já vem antes na ordem crescente.
+        en: The floor comes first because it rules the grouping, and the highest one calls for DESC. The oldest is the earliest date, which already comes first in ascending order.
+  takeaways:
+    - pt: ORDER BY é crescente por padrão. DESC inverte só a coluna que vem logo antes.
+      en: ORDER BY is ascending by default. DESC reverses only the column right before it.
+    - pt: A segunda coluna do ORDER BY decide os empates da primeira.
+      en: The second column in ORDER BY settles the ties in the first.
+    - pt: LIMIT sem ORDER BY devolve linhas quaisquer. Primeiro ordene, depois corte.
+      en: LIMIT without ORDER BY returns any rows. Sort first, then cut.
+
+- id: sql-contar-agrupar
+  topic: sql
+  level: 2
+  group: { pt: Consultar dados, en: Querying data }
+  title:
+    pt: Contar e resumir com COUNT e GROUP BY
+    en: Count and summarize with COUNT and GROUP BY
+  summary:
+    pt: Transforme centenas de linhas em um resumo por sala, tipo ou pessoa.
+    en: Turn hundreds of rows into a summary by room, type or person.
+  objectives:
+    - pt: Contar linhas e calcular soma, média, menor e maior valor
+      en: Count rows and work out the sum, average, lowest and highest value
+    - pt: Fazer um resumo por categoria com GROUP BY
+      en: Make a summary by category with GROUP BY
+    - pt: Escolher entre WHERE e HAVING para filtrar
+      en: Choose between WHERE and HAVING to filter
+  intro:
+    pt: 'Sexta à tarde, a coordenação pergunta: "quais salas mais abriram chamados neste mês, e quanto tempo isso tomou?". Ninguém quer ler 300 linhas. A resposta cabe em uma tabela de cinco, e o banco monta essa tabela para você.'
+    en: 'On Friday afternoon, the coordinator asks: "which rooms opened the most tickets this month, and how much time did that take?". Nobody wants to read 300 rows. The answer fits in a table of five, and the database builds that table for you.'
+  content:
+    - heading: { pt: Muitas linhas viram uma, en: Many rows become one }
+    - text:
+        pt: 'Veja os `chamados` de um dia. O 6 ainda está aberto, por isso não tem tempo anotado.'
+        en: 'Here are the `chamados` (tickets) of one day. Number 6 is still open, so it has no time written down.'
+    - table:
+        head: [id, sala, tipo, minutos]
+        rows:
+          - ['1', '201', rede, '30']
+          - ['2', '105', impressora, '20']
+          - ['3', '201', rede, '50']
+          - ['4', '310', senha, '5']
+          - ['5', '201', senha, '10']
+          - ['6', '105', rede, 'NULL']
+    - code: |-
+        SELECT COUNT(*) AS total,
+               SUM(minutos) AS tempo,
+               AVG(minutos) AS media
+        FROM chamados;
+      lang: SQL
+      caption:
+        pt: 'Volta uma linha só: total 6, tempo 115 e média 23.'
+        en: 'A single row comes back: total 6, tempo (time) 115 and media (average) 23.'
+    - text:
+        pt: '`COUNT` conta, `SUM` soma, `AVG` calcula a média, e `MIN` e `MAX` acham o menor e o maior. São **funções de agregação**: recebem muitas linhas e devolvem um valor. O `AS` dá um nome à coluna do resultado.'
+        en: '`COUNT` counts, `SUM` adds up, `AVG` works out the average, and `MIN` and `MAX` find the lowest and the highest. They are **aggregate functions**: they take many rows and return one value. `AS` gives a name to the column in the result.'
+    - warning:
+        pt: '`COUNT(*)` conta linhas. `COUNT(minutos)` conta só as linhas em que `minutos` tem valor. `SUM` e `AVG` também pulam o `NULL`: a média acima foi 115 dividido por 5, não por 6.'
+        en: '`COUNT(*)` counts rows. `COUNT(minutos)` counts only the rows where `minutos` has a value. `SUM` and `AVG` also skip `NULL`: the average above was 115 divided by 5, not by 6.'
+    - check:
+        id: sql-contar-agrupar-linhas-ou-valores
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: 'Na tabela acima, a sala 105 tem os chamados 2 e 6. O que esta consulta devolve?'
+          en: 'In the table above, room 105 has tickets 2 and 6. What does this query return?'
+        code: |-
+          SELECT COUNT(*) AS a, COUNT(minutos) AS b
+          FROM chamados
+          WHERE sala = 105;
+        options:
+          - id: dois-um
+            correct: true
+            code: a = 2, b = 1
+          - id: dois-dois
+            code: a = 2, b = 2
+            feedback:
+              pt: O chamado 6 não tem minutos. COUNT(minutos) pula essa linha.
+              en: Ticket 6 has no minutes. COUNT(minutos) skips that row.
+          - id: tabela-toda
+            code: a = 6, b = 5
+            feedback:
+              pt: Essa é a conta da tabela inteira. O WHERE deixou só a sala 105.
+              en: That is the count for the whole table. WHERE left only room 105.
+        explanation:
+          pt: São duas linhas da sala 105, e só uma tem o tempo preenchido.
+          en: There are two rows for room 105, and only one has the time filled in.
+    - heading: { pt: Um resumo para cada sala, en: One summary per room }
+    - text:
+        pt: 'Com `GROUP BY sala`, o banco junta as linhas da mesma sala em um grupo e faz a conta **uma vez por grupo**. Sai uma linha para cada sala.'
+        en: 'With `GROUP BY sala`, the database gathers the rows of the same room into a group and does the math **once per group**. One row comes out for each room.'
+    - code: |-
+        SELECT sala, COUNT(*) AS total
+        FROM chamados
+        GROUP BY sala
+        ORDER BY total DESC;
+      lang: SQL
+      caption:
+        pt: 'Sala 201 com 3, sala 105 com 2 e sala 310 com 1.'
+        en: 'Room 201 with 3, room 105 with 2 and room 310 with 1.'
+    - text:
+        pt: 'Cada grupo vira uma linha só. Por isso, toda coluna do `SELECT` precisa estar no `GROUP BY` ou dentro de uma função. Se você pedir `tipo` solto, a sala 201 tem `rede` e `senha`: qual dos dois mostrar? PostgreSQL e SQL Server recusam a consulta. O SQLite aceita e mostra um deles, sem avisar.'
+        en: 'Each group becomes a single row. So every column in the `SELECT` must be in the `GROUP BY` or inside a function. If you ask for `tipo` on its own, room 201 has both `rede` (network) and `senha` (password): which one should it show? PostgreSQL and SQL Server refuse the query. SQLite accepts it and shows one of them, with no warning.'
+    - check:
+        id: sql-contar-agrupar-coluna-solta
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: Qual destas consultas o PostgreSQL recusa?
+          en: Which of these queries does PostgreSQL refuse?
+        options:
+          - id: solta
+            correct: true
+            code: SELECT sala, tipo, COUNT(*) FROM chamados GROUP BY sala;
+          - id: uma-coluna
+            code: SELECT sala, COUNT(*) FROM chamados GROUP BY sala;
+            feedback:
+              pt: Esta vale. A sala está no GROUP BY e o resto está dentro de uma função.
+              en: This one is valid. The room is in the GROUP BY and the rest is inside a function.
+          - id: duas-colunas
+            code: SELECT sala, tipo, COUNT(*) FROM chamados GROUP BY sala, tipo;
+            feedback:
+              pt: Esta vale. As duas colunas estão no GROUP BY, e sai uma linha para cada par de sala e tipo.
+              en: This one is valid. Both columns are in the GROUP BY, and you get one row for each pair of room and type.
+          - id: so-funcao
+            code: SELECT tipo, MAX(minutos) FROM chamados GROUP BY tipo;
+            feedback:
+              pt: Esta vale. O tipo está no GROUP BY e os minutos estão dentro do MAX.
+              en: This one is valid. The type is in the GROUP BY and the minutes are inside MAX.
+        explanation:
+          pt: O tipo aparece no SELECT, mas não está no GROUP BY nem dentro de uma função. Com vários tipos na mesma sala, não há um valor certo para mostrar.
+          en: The type is in the SELECT, but it is neither in the GROUP BY nor inside a function. With several types in the same room, there is no right value to show.
+    - heading: { pt: Filtrar antes ou depois da conta, en: Filter before or after the math }
+    - text:
+        pt: 'O `WHERE` filtra **linhas**, antes de agrupar. O `HAVING` filtra **grupos**, depois da conta. "Só chamados de rede" fala de linhas. "Só salas com mais de um chamado" fala de grupos.'
+        en: '`WHERE` filters **rows**, before grouping. `HAVING` filters **groups**, after the math. "Only network tickets" is about rows. "Only rooms with more than one ticket" is about groups.'
+    - code: |-
+        SELECT sala, COUNT(*) AS total
+        FROM chamados
+        WHERE tipo = 'rede'
+        GROUP BY sala
+        HAVING COUNT(*) > 1;
+      lang: SQL
+      caption:
+        pt: 'Dos três chamados de rede, dois são da sala 201 e um é da 105. Só a 201 volta.'
+        en: 'Of the three network tickets, two are from room 201 and one from 105. Only 201 comes back.'
+    - check:
+        id: sql-contar-agrupar-vf-where-count
+        type: true-false
+        difficulty: 3
+        prompt:
+          pt: 'Verdadeiro ou falso: `WHERE COUNT(*) > 1` deixa só as salas com mais de um chamado.'
+          en: 'True or false: `WHERE COUNT(*) > 1` keeps only the rooms with more than one ticket.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Essa condição dá erro, porque o WHERE não conhece a contagem.
+          en: It is false. That condition gives an error, because WHERE does not know the count.
+        justifications:
+          - id: antes
+            correct: true
+            text:
+              pt: O WHERE age antes de existirem grupos para contar
+              en: WHERE acts before there are groups to count
+          - id: falta-group
+            text:
+              pt: Falta o GROUP BY. Com ele, o WHERE passa a aceitar COUNT
+              en: The GROUP BY is missing. With it, WHERE starts accepting COUNT
+            feedback:
+              pt: Mesmo com GROUP BY dá erro. Quem filtra pela contagem é o HAVING.
+              en: Even with GROUP BY it gives an error. HAVING is what filters by the count.
+          - id: so-select
+            text:
+              pt: COUNT só pode aparecer no SELECT
+              en: COUNT can only appear in the SELECT
+            feedback:
+              pt: COUNT também funciona no HAVING e no ORDER BY, que agem depois dos grupos.
+              en: COUNT also works in HAVING and ORDER BY, which act after the groups.
+        explanation:
+          pt: O WHERE olha uma linha por vez, e uma linha sozinha não sabe quantas são. Depois do GROUP BY, o HAVING já tem a contagem de cada grupo.
+          en: WHERE looks at one row at a time, and a single row does not know how many there are. After GROUP BY, HAVING already has the count of each group.
+    - tip:
+        pt: 'Leia a consulta na ordem em que ela é resolvida: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`, `LIMIT`. Cada etapa só enxerga o que a anterior deixou passar.'
+        en: 'Read the query in the order it is worked out: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`, `LIMIT`. Each step only sees what the previous one let through.'
+  practice:
+    - id: sql-contar-agrupar-pares-funcoes
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada pergunta sobre os chamados à função que responde.
+        en: Match each question about the tickets with the function that answers it.
+      pairs:
+        - id: quantos
+          left: { text: { pt: 'Quantos chamados existem?', en: 'How many tickets are there?' } }
+          right: { code: COUNT(*) }
+          feedback:
+            pt: '"Quantos" é contagem de linhas.'
+            en: '"How many" is a count of rows.'
+        - id: juntos
+          left:
+            {
+              text:
+                {
+                  pt: 'Quanto tempo todos tomaram, juntos?',
+                  en: 'How much time did they all take together?',
+                },
+            }
+          right: { code: SUM(minutos) }
+          feedback:
+            pt: Juntar os tempos é somar.
+            en: Putting the times together means adding them up.
+        - id: tipico
+          left:
+            {
+              text:
+                {
+                  pt: 'Quanto dura um chamado, em média?',
+                  en: 'How long does a ticket take on average?',
+                },
+            }
+          right: { code: AVG(minutos) }
+          feedback:
+            pt: Média, em inglês, é "average". Daí o AVG.
+            en: AVG is short for average.
+        - id: pior
+          left:
+            {
+              text:
+                { pt: 'Quanto durou o mais demorado?', en: 'How long did the longest one take?' },
+            }
+          right: { code: MAX(minutos) }
+          feedback:
+            pt: O mais demorado tem o maior valor de minutos.
+            en: The longest one has the highest number of minutes.
+      explanation:
+        pt: Antes de escrever, diga a pergunta em voz alta. "Quantos", "juntos", "em média" e "o maior" já apontam a função.
+        en: Before writing, say the question out loud. "How many", "together", "on average" and "the longest" already point to the function.
+    - id: sql-contar-agrupar-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete: o tempo total gasto com cada tipo de chamado.'
+        en: 'Fill in: the total time spent on each type of ticket.'
+      code: |-
+        SELECT tipo, [[1]](minutos) AS tempo
+        FROM chamados
+        [[2]] tipo;
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [SUM]
+          near:
+            - answer: COUNT
+              feedback:
+                pt: COUNT diria quantos chamados têm tempo anotado. Para o tempo total, some.
+                en: COUNT would say how many tickets have a time. For the total time, add them up.
+            - answer: AVG
+              feedback:
+                pt: AVG daria a média de cada tipo. O pedido é o total.
+                en: AVG would give the average of each type. The request is the total.
+        - id: '2'
+          accept: [GROUP BY]
+          near:
+            - answer: ORDER BY
+              feedback:
+                pt: ORDER BY só ordena. "Para cada tipo" pede um grupo por tipo.
+                en: ORDER BY only sorts. "For each type" calls for one group per type.
+            - answer: WHERE
+              feedback:
+                pt: WHERE filtra linhas e precisa de uma condição. Aqui você quer agrupar.
+                en: WHERE filters rows and needs a condition. Here you want to group.
+      wrongFeedback:
+        pt: Falta a função que soma ou a cláusula que cria um grupo por tipo.
+        en: The function that adds up or the clause that makes one group per type is missing.
+      explanation:
+        pt: '"Cada tipo" vira GROUP BY tipo, e "tempo total" vira SUM(minutos). Essa tradução serve para quase todo relatório.'
+        en: '"Each type" becomes GROUP BY tipo, and "total time" becomes SUM(minutos). That translation works for almost every report.'
+    - id: sql-contar-agrupar-prever-tipos
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O que a consulta devolve, de cima para baixo?
+        en: What does the query return, from top to bottom?
+      code: |-
+        -- id | tipo       | minutos
+        -- 1  | rede       | 30
+        -- 2  | impressora | 20
+        -- 3  | rede       | 50
+        -- 4  | senha      | 5
+        -- 5  | senha      | 10
+        -- 6  | rede       | NULL
+        SELECT tipo, COUNT(*) AS total
+        FROM chamados
+        GROUP BY tipo
+        ORDER BY total;
+      options:
+        - id: certo
+          correct: true
+          code: impressora 1, senha 2, rede 3
+        - id: decrescente
+          code: rede 3, senha 2, impressora 1
+          feedback:
+            pt: As contas estão certas, mas sem DESC a menor contagem vem antes.
+            en: The counts are right, but without DESC the lowest count comes first.
+        - id: pula-null
+          code: impressora 1, rede 2, senha 2
+          feedback:
+            pt: COUNT(*) conta a linha 6 mesmo sem minutos. Só COUNT(minutos) a pularia.
+            en: COUNT(*) counts row 6 even with no minutes. Only COUNT(minutos) would skip it.
+      explanation:
+        pt: São três tipos, então saem três linhas. O asterisco conta linhas, com ou sem NULL, e a ordem padrão é crescente.
+        en: There are three types, so three rows come out. The asterisk counts rows, with or without NULL, and the default order is ascending.
+    - id: sql-contar-agrupar-where-ou-having
+      type: multiple-choice
+      difficulty: 2
+      prompt:
+        pt: Qual destes pedidos precisa de HAVING?
+        en: Which of these requests needs HAVING?
+      options:
+        - id: grupos
+          correct: true
+          text:
+            pt: Os tipos que tiveram mais de 5 chamados
+            en: The types that had more than 5 tickets
+        - id: linhas
+          text:
+            pt: Os chamados que levaram mais de 5 minutos
+            en: The tickets that took more than 5 minutes
+          feedback:
+            pt: Cada chamado tem os seus minutos na própria linha. O WHERE dá conta.
+            en: Each ticket has its minutes in its own row. WHERE can handle it.
+        - id: sala
+          text:
+            pt: A quantidade de chamados da sala 201
+            en: The number of tickets from room 201
+          feedback:
+            pt: Filtre as linhas da sala 201 com WHERE e depois conte.
+            en: Filter the rows of room 201 with WHERE and then count.
+        - id: ordem
+          text:
+            pt: Os tipos, do que tem mais chamados ao que tem menos
+            en: The types, from the one with the most tickets to the fewest
+          feedback:
+            pt: Isso é ordem, então é ORDER BY. Nenhum grupo fica de fora.
+            en: That is about order, so it is ORDER BY. No group is left out.
+      explanation:
+        pt: A pergunta que decide é "dá para saber olhando uma linha só?". Se dá, é WHERE. Se depende da conta do grupo, é HAVING.
+        en: The question that decides is "can I tell by looking at a single row?". If so, it is WHERE. If it depends on the math of the group, it is HAVING.
+    - id: sql-contar-agrupar-montar
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: Sem contar os chamados de senha, monte a lista das salas que tomaram mais de 30 minutos no total, da que mais tomou tempo para a que menos tomou.
+        en: Leaving out the password tickets, build the list of rooms that took more than 30 minutes in total, from the most time to the least.
+      lines:
+        - SELECT sala, SUM(minutos) AS tempo
+        - FROM chamados
+        - WHERE tipo <> 'senha'
+        - GROUP BY sala
+        - HAVING SUM(minutos) > 30
+        - ORDER BY tempo DESC;
+      wrongFeedback:
+        pt: Filtre as linhas, agrupe, filtre os grupos e ordene no fim.
+        en: Filter the rows, group, filter the groups and sort at the end.
+      explanation:
+        pt: O tipo está em cada linha, por isso vai no WHERE. O total só existe depois de agrupar, por isso vai no HAVING.
+        en: The type is in each row, so it goes in WHERE. The total only exists after grouping, so it goes in HAVING.
+    - id: sql-contar-agrupar-bug-grupo
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A consulta devia mostrar o tempo médio de cada tipo, em três linhas. Ela mostra cinco, com tipos repetidos. A coluna `id` é a chave da tabela. Qual linha tem o erro?'
+        en: 'The query should show the average time of each type, in three rows. It shows five, with repeated types. The `id` column is the key of the table. Which line has the mistake?'
+      code: |-
+        SELECT tipo, AVG(minutos) AS media
+        FROM chamados
+        WHERE minutos IS NOT NULL
+        GROUP BY id
+        ORDER BY media DESC;
+      bugLine: 4
+      fix: GROUP BY tipo
+      lineFeedback:
+        '1':
+          pt: As colunas estão certas. O tipo e a média são o que o pedido quer ver.
+          en: The columns are right. The type and the average are what the request wants to see.
+        '3':
+          pt: Este filtro é dispensável, porque o AVG já pula NULL, mas não repete tipos.
+          en: This filter is not needed, because AVG already skips NULL, but it does not repeat types.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure o que decide quantas linhas saem.
+        en: This line is right. Look for what decides how many rows come out.
+      explanation:
+        pt: Cada id é único, então agrupar por id cria um grupo por chamado, e a "média" é o próprio valor. O número de linhas é sempre o número de grupos.
+        en: Each id is unique, so grouping by id makes one group per ticket, and the "average" is the value itself. The number of rows is always the number of groups.
+    - id: sql-contar-agrupar-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Uma colega testou `SELECT sala, tipo, COUNT(*) FROM chamados GROUP BY sala;` no SQLite e funcionou. No PostgreSQL, a mesma consulta dá erro. Explique por quê e diga como corrigir.'
+        en: 'A colleague tried `SELECT sala, tipo, COUNT(*) FROM chamados GROUP BY sala;` in SQLite and it worked. In PostgreSQL, the same query gives an error. Explain why and say how to fix it.'
+      modelAnswer:
+        pt: 'Sai uma linha por sala, mas uma sala pode ter vários tipos, e não há como escolher um. O SQLite mostra um deles sem avisar, então o resultado parecia certo e não era. O PostgreSQL recusa. Se ela quer a contagem por sala e tipo, use `GROUP BY sala, tipo`. Se quer só por sala, tire `tipo` do SELECT.'
+        en: 'One row comes out per room, but a room can have several types, and there is no way to choose one. SQLite shows one of them with no warning, so the result looked right and was not. PostgreSQL refuses it. If she wants the count by room and type, use `GROUP BY sala, tipo`. If she wants it only by room, take `tipo` out of the SELECT.'
+      rubric:
+        - pt: Explica que um grupo (a sala) pode ter vários tipos e só há uma linha para mostrar
+          en: Explains that a group (the room) can have several types and there is only one row to show
+        - pt: Diz que o SQLite mostra um valor sem avisar, então o resultado não é confiável
+          en: Says that SQLite shows a value with no warning, so the result cannot be trusted
+        - pt: 'Dá uma correção: incluir tipo no GROUP BY ou tirá-lo do SELECT'
+          en: 'Gives a fix: add tipo to the GROUP BY or take it out of the SELECT'
+      explanation:
+        pt: Um erro na tela é melhor do que um número errado no relatório. Aqui, o banco mais rígido foi o que ajudou.
+        en: An error on the screen is better than a wrong number in the report. Here, the stricter database is the one that helped.
+    - id: sql-contar-agrupar-falhas-login
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'Agora uma tabela de acessos. Você procura quem errou a senha 2 vezes ou mais. O que a consulta devolve?'
+        en: 'Now a table of sign-ins. You are looking for whoever got the password wrong 2 or more times. What does the query return?'
+      code: |-
+        -- usuario | resultado
+        -- ana     | ok
+        -- ana     | falha
+        -- bruno   | falha
+        -- bruno   | falha
+        -- bruno   | ok
+        -- caio    | falha
+        SELECT usuario, COUNT(*) AS falhas
+        FROM acessos
+        WHERE resultado = 'falha'
+        GROUP BY usuario
+        HAVING COUNT(*) >= 2;
+      options:
+        - id: so-bruno
+          correct: true
+          code: bruno 2
+        - id: conta-tudo
+          code: ana 2, bruno 3
+          feedback:
+            pt: Essas contagens incluem os acessos "ok". O WHERE os tirou antes de contar.
+            en: Those counts include the "ok" sign-ins. WHERE removed them before counting.
+        - id: sem-having
+          code: ana 1, bruno 2, caio 1
+          feedback:
+            pt: Esse é o resultado antes do HAVING, que tira os grupos com menos de 2.
+            en: That is the result before HAVING, which removes the groups with fewer than 2.
+        - id: bruno-tres
+          code: bruno 3
+          feedback:
+            pt: O bruno tem três linhas, mas uma é "ok" e saiu no WHERE.
+            en: bruno has three rows, but one is "ok" and was removed by WHERE.
+      explanation:
+        pt: O WHERE deixa quatro falhas. Agrupadas, dão ana 1, bruno 2 e caio 1. O HAVING guarda só quem tem 2 ou mais.
+        en: WHERE leaves four failures. Grouped, they give ana 1, bruno 2 and caio 1. HAVING keeps only those with 2 or more.
+    - id: sql-contar-agrupar-modelos
+      type: type-command
+      shell: SQL
+      difficulty: 3
+      prompt:
+        pt: 'A empresa quer saber quantos equipamentos tem de cada modelo. Na tabela `computadores`, a coluna é `modelo`. Escreva, em uma linha, a consulta que mostra o modelo e a quantidade, sem ordenar nem dar apelido.'
+        en: 'The company wants to know how many machines it has of each model. In the `computadores` table, the column is `modelo`. Write, in one line, the query that shows the model and the count, with no sorting and no alias.'
+      accept:
+        - SELECT modelo, COUNT(*) FROM computadores GROUP BY modelo;
+        - SELECT modelo, COUNT(*) FROM computadores GROUP BY modelo
+        - select modelo, count(*) from computadores group by modelo;
+        - select modelo, count(*) from computadores group by modelo
+        - SELECT modelo, COUNT(id) FROM computadores GROUP BY modelo;
+        - SELECT modelo, COUNT(modelo) FROM computadores GROUP BY modelo;
+        - select modelo, count(id) from computadores group by modelo;
+        - SELECT modelo,COUNT(*) FROM computadores GROUP BY modelo;
+      near:
+        - answer: SELECT modelo, COUNT(*) FROM computadores;
+          feedback:
+            pt: Sem GROUP BY, a contagem é da tabela inteira. Falta criar um grupo por modelo.
+            en: Without GROUP BY, the count is for the whole table. You still need one group per model.
+        - answer: SELECT COUNT(*) FROM computadores GROUP BY modelo;
+          feedback:
+            pt: As contagens saem certas, mas sem dizer de qual modelo é cada uma. Inclua o modelo no SELECT.
+            en: The counts are right, but they do not say which model each one is for. Add the model to the SELECT.
+        - answer: SELECT modelo, COUNT(*) FROM computadores ORDER BY modelo;
+          feedback:
+            pt: ORDER BY só ordena. Quem cria um grupo por modelo é o GROUP BY.
+            en: ORDER BY only sorts. GROUP BY is what makes one group per model.
+      wrongFeedback:
+        pt: O pedido "de cada modelo" vira GROUP BY. No SELECT vão o modelo e a contagem.
+        en: The words "of each model" become GROUP BY. The SELECT takes the model and the count.
+      explanation:
+        pt: É o mesmo molde do resumo por sala, com outra coluna. Trocar a coluna do GROUP BY troca a pergunta.
+        en: It is the same pattern as the summary by room, with another column. Changing the GROUP BY column changes the question.
+  takeaways:
+    - pt: COUNT(*) conta linhas. COUNT(coluna), SUM e AVG pulam o NULL.
+      en: COUNT(*) counts rows. COUNT(column), SUM and AVG skip NULL.
+    - pt: GROUP BY dá uma linha por grupo. Coluna solta no SELECT é erro ou resultado sem sentido.
+      en: GROUP BY gives one row per group. A stray column in the SELECT is an error or a meaningless result.
+    - pt: WHERE filtra linhas antes de agrupar. HAVING filtra grupos depois da conta.
+      en: WHERE filters rows before grouping. HAVING filters groups after the math.
+
+- id: sql-join
+  topic: sql
+  level: 3
+  group: { pt: Consultar dados, en: Querying data }
+  title:
+    pt: Juntar tabelas com JOIN
+    en: Combine tables with JOIN
+  summary:
+    pt: Mostre o nome do dono ao lado do computador, mesmo com cada coisa em uma tabela.
+    en: Show the owner's name next to the computer, even when each one lives in its own table.
+  objectives:
+    - pt: Ligar duas tabelas pela coluna que elas têm em comum
+      en: Connect two tables through the column they share
+    - pt: Escolher entre JOIN e LEFT JOIN conforme as linhas sem par
+      en: Choose between JOIN and LEFT JOIN depending on the rows with no match
+    - pt: Achar o que falta, como pessoas sem computador
+      en: Find what is missing, such as people with no computer
+  intro:
+    pt: 'O computador 11 não liga e você precisa avisar quem usa. A tabela de computadores só diz `pessoa_id` igual a 2. O nome está em outra tabela. Dá para abrir as duas e procurar com o dedo na tela. Ou pedir ao banco que faça essa ligação para todas as linhas de uma vez.'
+    en: 'Computer 11 will not turn on and you need to tell whoever uses it. The computers table only says `pessoa_id` equals 2. The name is in another table. You could open both and search with your finger on the screen. Or ask the database to make that connection for every row at once.'
+  content:
+    - heading: { pt: Duas tabelas e uma ponte, en: Two tables and a bridge }
+    - text:
+        pt: 'O nome de cada pessoa fica guardado uma vez só, em `pessoas`. A tabela `computadores` guarda apenas o número da pessoa, em `pessoa_id`. Esse número é a ponte entre as duas.'
+        en: "Each person's name is stored only once, in `pessoas` (people). The `computadores` table stores just the number of the person, in `pessoa_id`. That number is the bridge between the two."
+    - table:
+        head: [pessoas.id, nome]
+        rows:
+          - ['1', Ana]
+          - ['2', Bruno]
+          - ['3', Carla]
+    - table:
+        head: [computadores.id, modelo, pessoa_id]
+        rows:
+          - ['10', Latitude 5440, '1']
+          - ['11', ThinkPad L14, '2']
+          - ['12', ProBook 440, 'NULL']
+          - ['13', ThinkPad L14, '1']
+    - code: |-
+        SELECT c.id, c.modelo, p.nome
+        FROM computadores AS c
+        JOIN pessoas AS p
+          ON p.id = c.pessoa_id;
+      lang: SQL
+      caption:
+        pt: 'Voltam três linhas: 10 com Ana, 11 com Bruno e 13 com Ana.'
+        en: 'Three rows come back: 10 with Ana, 11 with Bruno and 13 with Ana.'
+    - text:
+        pt: 'Leia assim: para cada computador, ache a pessoa cujo `id` é igual ao `pessoa_id` dele. O `ON` diz **como** as linhas se encontram. `c` e `p` são apelidos curtos, que mostram de qual tabela vem cada coluna.'
+        en: 'Read it like this: for each computer, find the person whose `id` equals its `pessoa_id`. `ON` says **how** the rows meet. `c` and `p` are short nicknames that show which table each column comes from.'
+    - check:
+        id: sql-join-computador-sumiu
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Por que o computador 12 não apareceu no resultado?
+          en: Why did computer 12 not show up in the result?
+        options:
+          - id: sem-par
+            correct: true
+            text:
+              pt: O `pessoa_id` dele é NULL e não encontra par
+              en: Its `pessoa_id` is NULL and finds no match
+          - id: where
+            text:
+              pt: Faltou um WHERE que incluísse o computador 12
+              en: A WHERE that included computer 12 was missing
+            feedback:
+              pt: O WHERE só tira linhas. Ele não traz de volta o que o JOIN descartou.
+              en: WHERE only removes rows. It does not bring back what the JOIN dropped.
+          - id: modelo
+            text:
+              pt: O JOIN mostra uma linha para cada pessoa
+              en: The JOIN shows one row for each person
+            feedback:
+              pt: A Ana aparece duas vezes, então não é uma linha por pessoa.
+              en: Ana shows up twice, so it is not one row per person.
+        explanation:
+          pt: O JOIN só mostra pares. O 12 não aponta para ninguém, então não forma par e fica de fora, sem aviso.
+          en: JOIN only shows pairs. Computer 12 points to nobody, so it forms no pair and is left out, with no warning.
+    - heading: { pt: Quando falta o par, en: When there is no match }
+    - text:
+        pt: 'O `JOIN` sozinho é o mesmo que `INNER JOIN`: só entra quem tem par **dos dois lados**. Para manter todas as linhas da tabela do `FROM`, use `LEFT JOIN`. Quem não tem par vem com `NULL` nas colunas da outra tabela.'
+        en: '`JOIN` on its own is the same as `INNER JOIN`: only rows with a match **on both sides** get in. To keep every row of the `FROM` table, use `LEFT JOIN`. Rows with no match come with `NULL` in the columns of the other table.'
+    - code: |-
+        SELECT c.id, p.nome
+        FROM computadores AS c
+        LEFT JOIN pessoas AS p
+          ON p.id = c.pessoa_id;
+      lang: SQL
+      caption:
+        pt: 'Agora voltam os quatro. O 12 vem com nome NULL.'
+        en: 'Now all four come back. Number 12 comes with a NULL name.'
+    - check:
+        id: sql-join-linhas-left
+        type: predict-output
+        difficulty: 3
+        prompt:
+          pt: 'Agora `pessoas` está no FROM. Quantas linhas voltam?'
+          en: 'Now `pessoas` is in the FROM. How many rows come back?'
+        code: |-
+          -- pessoas: 1 Ana, 2 Bruno, 3 Carla
+          -- computadores (id, pessoa_id):
+          --   (10, 1) (11, 2) (12, NULL) (13, 1)
+          SELECT p.nome, c.id
+          FROM pessoas AS p
+          LEFT JOIN computadores AS c
+            ON c.pessoa_id = p.id;
+        options:
+          - id: quatro
+            correct: true
+            code: '4'
+          - id: tres
+            code: '3'
+            feedback:
+              pt: São 3 pessoas, mas a Ana tem dois computadores e ocupa duas linhas.
+              en: There are 3 people, but Ana has two computers and takes two rows.
+          - id: cinco
+            code: '5'
+            feedback:
+              pt: O computador 12 não entra. O LEFT JOIN mantém só a tabela do FROM, que aqui é pessoas.
+              en: Computer 12 does not get in. LEFT JOIN only keeps the FROM table, which here is pessoas.
+        explanation:
+          pt: Ana com 10, Ana com 13, Bruno com 11 e Carla com NULL. Cada par é uma linha, e quem não tem par ganha uma.
+          en: Ana with 10, Ana with 13, Bruno with 11 and Carla with NULL. Each pair is a row, and whoever has no match gets one.
+    - text:
+        pt: 'Isso serve para achar **o que falta**. Depois do `LEFT JOIN`, quem ficou com `NULL` é justamente quem não tem par.'
+        en: 'This helps you find **what is missing**. After the `LEFT JOIN`, whoever ended up with `NULL` is exactly who has no match.'
+    - code: |-
+        SELECT p.nome
+        FROM pessoas AS p
+        LEFT JOIN computadores AS c
+          ON c.pessoa_id = p.id
+        WHERE c.id IS NULL;
+      lang: SQL
+      caption:
+        pt: 'Pessoas sem computador: só a Carla.'
+        en: 'People with no computer: only Carla.'
+    - warning:
+        pt: 'Ligar `p.id = c.id` não dá erro, porque os dois são números. Só que compara o número da pessoa com o número do computador, e o resultado volta vazio ou, pior, com o dono errado. De um lado vai o `id`. Do outro, a coluna que **aponta** para ele.'
+        en: 'Joining on `p.id = c.id` gives no error, because both are numbers. But it compares the number of the person with the number of the computer, and the result comes back empty or, worse, with the wrong owner. One side takes the `id`. The other takes the column that **points** to it.'
+    - tip:
+        pt: 'Confira a contagem. Se o `JOIN` devolve menos linhas do que `computadores` tem, alguns ficaram sem par, e você já sabe como listar quais.'
+        en: 'Check the count. If the `JOIN` returns fewer rows than `computadores` has, some had no match, and you already know how to list which ones.'
+  practice:
+    - id: sql-join-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete: o modelo e o dono, só dos computadores que **têm** dono.'
+        en: 'Fill in: the model and the owner, only for computers that **have** an owner.'
+      code: |-
+        SELECT c.modelo, p.nome
+        FROM computadores AS c
+        [[1]] pessoas AS p
+          [[2]] p.id = c.pessoa_id;
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [JOIN, INNER JOIN]
+          near:
+            - answer: LEFT JOIN
+              feedback:
+                pt: LEFT JOIN traria também os computadores sem dono, com nome NULL.
+                en: LEFT JOIN would also bring the computers with no owner, with a NULL name.
+            - answer: AND
+              feedback:
+                pt: AND junta condições. Para juntar tabelas, use JOIN.
+                en: AND joins conditions. To join tables, use JOIN.
+        - id: '2'
+          accept: ['ON']
+          near:
+            - answer: WHERE
+              feedback:
+                pt: WHERE filtra linhas. Quem diz como as tabelas se ligam é o ON.
+                en: WHERE filters rows. ON is what says how the tables connect.
+      wrongFeedback:
+        pt: Falta a palavra que junta as tabelas ou a que diz como elas se ligam.
+        en: The word that joins the tables or the one that says how they connect is missing.
+      explanation:
+        pt: JOIN traz a segunda tabela e ON diz qual coluna de uma casa com qual coluna da outra. Sem par, a linha não entra.
+        en: JOIN brings in the second table and ON says which column of one matches which column of the other. With no match, the row stays out.
+    - id: sql-join-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte a consulta que mostra quem usa um ThinkPad L14.
+        en: Build the query that shows who uses a ThinkPad L14.
+      lines:
+        - SELECT p.nome
+        - FROM pessoas AS p
+        - JOIN computadores AS c
+        - '  ON c.pessoa_id = p.id'
+        - WHERE c.modelo = 'ThinkPad L14';
+      wrongFeedback:
+        pt: Primeiro as duas tabelas e a ligação entre elas. O filtro vem depois.
+        en: First the two tables and the link between them. The filter comes after.
+      explanation:
+        pt: O JOIN e o seu ON formam uma dupla e ficam juntos. Depois de ligadas, as tabelas funcionam como uma só para o WHERE.
+        en: JOIN and its ON are a pair and stay together. Once connected, the tables work as a single one for WHERE.
+    - id: sql-join-prever-ana
+      type: predict-output
+      difficulty: 2
+      prompt:
+        pt: O que a consulta devolve?
+        en: What does the query return?
+      code: |-
+        -- pessoas: 1 Ana, 2 Bruno, 3 Carla
+        -- computadores (id, pessoa_id):
+        --   (10, 1) (11, 2) (12, NULL) (13, 1)
+        SELECT c.id
+        FROM computadores AS c
+        JOIN pessoas AS p
+          ON p.id = c.pessoa_id
+        WHERE p.nome = 'Ana'
+        ORDER BY c.id;
+      options:
+        - id: dois
+          correct: true
+          code: 10 e 13
+        - id: um
+          code: '1'
+          feedback:
+            pt: Esse é o id da Ana em pessoas. A consulta pede c.id, o id do computador.
+            en: That is Ana's id in pessoas. The query asks for c.id, the id of the computer.
+        - id: primeiro
+          code: '10'
+          feedback:
+            pt: O JOIN não para no primeiro par. A Ana também é dona do 13.
+            en: The JOIN does not stop at the first match. Ana also owns 13.
+      explanation:
+        pt: A Ana é a pessoa 1, e dois computadores têm pessoa_id igual a 1. Cada um forma um par com ela.
+        en: Ana is person 1, and two computers have pessoa_id equal to 1. Each one forms a pair with her.
+    - id: sql-join-pares-pedidos
+      type: match-pairs
+      difficulty: 3
+      prompt:
+        pt: Ligue cada pedido à forma de juntar as tabelas.
+        en: Match each request with the way to combine the tables.
+      pairs:
+        - id: com-dono
+          left: { text: { pt: Só computadores com dono, en: Only computers with an owner } }
+          right: { code: FROM computadores JOIN pessoas }
+          feedback:
+            pt: Só quem tem par dos dois lados é o JOIN simples.
+            en: Only rows with a match on both sides is the plain JOIN.
+        - id: todos-pcs
+          left:
+            {
+              text:
+                {
+                  pt: 'Todos os computadores, com ou sem dono',
+                  en: 'Every computer, with or without an owner',
+                },
+            }
+          right: { code: FROM computadores LEFT JOIN pessoas }
+          feedback:
+            pt: Para manter todos os computadores, eles ficam no FROM, com LEFT JOIN.
+            en: To keep every computer, they go in the FROM, with LEFT JOIN.
+        - id: todas-pessoas
+          left:
+            {
+              text:
+                {
+                  pt: 'Todas as pessoas, com ou sem computador',
+                  en: 'Every person, with or without a computer',
+                },
+            }
+          right: { code: FROM pessoas LEFT JOIN computadores }
+          feedback:
+            pt: Quem fica inteiro é a tabela do FROM. Aqui, pessoas.
+            en: The FROM table is the one kept whole. Here, pessoas.
+        - id: sem-pc
+          left: { text: { pt: Só as pessoas sem computador, en: Only the people with no computer } }
+          right: { code: FROM pessoas LEFT JOIN computadores ... WHERE computadores.id IS NULL }
+          feedback:
+            pt: Mantenha todas as pessoas e depois fique só com as que receberam NULL.
+            en: Keep every person and then stay only with the ones that got NULL.
+      explanation:
+        pt: 'Pergunte: "de qual tabela não posso perder nenhuma linha?". Ela vai no FROM, e a outra entra com LEFT JOIN. Se pode perder dos dois lados, JOIN.'
+        en: 'Ask: "which table cannot lose a single row?". That one goes in the FROM, and the other comes in with LEFT JOIN. If both can lose rows, use JOIN.'
+    - id: sql-join-vf-mais-linhas
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: `pessoas LEFT JOIN computadores` pode devolver mais linhas do que há em `pessoas`.'
+        en: 'True or false: `pessoas LEFT JOIN computadores` can return more rows than there are in `pessoas`.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Quem tem dois computadores aparece em duas linhas.
+        en: It is true. Whoever has two computers shows up in two rows.
+      justifications:
+        - id: pares
+          correct: true
+          text:
+            pt: Sai uma linha para cada par encontrado
+            en: There is one row for each match found
+        - id: soma
+          text:
+            pt: O resultado tem sempre as linhas das duas tabelas somadas
+            en: The result always has the rows of both tables added together
+          feedback:
+            pt: O JOIN não empilha as tabelas. Ele põe lado a lado as linhas que combinam.
+            en: JOIN does not stack the tables. It puts matching rows side by side.
+        - id: nulo
+          text:
+            pt: Os computadores sem dono também entram
+            en: The computers with no owner also get in
+          feedback:
+            pt: Eles ficam de fora. O LEFT JOIN mantém só a tabela do FROM.
+            en: They are left out. LEFT JOIN only keeps the FROM table.
+      explanation:
+        pt: Por isso, contar linhas depois de um JOIN pode contar a mesma pessoa mais de uma vez. Antes de somar ou contar, pense no que cada linha representa.
+        en: That is why counting rows after a JOIN may count the same person more than once. Before adding or counting, think about what each row stands for.
+    - id: sql-join-bug-chave
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A consulta devia mostrar o técnico de cada chamado. Ela roda, mas os nomes estão trocados: o chamado 2, que é da Bia (técnica 1), aparece com o Davi (técnico 2). Qual linha tem o erro?'
+        en: 'The query should show the technician of each ticket. It runs, but the names are mixed up: ticket 2, which belongs to Bia (technician 1), shows up with Davi (technician 2). Which line has the mistake?'
+      code: |-
+        SELECT ch.id, ch.titulo, t.nome
+        FROM chamados AS ch
+        JOIN tecnicos AS t
+          ON t.id = ch.id
+        ORDER BY ch.id;
+      bugLine: 4
+      fix: '  ON t.id = ch.tecnico_id'
+      lineFeedback:
+        '1':
+          pt: As colunas estão certas. O nome vem mesmo de tecnicos.
+          en: The columns are right. The name does come from tecnicos.
+        '3':
+          pt: A tabela está certa. Olhe como as linhas das duas se encontram.
+          en: The table is right. Look at how the rows of the two meet.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure a que decide qual técnico combina com qual chamado.
+        en: This line is right. Look for the one that decides which technician matches which ticket.
+      explanation:
+        pt: O número do chamado foi comparado com o número do técnico. São coisas diferentes que por acaso têm valores iguais. A ponte é a coluna que aponta para o técnico.
+        en: The number of the ticket was compared with the number of the technician. They are different things that happen to share values. The bridge is the column that points to the technician.
+    - id: sql-join-explique
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'A empresa tem 120 computadores cadastrados. Seu relatório de "computadores e donos", feito com `JOIN`, mostra 97. A chefia pergunta se 23 máquinas sumiram. O que você responde e o que faz?'
+        en: 'The company has 120 computers on record. Your "computers and owners" report, made with `JOIN`, shows 97. Your manager asks whether 23 machines have gone missing. What do you answer, and what do you do?'
+      modelAnswer:
+        pt: 'As máquinas não sumiram do cadastro. O JOIN só mostra computadores ligados a uma pessoa, e 23 não têm dono registrado. Vou trocar por LEFT JOIN, com computadores no FROM, para os 120 aparecerem. Com `WHERE p.id IS NULL`, listo os 23 para descobrir quais estão no estoque e quais estão com o cadastro incompleto.'
+        en: 'The machines are not missing from the records. JOIN only shows computers linked to a person, and 23 have no registered owner. I will change it to LEFT JOIN, with computadores in the FROM, so all 120 show up. With `WHERE p.id IS NULL`, I list the 23 to find out which are in stock and which have incomplete records.'
+      rubric:
+        - pt: Explica que o JOIN esconde os computadores sem dono registrado
+          en: Explains that JOIN hides the computers with no registered owner
+        - pt: Propõe LEFT JOIN com computadores no FROM
+          en: Suggests LEFT JOIN with computadores in the FROM
+        - pt: Diz como listar os 23, com IS NULL
+          en: Says how to list the 23, with IS NULL
+      explanation:
+        pt: Responder com calma a "sumiram?" exige saber o que a sua consulta deixa de fora. Diga isso também no título do relatório.
+        en: Calmly answering "are they missing?" means knowing what your query leaves out. Say it in the title of the report too.
+    - id: sql-join-licencas-orfas
+      type: fill-code
+      difficulty: 4
+      prompt:
+        pt: 'Outra situação: em `licencas`, toda linha tem `pessoa_id` preenchido, mas algumas pessoas saíram e foram apagadas de `pessoas`. Complete para achar as licenças que apontam para quem não existe mais.'
+        en: 'Another situation: in `licencas` (licenses), every row has `pessoa_id` filled in, but some people left and were deleted from `pessoas`. Fill in to find the licenses that point to someone who no longer exists.'
+      code: |-
+        SELECT l.programa
+        FROM licencas AS l
+        [[1]] pessoas AS p
+          ON p.id = l.pessoa_id
+        WHERE p.id [[2]];
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [LEFT JOIN, LEFT OUTER JOIN]
+          near:
+            - answer: JOIN
+              feedback:
+                pt: O JOIN simples descarta justamente as licenças sem par, que são as que você procura.
+                en: The plain JOIN drops exactly the licenses with no match, which are the ones you want.
+            - answer: INNER JOIN
+              feedback:
+                pt: O INNER JOIN descarta justamente as licenças sem par, que são as que você procura.
+                en: INNER JOIN drops exactly the licenses with no match, which are the ones you want.
+        - id: '2'
+          accept: [IS NULL]
+          near:
+            - answer: = NULL
+              feedback:
+                pt: Comparar com = NULL nunca dá verdadeiro. Use IS NULL.
+                en: Comparing with = NULL never comes out true. Use IS NULL.
+            - answer: IS NOT NULL
+              feedback:
+                pt: Isso deixa as licenças de quem ainda existe. É o contrário do pedido.
+                en: That keeps the licenses of people who still exist. It is the opposite of the request.
+      wrongFeedback:
+        pt: Mantenha todas as licenças e fique com as que não acharam uma pessoa.
+        en: Keep every license and stay with the ones that found no person.
+      explanation:
+        pt: É o mesmo molde das pessoas sem computador. A tabela que não pode perder linhas vai no FROM, e o IS NULL separa as que ficaram sem par.
+        en: It is the same pattern as the people with no computer. The table that cannot lose rows goes in the FROM, and IS NULL picks out the ones with no match.
+    - id: sql-join-bug-filtro-esquerda
+      type: find-bug
+      difficulty: 5
+      aiGenerated: true
+      prompt:
+        pt: 'Uma IA escreveu esta consulta. O pedido: "todas as salas e, quando houver, o chamado aberto de cada uma". As salas sem chamado aberto não aparecem. Qual linha precisa mudar?'
+        en: 'An AI wrote this query. The request: "every room and, when there is one, its open ticket". The rooms with no open ticket do not show up. Which line has to change?'
+      code: |-
+        SELECT s.nome, ch.titulo
+        FROM salas AS s
+        LEFT JOIN chamados AS ch
+          ON ch.sala_id = s.id
+        WHERE ch.status = 'aberto'
+        ORDER BY s.nome;
+      bugLine: 5
+      fix: "  AND ch.status = 'aberto'"
+      lineFeedback:
+        '3':
+          pt: O LEFT JOIN está certo e traz todas as salas. Alguma linha depois dele as joga fora.
+          en: The LEFT JOIN is right and brings every room. Some line after it throws them away.
+        '4':
+          pt: A ligação está certa. O sala_id aponta para o id da sala.
+          en: The link is right. sala_id points to the id of the room.
+      wrongFeedback:
+        pt: Esta linha está certa. Pense no valor de ch.status em uma sala sem chamado.
+        en: This line is right. Think about the value of ch.status in a room with no ticket.
+      explanation:
+        pt: Na sala sem par, ch.status é NULL, e NULL = 'aberto' não é verdadeiro. O WHERE descarta a linha e desfaz o LEFT JOIN. No ON, a condição só decide qual chamado serve de par, e a sala continua.
+        en: In a room with no match, ch.status is NULL, and NULL = 'aberto' is not true. WHERE drops the row and undoes the LEFT JOIN. In the ON, the condition only decides which ticket counts as a match, and the room stays.
+  takeaways:
+    - pt: O JOIN liga o id de uma tabela à coluna da outra que aponta para ele.
+      en: JOIN links the id of one table to the column of the other that points to it.
+    - pt: JOIN mostra só quem tem par. LEFT JOIN mantém todas as linhas da tabela do FROM.
+      en: JOIN shows only rows with a match. LEFT JOIN keeps every row of the FROM table.
+    - pt: 'Para achar o que falta: LEFT JOIN e IS NULL.'
+      en: 'To find what is missing: LEFT JOIN and IS NULL.'
+    - pt: Um resultado com menos linhas do que o esperado pede uma olhada em quem ficou sem par.
+      en: A result with fewer rows than expected calls for a look at who had no match.
+
+- id: sql-inserir-alterar
+  topic: sql
+  level: 2
+  group: { pt: Mudar e organizar dados, en: Changing and organizing data }
+  title:
+    pt: Incluir, alterar e apagar sem susto
+    en: Add, change and delete without a scare
+  summary:
+    pt: Use INSERT, UPDATE e DELETE nas linhas certas, com um jeito de voltar atrás.
+    en: Use INSERT, UPDATE and DELETE on the right rows, with a way to go back.
+  objectives:
+    - pt: Incluir uma linha com INSERT
+      en: Add a row with INSERT
+    - pt: Alterar e apagar só as linhas certas com WHERE
+      en: Change and delete only the right rows with WHERE
+    - pt: Conferir antes com SELECT e desfazer com ROLLBACK
+      en: Check first with SELECT and undo with ROLLBACK
+  intro:
+    pt: 'O notebook 2 foi entregue ao Caio e você vai atualizar o cadastro. Digita o `UPDATE`, aperta Enter e o banco responde: "1240 linhas alteradas". Agora, no sistema, todos os computadores da empresa são do Caio. Faltou um pedaço do comando, e dava para ter visto antes.'
+    en: 'Laptop 2 was handed to Caio and you are going to update the records. You type the `UPDATE`, press Enter and the database answers: "1240 rows changed". Now, in the system, every computer in the company belongs to Caio. A piece of the command was missing, and you could have seen it beforehand.'
+  content:
+    - heading: { pt: Incluir uma linha, en: Add a row }
+    - table:
+        head: [id, modelo, andar, dono]
+        rows:
+          - ['1', Latitude 5440, '3', Ana]
+          - ['2', ThinkPad L14, '3', 'NULL']
+          - ['3', Latitude 5440, '5', Bruno]
+          - ['4', ProBook 440, '3', 'NULL']
+    - code: |-
+        INSERT INTO computadores (id, modelo, andar)
+        VALUES (5, 'ThinkPad L14', 2);
+      lang: SQL
+      caption:
+        pt: 'Entra o computador 5, no 2º andar, sem dono.'
+        en: 'Computer 5 goes in, on the 2nd floor, with no owner.'
+    - text:
+        pt: 'Diga as colunas e depois os valores, **na mesma ordem**. Texto vai entre aspas simples, número vai sem. Uma coluna que você não citar fica com o valor padrão dela ou, se não houver um, com `NULL`. Foi o que aconteceu com `dono`.'
+        en: 'Name the columns and then the values, **in the same order**. Text goes in single quotes, numbers go without. A column you do not mention gets its default value or, if there is none, `NULL`. That is what happened to `dono` (owner).'
+    - check:
+        id: sql-inserir-alterar-insert-ordem
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Qual comando inclui o computador 6, um ProBook 440 do 4º andar?
+          en: Which command adds computer 6, a ProBook 440 on the 4th floor?
+        options:
+          - id: certo
+            correct: true
+            code: |-
+              INSERT INTO computadores (id, andar, modelo)
+              VALUES (6, 4, 'ProBook 440');
+          - id: ordem
+            code: |-
+              INSERT INTO computadores (id, modelo, andar)
+              VALUES (6, 4, 'ProBook 440');
+            feedback:
+              pt: As colunas dizem modelo e depois andar, mas os valores vêm ao contrário. O 4 iria para o modelo.
+              en: The columns say modelo and then andar, but the values come the other way around. The 4 would go into the model.
+          - id: aspas
+            code: |-
+              INSERT INTO computadores (id, modelo, andar)
+              VALUES (6, ProBook 440, 4);
+            feedback:
+              pt: Texto precisa de aspas simples. Sem elas, o banco não entende o que é ProBook 440 e dá erro.
+              en: Text needs single quotes. Without them, the database cannot tell what ProBook 440 is and gives an error.
+        explanation:
+          pt: A ordem das colunas é livre, desde que os valores sigam a mesma. Aqui, 6 é o id, 4 é o andar e o texto é o modelo.
+          en: The order of the columns is up to you, as long as the values follow it. Here, 6 is the id, 4 is the floor and the text is the model.
+    - heading: { pt: Mudar só o que precisa, en: Change only what you need }
+    - code: |-
+        UPDATE computadores
+        SET dono = 'Caio'
+        WHERE id = 2;
+
+        DELETE FROM computadores
+        WHERE id = 4;
+      lang: SQL
+    - text:
+        pt: 'No `UPDATE`, o `SET` diz o que muda e o `WHERE` diz **em quais linhas**. O `DELETE` apaga as linhas inteiras que passam no `WHERE`. O teste é o mesmo que você já usa no `SELECT`.'
+        en: 'In `UPDATE`, `SET` says what changes and `WHERE` says **in which rows**. `DELETE` removes the whole rows that pass the `WHERE`. It is the same test you already use in `SELECT`.'
+    - warning:
+        pt: 'Sem `WHERE`, o `UPDATE` muda a tabela inteira e o `DELETE` apaga todas as linhas. O banco não pergunta "tem certeza?".'
+        en: 'Without `WHERE`, `UPDATE` changes the whole table and `DELETE` removes every row. The database does not ask "are you sure?".'
+    - check:
+        id: sql-inserir-alterar-quantas-linhas
+        type: predict-output
+        difficulty: 2
+        prompt:
+          pt: 'Com a tabela do começo da lição, de 4 linhas, quantas este comando altera?'
+          en: 'With the 4-row table from the start of the lesson, how many does this command change?'
+        code: |-
+          UPDATE computadores
+          SET andar = 4
+          WHERE modelo = 'Latitude 5440';
+        options:
+          - id: duas
+            correct: true
+            code: '2'
+          - id: uma
+            code: '1'
+            feedback:
+              pt: O UPDATE não para na primeira linha que achar. O 1 e o 3 são Latitude 5440.
+              en: UPDATE does not stop at the first row it finds. Both 1 and 3 are Latitude 5440.
+          - id: quatro
+            code: '4'
+            feedback:
+              pt: Quatro seria sem o WHERE. O 4 do comando é o andar novo, não a quantidade.
+              en: Four would be without the WHERE. The 4 in the command is the new floor, not the count.
+        explanation:
+          pt: Toda linha que passa no WHERE muda, sejam quantas forem. Para mudar uma só, use a coluna que não se repete, o id.
+          en: Every row that passes the WHERE changes, however many there are. To change just one, use the column that never repeats, the id.
+    - heading: { pt: 'Olhar antes, desfazer depois', en: 'Look first, undo later' }
+    - text:
+        pt: 'Trabalhe em duas etapas. Primeiro, rode um `SELECT` com o `WHERE` que você pretende usar. Se ele mostrar só as linhas certas, troque o começo por `UPDATE` ou `DELETE` e não mexa no `WHERE`.'
+        en: 'Work in two steps. First, run a `SELECT` with the `WHERE` you plan to use. If it shows only the right rows, swap the start for `UPDATE` or `DELETE` and leave the `WHERE` alone.'
+    - text:
+        pt: 'A segunda proteção é a **transação**, uma espécie de rascunho. Depois do `BEGIN`, as mudanças só ficam gravadas com o `COMMIT`. Se algo parecer errado, o `ROLLBACK` desfaz tudo desde o `BEGIN`.'
+        en: 'The second protection is the **transaction**, a kind of draft. After `BEGIN`, the changes are only saved for good with `COMMIT`. If something looks wrong, `ROLLBACK` undoes everything since `BEGIN`.'
+    - code: |-
+        BEGIN;
+        UPDATE computadores SET dono = 'Caio';
+        SELECT id, dono FROM computadores;
+        ROLLBACK;
+      lang: SQL
+      caption:
+        pt: 'O SELECT mostra Caio em todas as linhas: faltou o WHERE. O ROLLBACK devolve a tabela como estava.'
+        en: 'The SELECT shows Caio in every row: the WHERE was missing. ROLLBACK puts the table back as it was.'
+    - tip:
+        pt: 'Fora de uma transação, em geral cada comando vale na hora, sem volta. No SQL Server, o rascunho começa com `BEGIN TRANSACTION`.'
+        en: 'Outside a transaction, each command usually takes effect at once, with no way back. In SQL Server, the draft starts with `BEGIN TRANSACTION`.'
+    - check:
+        id: sql-inserir-alterar-vf-depois-commit
+        type: true-false
+        difficulty: 2
+        prompt:
+          pt: 'Verdadeiro ou falso: se você notar o erro logo depois do `COMMIT`, o `ROLLBACK` ainda desfaz.'
+          en: 'True or false: if you notice the mistake right after `COMMIT`, `ROLLBACK` still undoes it.'
+        answer: false
+        wrongFeedback:
+          pt: É falso. Depois do COMMIT não há mais rascunho para descartar.
+          en: It is false. After COMMIT there is no draft left to throw away.
+        justifications:
+          - id: gravou
+            correct: true
+            text:
+              pt: O COMMIT grava a mudança e encerra a transação
+              en: COMMIT saves the change and ends the transaction
+          - id: backup
+            text:
+              pt: O ROLLBACK recupera o último backup do banco
+              en: ROLLBACK restores the latest database backup
+            feedback:
+              pt: O ROLLBACK não usa backup. Ele só descarta o que ainda não foi gravado.
+              en: ROLLBACK does not use a backup. It only throws away what has not been saved yet.
+          - id: so-delete
+            text:
+              pt: O ROLLBACK só desfaz comandos DELETE
+              en: ROLLBACK only undoes DELETE commands
+            feedback:
+              pt: Ele desfaz INSERT, UPDATE e DELETE, desde que venha antes do COMMIT.
+              en: It undoes INSERT, UPDATE and DELETE, as long as it comes before COMMIT.
+        explanation:
+          pt: A hora de conferir é entre o comando e o COMMIT. Depois dele, voltar atrás depende de um backup ou de outro UPDATE com os valores antigos.
+          en: The time to check is between the command and COMMIT. After that, going back depends on a backup or on another UPDATE with the old values.
+  practice:
+    - id: sql-inserir-alterar-pares
+      type: match-pairs
+      difficulty: 1
+      prompt:
+        pt: Ligue cada tarefa ao comando que ela pede.
+        en: Match each task with the command it needs.
+      pairs:
+        - id: novo
+          left:
+            {
+              text:
+                { pt: Cadastrar um notebook que chegou, en: Register a laptop that has arrived },
+            }
+          right: { code: INSERT }
+          feedback:
+            pt: Um equipamento novo é uma linha nova.
+            en: A new machine is a new row.
+        - id: mudou
+          left:
+            { text: { pt: Corrigir o andar de um computador, en: Correct the floor of a computer } }
+          right: { code: UPDATE }
+          feedback:
+            pt: A linha já existe, e só um valor dela muda.
+            en: The row already exists, and only one of its values changes.
+        - id: saiu
+          left: { text: { pt: Tirar um cadastro repetido, en: Remove a duplicate record } }
+          right: { code: DELETE }
+          feedback:
+            pt: Aqui a linha inteira sai da tabela.
+            en: Here the whole row leaves the table.
+        - id: conferir
+          left:
+            { text: { pt: Ver quais linhas serão atingidas, en: See which rows will be affected } }
+          right: { code: SELECT }
+          feedback:
+            pt: Olhar sem mudar nada é papel do SELECT.
+            en: Looking without changing anything is the job of SELECT.
+      explanation:
+        pt: Linha nova, INSERT. Valor novo em linha antiga, UPDATE. Linha a menos, DELETE. E antes dos dois últimos, um SELECT.
+        en: New row, INSERT. New value in an old row, UPDATE. One row less, DELETE. And before the last two, a SELECT.
+    - id: sql-inserir-alterar-lacunas
+      type: fill-code
+      difficulty: 1
+      prompt:
+        pt: 'Complete: o computador 4 agora é da Bruna.'
+        en: 'Fill in: computer 4 now belongs to Bruna.'
+      code: |-
+        [[1]] computadores
+        [[2]] dono = 'Bruna'
+        [[3]] id = 4;
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [UPDATE]
+          near:
+            - answer: INSERT INTO
+              feedback:
+                pt: INSERT cria uma linha nova. O computador 4 já existe.
+                en: INSERT makes a new row. Computer 4 already exists.
+            - answer: ALTER TABLE
+              feedback:
+                pt: ALTER TABLE muda a estrutura da tabela, como criar uma coluna. Para mudar valores, UPDATE.
+                en: ALTER TABLE changes the structure of the table, such as adding a column. To change values, UPDATE.
+        - id: '2'
+          accept: [SET]
+          near:
+            - answer: VALUES
+              feedback:
+                pt: VALUES é do INSERT. No UPDATE, quem diz o valor novo é o SET.
+                en: VALUES belongs to INSERT. In UPDATE, SET is what gives the new value.
+        - id: '3'
+          accept: [WHERE]
+          near:
+            - answer: AND
+              feedback:
+                pt: AND só continua uma condição. Quem começa o filtro é o WHERE.
+                en: AND only continues a condition. WHERE is what starts the filter.
+      wrongFeedback:
+        pt: Diga a tabela que muda, o valor novo e em qual linha.
+        en: Say which table changes, the new value and in which row.
+      explanation:
+        pt: UPDATE aponta a tabela, SET traz o valor novo e WHERE limita a mudança à linha 4.
+        en: UPDATE points to the table, SET brings the new value and WHERE limits the change to row 4.
+    - id: sql-inserir-alterar-montar
+      type: parsons
+      difficulty: 2
+      prompt:
+        pt: Monte a troca segura de dono do computador 3. Abra o rascunho, veja a linha como está, mude e grave.
+        en: Build the safe change of owner for computer 3. Open the draft, look at the row as it is, change it and save.
+      lines:
+        - BEGIN;
+        - SELECT dono FROM computadores WHERE id = 3;
+        - UPDATE computadores
+        - SET dono = 'Diego'
+        - WHERE id = 3;
+        - COMMIT;
+      wrongFeedback:
+        pt: O rascunho abre no começo e grava no fim. O SELECT vem antes da mudança.
+        en: The draft opens at the start and saves at the end. The SELECT comes before the change.
+      explanation:
+        pt: O SELECT antes confirma que o filtro acha a linha certa e mostra o valor antigo, caso você precise dele depois.
+        en: The SELECT beforehand confirms that the filter finds the right row and shows the old value, in case you need it later.
+    - id: sql-inserir-alterar-devolucao
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: A Ana devolveu o computador 1, que continua na empresa. Qual comando o deixa sem dono?
+        en: Ana returned computer 1, which stays in the company. Which command leaves it with no owner?
+      options:
+        - id: nulo
+          correct: true
+          code: UPDATE computadores SET dono = NULL WHERE id = 1;
+        - id: is-null
+          code: UPDATE computadores SET dono IS NULL WHERE id = 1;
+          feedback:
+            pt: IS NULL é uma pergunta, usada no WHERE. No SET, o = guarda o valor, e isso inclui NULL.
+            en: IS NULL is a question, used in WHERE. In SET, the = stores the value, and that includes NULL.
+        - id: texto
+          code: UPDATE computadores SET dono = 'NULL' WHERE id = 1;
+          feedback:
+            pt: Com aspas, NULL vira um texto de quatro letras. O computador passaria a ter um dono chamado "NULL".
+            en: In quotes, NULL becomes a four-letter text. The computer would have an owner called "NULL".
+        - id: delete
+          code: DELETE FROM computadores WHERE id = 1;
+          feedback:
+            pt: Isso apaga o cadastro inteiro. O computador existe, só não tem dono.
+            en: That deletes the whole record. The computer exists, it just has no owner.
+      explanation:
+        pt: O mesmo sinal tem dois papéis. No SET, = guarda um valor. No WHERE, = compara, e é aí que NULL não funciona.
+        en: The same sign has two roles. In SET, = stores a value. In WHERE, = compares, and that is where NULL does not work.
+    - id: sql-inserir-alterar-bug-where-diferente
+      type: find-bug
+      difficulty: 3
+      prompt:
+        pt: 'A tarefa era apagar os computadores do 3º andar que não têm dono. A pessoa conferiu antes, viu as linhas certas e, mesmo assim, o computador da Ana sumiu. Qual linha tem o erro?'
+        en: "The task was to delete the computers on the 3rd floor that have no owner. The person checked first, saw the right rows and, even so, Ana's computer disappeared. Which line has the mistake?"
+      code: |-
+        BEGIN;
+        SELECT * FROM computadores WHERE andar = 3 AND dono IS NULL;
+        DELETE FROM computadores WHERE andar = 3;
+        COMMIT;
+      bugLine: 3
+      fix: DELETE FROM computadores WHERE andar = 3 AND dono IS NULL;
+      lineFeedback:
+        '2':
+          pt: Esta linha mostra mesmo só os computadores sem dono. Compare com a que apaga.
+          en: This line does show only the computers with no owner. Compare it with the one that deletes.
+        '4':
+          pt: O COMMIT gravou o que já estava errado. O engano veio antes.
+          en: COMMIT saved what was already wrong. The mistake came before.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure a diferença entre o que foi conferido e o que foi apagado.
+        en: This line is right. Look for the difference between what was checked and what was deleted.
+      explanation:
+        pt: Conferir só protege se o WHERE for idêntico. Copie e cole a condição em vez de digitar de novo.
+        en: Checking only protects you if the WHERE is identical. Copy and paste the condition instead of typing it again.
+    - id: sql-inserir-alterar-sem-where
+      type: open-answer
+      difficulty: 3
+      prompt:
+        pt: 'Um colega rodou `BEGIN;` e depois `DELETE FROM chamados;`, sem `WHERE`. Ele ainda não deu `COMMIT` e está pálido. O que ele faz agora, e o que muda da próxima vez?'
+        en: 'A colleague ran `BEGIN;` and then `DELETE FROM chamados;`, with no `WHERE`. He has not run `COMMIT` yet and has gone pale. What does he do now, and what changes next time?'
+      modelAnswer:
+        pt: 'Agora: não dar COMMIT e rodar `ROLLBACK;`, que desfaz tudo desde o BEGIN. Depois, conferir com `SELECT COUNT(*) FROM chamados;` que as linhas voltaram. Da próxima vez: rodar antes um SELECT com o WHERE que vai usar, copiar esse WHERE para o DELETE e olhar o número de linhas apagadas antes de gravar. O BEGIN foi o que salvou o dia.'
+        en: 'Now: do not run COMMIT, and run `ROLLBACK;`, which undoes everything since BEGIN. Then check with `SELECT COUNT(*) FROM chamados;` that the rows are back. Next time: first run a SELECT with the WHERE you will use, copy that WHERE into the DELETE and look at the number of deleted rows before saving. BEGIN is what saved the day.'
+      rubric:
+        - pt: Manda rodar ROLLBACK em vez de COMMIT
+          en: Says to run ROLLBACK instead of COMMIT
+        - pt: Confere se as linhas voltaram
+          en: Checks that the rows are back
+        - pt: 'Muda o hábito: SELECT antes, com o mesmo WHERE'
+          en: 'Changes the habit: SELECT first, with the same WHERE'
+      explanation:
+        pt: Todo mundo erra um comando um dia. O que separa um susto de um desastre é ter aberto a transação e conferido antes de gravar.
+        en: Everyone gets a command wrong some day. What separates a scare from a disaster is having opened the transaction and checked before saving.
+    - id: sql-inserir-alterar-mudanca-andar
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'Mudança no prédio: quem está no 3º andar vai para o 4º, e quem já estava no 4º vai para o 5º. Alguém rodou os dois comandos nesta ordem. O que o SELECT mostra?'
+        en: 'The office is moving around: whoever is on the 3rd floor goes to the 4th, and whoever was already on the 4th goes to the 5th. Someone ran both commands in this order. What does the SELECT show?'
+      code: |-
+        -- id | andar
+        -- 1  | 3
+        -- 2  | 3
+        -- 3  | 4
+        UPDATE computadores SET andar = 4 WHERE andar = 3;
+        UPDATE computadores SET andar = 5 WHERE andar = 4;
+        SELECT andar FROM computadores ORDER BY id;
+      options:
+        - id: todos-cinco
+          correct: true
+          code: 5, 5, 5
+        - id: planejado
+          code: 4, 4, 5
+          feedback:
+            pt: Esse era o plano. Mas o segundo comando já encontra os computadores 1 e 2 no 4º andar.
+            en: That was the plan. But the second command already finds computers 1 and 2 on the 4th floor.
+        - id: so-primeiro
+          code: 4, 4, 4
+          feedback:
+            pt: Assim fica depois do primeiro comando. O segundo ainda muda todos que estão no 4º.
+            en: That is how it looks after the first command. The second one still changes everyone on the 4th.
+      explanation:
+        pt: Cada comando enxerga o resultado do anterior. Rodando primeiro o do 4º para o 5º, ninguém é levado duas vezes.
+        en: Each command sees the result of the previous one. If you run the 4th to 5th one first, nobody gets moved twice.
+    - id: sql-inserir-alterar-licenca-livre
+      type: type-command
+      shell: SQL
+      difficulty: 3
+      prompt:
+        pt: 'Outra tabela: `licencas`, com `id`, `programa` e `status`. A pessoa que usava a licença 27 saiu da empresa. Escreva, em uma linha, o comando que muda o `status` dela para `livre`.'
+        en: 'Another table: `licencas` (licenses), with `id`, `programa` and `status`. The person who used license 27 left the company. Write, in one line, the command that changes its `status` to `livre` (free).'
+      accept:
+        - UPDATE licencas SET status = 'livre' WHERE id = 27;
+        - UPDATE licencas SET status = 'livre' WHERE id = 27
+        - update licencas set status = 'livre' where id = 27;
+        - update licencas set status = 'livre' where id = 27
+        - UPDATE licencas SET status='livre' WHERE id=27;
+        - UPDATE licencas SET status='livre' WHERE id=27
+        - update licencas set status='livre' where id=27;
+        - update licencas set status='livre' where id=27
+      near:
+        - answer: UPDATE licencas SET status = 'livre';
+          feedback:
+            pt: Sem WHERE, todas as licenças ficariam livres no cadastro.
+            en: Without WHERE, every license would be marked as free.
+        - answer: UPDATE licencas SET status = livre WHERE id = 27;
+          feedback:
+            pt: Faltaram as aspas simples. Sem elas, o banco procura uma coluna chamada livre.
+            en: The single quotes are missing. Without them, the database looks for a column called livre.
+        - answer: UPDATE licencas SET status = "livre" WHERE id = 27;
+          feedback:
+            pt: Em SQL, texto vai entre aspas simples. As duplas são para nomes de colunas e tabelas, e em vários bancos isso dá erro.
+            en: In SQL, text goes in single quotes. Double quotes are for column and table names, and in several databases this gives an error.
+      wrongFeedback:
+        pt: 'Use o molde: UPDATE tabela SET coluna = valor WHERE condição. O texto vai entre aspas simples.'
+        en: 'Use the pattern: UPDATE table SET column = value WHERE condition. The text goes in single quotes.'
+      explanation:
+        pt: O id aponta para uma licença só. Filtrar pelo programa liberaria as licenças de todo mundo que usa o mesmo programa.
+        en: The id points to a single license. Filtering by programa would free the licenses of everyone who uses the same program.
+    - id: sql-inserir-alterar-limpeza-chamados
+      type: predict-output
+      difficulty: 4
+      prompt:
+        pt: 'O pedido era: "apague os chamados fechados de antes de 2026". O comando chegou pronto para você rodar. Revise antes: quais ids sobram?'
+        en: 'The request was: "delete the closed tickets from before 2026". The command arrived ready for you to run. Review it first: which ids are left?'
+      code: |-
+        -- id | status  | aberto_em
+        -- 1  | fechado | 2025-03-10
+        -- 2  | aberto  | 2025-11-02
+        -- 3  | fechado | 2026-02-15
+        -- 4  | aberto  | 2026-05-20
+        DELETE FROM chamados
+        WHERE status = 'fechado'
+           OR aberto_em < '2026-01-01';
+        SELECT id FROM chamados ORDER BY id;
+      options:
+        - id: so-quatro
+          correct: true
+          code: '4'
+        - id: pedido
+          code: 2, 3, 4
+          feedback:
+            pt: Isso é o que o pedido queria, e exigiria AND. O OR apaga quem atende a uma condição só.
+            en: That is what the request wanted, and it would need AND. OR deletes whatever meets just one condition.
+        - id: abertos
+          code: 2, 4
+          feedback:
+            pt: O 2 está aberto, mas é de 2025. A segunda condição basta para apagá-lo.
+            en: Number 2 is open, but it is from 2025. The second condition is enough to delete it.
+      explanation:
+        pt: O OR apagou um chamado aberto e um fechado recente. Um SELECT com esse mesmo WHERE mostraria três linhas em vez de uma, a tempo de corrigir.
+        en: OR deleted an open ticket and a recent closed one. A SELECT with that same WHERE would show three rows instead of one, in time to fix it.
+  takeaways:
+    - pt: No INSERT, colunas e valores seguem a mesma ordem.
+      en: In INSERT, columns and values follow the same order.
+    - pt: UPDATE e DELETE sem WHERE atingem a tabela inteira.
+      en: UPDATE and DELETE without WHERE hit the whole table.
+    - pt: Antes de mudar, rode um SELECT com o mesmo WHERE.
+      en: Before changing anything, run a SELECT with the same WHERE.
+    - pt: BEGIN abre um rascunho, COMMIT grava e ROLLBACK desfaz o que ainda não foi gravado.
+      en: BEGIN opens a draft, COMMIT saves it and ROLLBACK undoes what has not been saved yet.
+
+- id: sql-modelagem
+  topic: sql
+  level: 4
+  group: { pt: Mudar e organizar dados, en: Changing and organizing data }
+  title:
+    pt: Desenhar tabelas que não se contradizem
+    en: Design tables that do not contradict themselves
+  summary:
+    pt: Decida quais tabelas criar, como ligá-las e que erros o banco deve barrar.
+    en: Decide which tables to create, how to link them and which mistakes the database should block.
+  objectives:
+    - pt: Separar os assuntos de uma planilha em tabelas
+      en: Split the subjects of a spreadsheet into tables
+    - pt: Ligar tabelas com chave primária e chave estrangeira
+      en: Link tables with a primary key and a foreign key
+    - pt: Usar NOT NULL, UNIQUE e CHECK para recusar dado errado
+      en: Use NOT NULL, UNIQUE and CHECK to refuse wrong data
+  intro:
+    pt: 'A planilha de inventário repete o ramal da Ana em cada equipamento dela. O ramal mudou, alguém corrigiu duas linhas e esqueceu a terceira. Agora há dois ramais, e ninguém sabe qual vale. O problema não foi distração. Foi o desenho da planilha.'
+    en: "The inventory spreadsheet repeats Ana's phone extension on each of her machines. The extension changed, someone fixed two rows and forgot the third. Now there are two extensions, and nobody knows which one is right. The problem was not carelessness. It was the design of the spreadsheet."
+  content:
+    - heading: { pt: Um fato em um lugar só, en: One fact in one place }
+    - table:
+        head: [patrimonio, modelo, pessoa, ramal]
+        rows:
+          - ['1001', Latitude 5440, Ana, '230']
+          - ['1002', Monitor 24 pol., Ana, '230']
+          - ['1003', Headset USB, Ana, '215']
+    - text:
+        pt: 'O ramal é um fato sobre a **pessoa**, não sobre o equipamento. Na linha do equipamento, ele vira cópia, e cópias se desencontram. A saída é uma tabela para cada assunto: uma de pessoas e uma de equipamentos.'
+        en: 'The extension is a fact about the **person**, not about the machine. In the row of the machine, it becomes a copy, and copies drift apart. The way out is one table for each subject: one for people and one for machines.'
+    - code: |-
+        CREATE TABLE pessoas (
+          id INTEGER PRIMARY KEY,
+          nome TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          ramal TEXT
+        );
+
+        CREATE TABLE equipamentos (
+          id INTEGER PRIMARY KEY,
+          patrimonio TEXT NOT NULL UNIQUE,
+          modelo TEXT NOT NULL,
+          pessoa_id INTEGER REFERENCES pessoas (id)
+        );
+      lang: SQL
+    - text:
+        pt: 'A **chave primária** (`PRIMARY KEY`) identifica cada linha e nunca se repete. A **chave estrangeira** (`REFERENCES`) aponta para a chave de outra tabela. Agora o ramal da Ana está em uma linha só. Mudou ali, mudou para todos os equipamentos dela.'
+        en: "The **primary key** (`PRIMARY KEY`) identifies each row and never repeats. The **foreign key** (`REFERENCES`) points to the key of another table. Now Ana's extension lives in a single row. Change it there and it changes for all her machines."
+    - check:
+        id: sql-modelagem-onde-guardar
+        type: multiple-choice
+        difficulty: 2
+        prompt:
+          pt: Você vai guardar também a data de compra de cada equipamento. Onde ela fica?
+          en: You will also store the purchase date of each machine. Where does it go?
+        options:
+          - id: equipamentos
+            correct: true
+            text:
+              pt: Em `equipamentos`
+              en: In `equipamentos`
+          - id: pessoas
+            text:
+              pt: Em `pessoas`, ao lado do ramal
+              en: In `pessoas`, next to the extension
+            feedback:
+              pt: A Ana tem três equipamentos, com três datas. Na linha dela só caberia uma.
+              en: Ana has three machines, with three dates. Only one would fit in her row.
+          - id: nas-duas
+            text:
+              pt: Nas duas, para garantir
+              en: In both, to be safe
+            feedback:
+              pt: Duas cópias não garantem nada. Um dia uma muda e a outra não, como aconteceu com o ramal.
+              en: Two copies guarantee nothing. One day one changes and the other does not, as happened with the extension.
+        explanation:
+          pt: 'Pergunte "isto é um fato sobre o quê?". A data de compra não muda se o equipamento trocar de dono, então é um fato sobre o equipamento.'
+          en: 'Ask "what is this a fact about?". The purchase date does not change if the machine gets another owner, so it is a fact about the machine.'
+    - heading: { pt: De que lado fica a chave, en: Which side holds the key }
+    - text:
+        pt: 'Uma pessoa pode ter vários equipamentos, e cada equipamento está com uma pessoa no máximo. É uma relação de **um para muitos**. A chave estrangeira fica do lado dos **muitos**, por isso `pessoa_id` está em `equipamentos`.'
+        en: 'A person can have several machines, and each machine is with one person at most. That is a **one-to-many** relationship. The foreign key goes on the **many** side, which is why `pessoa_id` is in `equipamentos`.'
+    - text:
+        pt: 'E quando são muitos dos dois lados? Uma pessoa usa vários programas, e um programa é usado por várias pessoas. Aí entra uma terceira tabela, com **uma linha por par**.'
+        en: 'And when there are many on both sides? A person uses several programs, and a program is used by several people. That calls for a third table, with **one row per pair**.'
+    - code: |-
+        CREATE TABLE pessoas_programas (
+          pessoa_id INTEGER NOT NULL REFERENCES pessoas (id),
+          programa_id INTEGER NOT NULL REFERENCES programas (id),
+          PRIMARY KEY (pessoa_id, programa_id)
+        );
+      lang: SQL
+      caption:
+        pt: 'A chave é o par. A mesma pessoa não recebe o mesmo programa duas vezes.'
+        en: 'The key is the pair. The same person does not get the same program twice.'
+    - check:
+        id: sql-modelagem-lado-muitos
+        type: multiple-choice
+        difficulty: 3
+        prompt:
+          pt: 'Uma sala tem vários computadores, e cada computador fica em uma sala. Como ligar as tabelas `salas` e `computadores`?'
+          en: 'A room has several computers, and each computer is in one room. How do you link the `salas` (rooms) and `computadores` tables?'
+        options:
+          - id: sala-id
+            correct: true
+            text:
+              pt: Coluna `sala_id` em `computadores`
+              en: Column `sala_id` in `computadores`
+          - id: computador-id
+            text:
+              pt: Coluna `computador_id` em `salas`
+              en: Column `computador_id` in `salas`
+            feedback:
+              pt: Assim cada sala só poderia apontar para um computador.
+              en: That way each room could only point to one computer.
+          - id: terceira
+            text:
+              pt: Uma terceira tabela, com uma linha por par
+              en: A third table, with one row per pair
+            feedback:
+              pt: Ela serve para muitos dos dois lados. Aqui deixaria um computador ficar em duas salas ao mesmo tempo.
+              en: That is for many on both sides. Here it would let a computer be in two rooms at once.
+        explanation:
+          pt: O lado dos muitos é o dos computadores. Cada um guarda o número da sua única sala.
+          en: The many side is the computers. Each one stores the number of its only room.
+    - heading: { pt: O banco como porteiro, en: The database as a doorkeeper }
+    - text:
+        pt: 'Regras escritas na tabela valem para todos: o sistema, o seu script e o colega com pressa. `NOT NULL` exige um valor, `UNIQUE` recusa repetição e `CHECK` testa uma condição, como em `CHECK (prioridade BETWEEN 1 AND 3)`.'
+        en: 'Rules written in the table apply to everyone: the system, your script and the colleague in a hurry. `NOT NULL` requires a value, `UNIQUE` refuses repeats and `CHECK` tests a condition, as in `CHECK (prioridade BETWEEN 1 AND 3)`.'
+    - text:
+        pt: 'A chave estrangeira também vigia. Ela recusa um `pessoa_id` que não existe em `pessoas` e não deixa apagar uma pessoa que ainda tem equipamento. Já `NULL` passa: é um equipamento no estoque, sem ninguém.'
+        en: 'The foreign key also keeps watch. It refuses a `pessoa_id` that does not exist in `pessoas` and does not let you delete a person who still has a machine. `NULL` does get through: it is a machine in stock, with nobody.'
+    - warning:
+        pt: 'No SQLite, a chave estrangeira vem desligada por padrão. O banco aceita um `pessoa_id` que não existe, sem reclamar. Ligue com `PRAGMA foreign_keys = ON;` em cada conexão. No PostgreSQL e no SQL Server ela já vem ligada.'
+        en: 'In SQLite, foreign keys are off by default. The database accepts a `pessoa_id` that does not exist, with no complaint. Turn them on with `PRAGMA foreign_keys = ON;` on each connection. In PostgreSQL and SQL Server they are already on.'
+    - tip:
+        pt: "Nem todo número é para fazer conta. Ramal, telefone e CEP são `TEXT`: como número, `'01310'` perderia o zero da esquerda."
+        en: "Not every number is for doing math. Extensions, phone numbers and postal codes are `TEXT`: as a number, `'01310'` would lose its leading zero."
+  practice:
+    - id: sql-modelagem-pares-regras
+      type: match-pairs
+      difficulty: 2
+      prompt:
+        pt: Ligue cada regra ao que ela garante.
+        en: Match each rule with what it guarantees.
+      pairs:
+        - id: chave
+          left: { code: PRIMARY KEY }
+          right:
+            {
+              text:
+                {
+                  pt: Cada linha tem uma identificação só dela,
+                  en: Each row has an identifier of its own,
+                },
+            }
+          feedback:
+            pt: A chave primária é o que diferencia uma linha de todas as outras.
+            en: The primary key is what tells one row from all the others.
+        - id: referencia
+          left: { code: REFERENCES }
+          right:
+            {
+              text: { pt: O valor existe na outra tabela, en: The value exists in the other table },
+            }
+          feedback:
+            pt: REFERENCES aponta para outra tabela e recusa um número que não está lá.
+            en: REFERENCES points to another table and refuses a number that is not there.
+        - id: preenchido
+          left: { code: NOT NULL }
+          right: { text: { pt: A coluna nunca fica vazia, en: The column is never left empty } }
+          feedback:
+            pt: NOT NULL recusa uma linha sem valor naquela coluna.
+            en: NOT NULL refuses a row with no value in that column.
+        - id: faixa
+          left: { code: CHECK }
+          right:
+            {
+              text:
+                {
+                  pt: 'O valor atende a uma condição, como ir de 1 a 3',
+                  en: 'The value meets a condition, such as being from 1 to 3',
+                },
+            }
+          feedback:
+            pt: CHECK testa a condição que você escrever.
+            en: CHECK tests whatever condition you write.
+      explanation:
+        pt: Cada regra barra um tipo de erro na entrada. Corrigir depois, com o dado já espalhado em relatórios, custa muito mais.
+        en: Each rule stops one kind of mistake at the door. Fixing it later, once the data has spread into reports, costs much more.
+    - id: sql-modelagem-lacunas
+      type: fill-code
+      difficulty: 2
+      prompt:
+        pt: 'Complete: cada sala tem uma identificação única, e cada computador aponta para uma sala.'
+        en: 'Fill in: each room has a unique identifier, and each computer points to a room.'
+      code: |-
+        CREATE TABLE salas (
+          id INTEGER [[1]],
+          nome TEXT NOT NULL
+        );
+        CREATE TABLE computadores (
+          id INTEGER PRIMARY KEY,
+          sala_id INTEGER [[2]] salas (id)
+        );
+      caseSensitive: false
+      blanks:
+        - id: '1'
+          accept: [PRIMARY KEY]
+          near:
+            - answer: UNIQUE
+              feedback:
+                pt: UNIQUE evita repetição, mas não diz que essa é a coluna que identifica a linha. Para isso, PRIMARY KEY.
+                en: UNIQUE prevents repeats, but it does not say this is the column that identifies the row. For that, PRIMARY KEY.
+            - answer: FOREIGN KEY
+              feedback:
+                pt: A chave estrangeira aponta para outra tabela. Aqui é a chave da própria sala.
+                en: The foreign key points to another table. Here it is the key of the room itself.
+        - id: '2'
+          accept: [REFERENCES]
+          near:
+            - answer: FOREIGN KEY
+              feedback:
+                pt: É uma chave estrangeira, sim. Escrita junto da coluna, ela usa a palavra REFERENCES.
+                en: It is a foreign key, yes. Written next to the column, it uses the word REFERENCES.
+            - answer: JOIN
+              feedback:
+                pt: JOIN liga as tabelas na hora da consulta. Na criação, a ligação se declara com REFERENCES.
+                en: JOIN connects the tables when you query. When creating them, the link is declared with REFERENCES.
+      wrongFeedback:
+        pt: Falta a regra que identifica a linha ou a palavra que aponta para outra tabela.
+        en: The rule that identifies the row or the word that points to another table is missing.
+      explanation:
+        pt: A chave primária de salas é o alvo, e sala_id é a seta. Mais tarde, o JOIN usa esse mesmo caminho.
+        en: The primary key of salas is the target, and sala_id is the arrow. Later on, JOIN uses that same path.
+    - id: sql-modelagem-insert-recusado
+      type: multiple-choice
+      difficulty: 3
+      prompt:
+        pt: "A tabela `pessoas` da lição já tem a linha `(1, 'Ana', 'ana@example.com', '230')`. Qual destas linhas novas o banco recusa?"
+        en: "The `pessoas` table from the lesson already has the row `(1, 'Ana', 'ana@example.com', '230')`. Which of these new rows does the database refuse?"
+      options:
+        - id: email-repetido
+          correct: true
+          code: (2, 'Bia', 'ana@example.com', '231')
+        - id: nome-repetido
+          code: (2, 'Ana', 'ana.souza@example.com', '231')
+          feedback:
+            pt: Duas pessoas podem ter o mesmo nome. O nome só precisa estar preenchido.
+            en: Two people can have the same name. The name only has to be filled in.
+        - id: sem-ramal
+          code: (2, 'Caio', 'caio@example.com', NULL)
+          feedback:
+            pt: O ramal não tem NOT NULL, então pode ficar vazio.
+            en: The extension has no NOT NULL, so it can be left empty.
+        - id: ramal-repetido
+          code: (2, 'Davi', 'davi@example.com', '230')
+          feedback:
+            pt: O ramal não é UNIQUE. Duas pessoas podem dividir o mesmo telefone.
+            en: The extension is not UNIQUE. Two people can share a phone.
+      explanation:
+        pt: O e-mail é NOT NULL e UNIQUE, então precisa existir e não pode se repetir. Escolha as regras pensando no que é verdade no mundo real.
+        en: The email is NOT NULL and UNIQUE, so it must exist and cannot repeat. Choose the rules by thinking about what is true in the real world.
+    - id: sql-modelagem-vf-null-estrangeira
+      type: true-false
+      difficulty: 3
+      prompt:
+        pt: 'Verdadeiro ou falso: com `pessoa_id INTEGER REFERENCES pessoas (id)`, dá para cadastrar um equipamento que ainda não tem dono.'
+        en: 'True or false: with `pessoa_id INTEGER REFERENCES pessoas (id)`, you can register a machine that has no owner yet.'
+      answer: true
+      wrongFeedback:
+        pt: É verdadeiro. Basta deixar pessoa_id como NULL.
+        en: It is true. Just leave pessoa_id as NULL.
+      justifications:
+        - id: null-passa
+          correct: true
+          text:
+            pt: A chave estrangeira só confere valores preenchidos, e NULL passa
+            en: The foreign key only checks values that are filled in, and NULL gets through
+        - id: zero
+          text:
+            pt: Basta usar pessoa_id = 0, que quer dizer "ninguém"
+            en: Just use pessoa_id = 0, which means "nobody"
+          feedback:
+            pt: O 0 é um valor como outro qualquer. Como não existe pessoa 0, o banco recusa.
+            en: 0 is a value like any other. Since there is no person 0, the database refuses it.
+        - id: depois
+          text:
+            pt: O banco aceita qualquer número e confere só na hora do JOIN
+            en: The database accepts any number and only checks when you JOIN
+          feedback:
+            pt: A conferência acontece ao gravar. Um número sem pessoa correspondente é recusado ali mesmo.
+            en: The check happens when you save. A number with no matching person is refused right there.
+      explanation:
+        pt: NULL significa "sem valor", então não há o que conferir. Se todo equipamento tivesse que ter dono, a coluna levaria NOT NULL também.
+        en: NULL means "no value", so there is nothing to check. If every machine had to have an owner, the column would also take NOT NULL.
+    - id: sql-modelagem-desligamento
+      type: parsons
+      difficulty: 3
+      prompt:
+        pt: 'A Ana (id 1) saiu da empresa. Em um rascunho, devolva os equipamentos dela ao estoque e apague o cadastro, em uma ordem que a chave estrangeira aceite.'
+        en: 'Ana (id 1) left the company. In a draft, return her machines to stock and delete her record, in an order the foreign key accepts.'
+      lines:
+        - BEGIN;
+        - UPDATE equipamentos SET pessoa_id = NULL
+        - WHERE pessoa_id = 1;
+        - DELETE FROM pessoas
+        - WHERE id = 1;
+        - COMMIT;
+      wrongFeedback:
+        pt: Enquanto houver equipamento apontando para a Ana, o banco não deixa apagá-la.
+        en: As long as a machine points to Ana, the database does not let you delete her.
+      explanation:
+        pt: Primeiro se desfaz a ligação, depois se apaga o alvo. No sentido contrário, para cadastrar, a pessoa vem antes do equipamento.
+        en: First you undo the link, then you delete the target. The other way around, when registering, the person comes before the machine.
+    - id: sql-modelagem-bug-um-so
+      type: find-bug
+      difficulty: 4
+      aiGenerated: true
+      prompt:
+        pt: 'Uma IA criou estas tabelas. Um técnico deveria atender vários chamados, mas o banco recusa o segundo chamado de cada técnico. Qual linha causa isso?'
+        en: 'An AI created these tables. A technician should handle several tickets, but the database refuses the second ticket of each technician. Which line causes it?'
+      code: |-
+        CREATE TABLE tecnicos (
+          id INTEGER PRIMARY KEY,
+          nome TEXT NOT NULL
+        );
+        CREATE TABLE chamados (
+          id INTEGER PRIMARY KEY,
+          titulo TEXT NOT NULL,
+          tecnico_id INTEGER UNIQUE REFERENCES tecnicos (id)
+        );
+      bugLine: 8
+      fix: '  tecnico_id INTEGER REFERENCES tecnicos (id)'
+      lineFeedback:
+        '2':
+          pt: A chave de tecnicos não deve se repetir mesmo. Cada técnico é uma linha.
+          en: The key of tecnicos should not repeat. Each technician is one row.
+        '6':
+          pt: Esta é a chave do chamado. Ela impede dois chamados com o mesmo id, e isso está certo.
+          en: This is the key of the ticket. It prevents two tickets with the same id, and that is right.
+      wrongFeedback:
+        pt: Esta linha está certa. Procure a regra que impede um técnico de aparecer duas vezes em chamados.
+        en: This line is right. Look for the rule that stops a technician from appearing twice in chamados.
+      explanation:
+        pt: O UNIQUE obriga cada tecnico_id a aparecer uma vez só, e a relação vira um para um. No lado dos muitos, a chave estrangeira precisa poder se repetir.
+        en: UNIQUE forces each tecnico_id to appear only once, and the relationship becomes one-to-one. On the many side, the foreign key has to be able to repeat.
+    - id: sql-modelagem-tabela-unica
+      type: open-answer
+      difficulty: 4
+      prompt:
+        pt: 'Um colega propõe guardar tudo em uma tabela só, com nome, e-mail e ramal repetidos em cada equipamento, "porque assim não precisa de JOIN". O que você responde?'
+        en: 'A colleague suggests keeping everything in a single table, with name, email and extension repeated for each machine, "because then you do not need JOIN". What do you answer?'
+      modelAnswer:
+        pt: 'A consulta fica mais curta, mas o preço vem na hora de mudar. Se o ramal da Ana mudar, é preciso corrigir todas as linhas dela, e basta esquecer uma para haver duas respostas. E, se ela devolver o último equipamento e a linha for apagada, o contato dela some junto. Com duas tabelas, cada fato mora em um lugar, e o JOIN junta tudo na hora de ler.'
+        en: "The query gets shorter, but the price comes when something changes. If Ana's extension changes, you have to fix all her rows, and forgetting one is enough to have two answers. And if she returns her last machine and the row is deleted, her contact details go with it. With two tables, each fact lives in one place, and JOIN brings it all together when you read."
+      rubric:
+        - pt: Mostra que uma mudança teria que ser feita em várias linhas
+          en: Shows that one change would have to be made in several rows
+        - pt: Diz que as cópias podem ficar diferentes entre si
+          en: Says that the copies can end up different from each other
+        - pt: Reconhece o ganho do colega ou explica que o JOIN resolve a leitura
+          en: Acknowledges the colleague's gain or explains that JOIN takes care of the reading
+      explanation:
+        pt: Repetir dados às vezes é uma escolha consciente em relatórios. No cadastro do dia a dia, onde as coisas mudam, um fato em um lugar evita contradição.
+        en: Repeating data is sometimes a deliberate choice in reports. In everyday records, where things change, one fact in one place prevents contradictions.
+    - id: sql-modelagem-grupos-acesso
+      type: multiple-choice
+      difficulty: 4
+      prompt:
+        pt: 'Outro sistema: cada usuário participa de vários grupos de acesso, e cada grupo tem vários usuários. Qual desenho funciona?'
+        en: 'Another system: each user belongs to several access groups, and each group has several users. Which design works?'
+      options:
+        - id: tres-tabelas
+          correct: true
+          text:
+            pt: 'Três tabelas: `usuarios`, `grupos` e `usuarios_grupos`'
+            en: 'Three tables: `usuarios`, `grupos` and `usuarios_grupos`'
+        - id: colunas-numeradas
+          text:
+            pt: '`usuarios` com as colunas `grupo1`, `grupo2` e `grupo3`'
+            en: '`usuarios` with the columns `grupo1`, `grupo2` and `grupo3`'
+          feedback:
+            pt: No quarto grupo falta coluna, e para achar quem está em um grupo é preciso procurar em três lugares.
+            en: The fourth group has no column, and finding who is in a group means searching three places.
+        - id: lista-texto
+          text:
+            pt: '`grupos` com uma coluna de nomes separados por vírgula'
+            en: '`grupos` with a column of names separated by commas'
+          feedback:
+            pt: O banco vê um texto só. Não dá para ligar com JOIN nem barrar um nome que não existe.
+            en: The database sees a single text. You cannot link it with JOIN or block a name that does not exist.
+        - id: grupo-id
+          text:
+            pt: '`usuarios` com uma coluna `grupo_id`'
+            en: '`usuarios` with a `grupo_id` column'
+          feedback:
+            pt: Assim cada usuário só cabe em um grupo. Isso serve para um para muitos.
+            en: That way each user fits in only one group. That is for one-to-many.
+      explanation:
+        pt: São muitos dos dois lados. A terceira tabela guarda uma linha por participação, e tirar alguém de um grupo é apagar uma linha.
+        en: There are many on both sides. The third table keeps one row per membership, and taking someone out of a group means deleting one row.
+    - id: sql-modelagem-emprestimos
+      type: open-answer
+      difficulty: 5
+      prompt:
+        pt: 'A planilha de empréstimo de notebooks tem as colunas: pessoa, e-mail da pessoa, notebook, modelo do notebook, data de retirada e data de devolução. O mesmo notebook é emprestado muitas vezes. Que tabelas você criaria, com quais chaves?'
+        en: 'The laptop loan spreadsheet has these columns: person, email of the person, laptop, model of the laptop, pick-up date and return date. The same laptop is lent many times. Which tables would you create, with which keys?'
+      modelAnswer:
+        pt: 'Três tabelas. `pessoas` (id como chave primária, nome, e-mail UNIQUE). `notebooks` (id como chave primária, patrimônio UNIQUE, modelo). `emprestimos` (id como chave primária, `pessoa_id` e `notebook_id` como chaves estrangeiras com NOT NULL, `retirado_em` NOT NULL e `devolvido_em`, que fica NULL enquanto o notebook está fora). Cada retirada é uma linha nova em `emprestimos`.'
+        en: 'Three tables. `pessoas` (id as the primary key, name, email UNIQUE). `notebooks` (id as the primary key, asset tag UNIQUE, model). `emprestimos` (loans: id as the primary key, `pessoa_id` and `notebook_id` as foreign keys with NOT NULL, `retirado_em` (picked up) NOT NULL and `devolvido_em` (returned), which stays NULL while the laptop is out). Each pick-up is a new row in `emprestimos`.'
+      rubric:
+        - pt: Separa pessoas e notebooks, com o e-mail e o modelo guardados uma vez só
+          en: Splits people and laptops, with the email and the model stored only once
+        - pt: Cria uma tabela de empréstimos, com uma linha por retirada
+          en: Creates a loans table, with one row per pick-up
+        - pt: Põe em empréstimos as duas chaves estrangeiras
+          en: Puts both foreign keys in the loans table
+        - pt: Deixa a data de devolução aceitar NULL
+          en: Lets the return date accept NULL
+      explanation:
+        pt: O empréstimo é uma ligação de muitos para muitos que tem dados próprios, as datas. Por isso merece uma tabela com o próprio id, e a mesma pessoa pode pegar o mesmo notebook outra vez.
+        en: A loan is a many-to-many link with data of its own, the dates. That is why it deserves a table with its own id, and the same person can take the same laptop again.
+  takeaways:
+    - pt: Cada fato mora em um lugar só. Se você copia, um dia as cópias se contradizem.
+      en: Each fact lives in one place. If you copy it, one day the copies contradict each other.
+    - pt: A chave estrangeira fica do lado dos muitos. Muitos dos dois lados pedem uma terceira tabela.
+      en: The foreign key goes on the many side. Many on both sides call for a third table.
+    - pt: NOT NULL, UNIQUE, CHECK e REFERENCES barram o erro na entrada.
+      en: NOT NULL, UNIQUE, CHECK and REFERENCES stop mistakes at the door.

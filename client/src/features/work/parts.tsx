@@ -4,7 +4,7 @@
  * and to open a ticket, and the priority shown with color and text.
  */
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Badge } from '../../components/ui/Card.tsx';
 import { Dialog } from '../../components/ui/Dialog.tsx';
@@ -29,7 +29,14 @@ import {
   type TicketType,
   type WorkNote,
 } from '../../../../shared/schemas/work.ts';
-import { noteTitle, useCreateTicket } from './hooks.ts';
+import {
+  firstLine,
+  noteTitle,
+  sendingDone,
+  sendingId,
+  useCreateTicket,
+  useTickets,
+} from './hooks.ts';
 import {
   IMPACT_LABELS,
   SENSITIVE_LABELS,
@@ -38,6 +45,7 @@ import {
   priorityTone,
   priorityWord,
 } from './labels.ts';
+import { recentRooms } from './quickTicket.ts';
 import { BAR_FILL } from '../../components/ui/Strip.tsx';
 
 /**
@@ -50,6 +58,17 @@ export function useWorkTitle(title: 'Anotações' | 'Chamados'): void {
   useEffect(() => {
     document.title = translated;
   }, [translated]);
+}
+
+/** The way back from a note, or from organizing them, to the simple Anotações page. */
+export function BackToNotes() {
+  const { t } = useI18n();
+  return (
+    <Link to="/trabalho/anotacoes" className="inline-flex min-h-11 items-center gap-2 font-bold">
+      <Icon name="arrowLeft" />
+      {t('Anotações')}
+    </Link>
+  );
 }
 
 /** Warns, never blocks: text that looks like a password, a CPF or a card number. */
@@ -217,6 +236,41 @@ export interface TicketDraft {
   title: string;
   description: string;
   source?: TicketSource;
+  /** The note was longer than a ticket may be: the description has only its start. */
+  cut?: boolean;
+}
+
+/** A ticket's description is shorter than a note may be. */
+const TICKET_TEXT = 10_000;
+
+/** The start of a ticket made from a note, or from a stretch selected in it. */
+export function ticketDraftFromNote(
+  note: Pick<WorkNote, 'id' | 'title' | 'body'>,
+  excerpt?: string,
+): TicketDraft {
+  const text = (excerpt ?? note.body).trim();
+  return {
+    title: excerpt === undefined ? note.title.trim() || firstLine(text) : firstLine(text),
+    description: text.slice(0, TICKET_TEXT),
+    source: {
+      kind: 'note',
+      id: note.id,
+      ...(excerpt === undefined ? {} : { excerpt: text.slice(0, 4_000) }),
+    },
+    cut: text.length > TICKET_TEXT,
+  };
+}
+
+/** The rooms used before, as suggestions for a field with `list={id}`. Any text is accepted. */
+export function RoomOptions({ id }: { id: string }) {
+  const rooms = recentRooms(useTickets().data ?? []);
+  return (
+    <datalist id={id}>
+      {rooms.map((room) => (
+        <option key={room} value={room} />
+      ))}
+    </datalist>
+  );
 }
 
 /** The categories suggested by the area of the person's work; any text is accepted. */
@@ -230,7 +284,7 @@ export function useCategorySuggestions(): readonly string[] {
 
 export const LEVELS: readonly ImpactLevel[] = [1, 2, 3];
 
-/** A new ticket, from scratch, from a note or from a stretch selected in a note. */
+/** A new ticket made from a note, or from a stretch selected in it. */
 export function NewTicketDialog({
   draft,
   open,
@@ -245,9 +299,11 @@ export function NewTicketDialog({
   const create = useCreateTicket();
   const categories = useCategorySuggestions();
   const listId = useId();
+  const roomsId = useId();
   const [form, setForm] = useState(() => ({
     title: draft.title,
     description: draft.description,
+    room: '',
     type: 'service' as TicketType,
     category: '',
     impact: 2 as ImpactLevel,
@@ -269,20 +325,23 @@ export function NewTicketDialog({
       setError(t('Escreva um título para o chamado.'));
       return;
     }
+    const input = {
+      ...form,
+      title: form.title.trim(),
+      room: form.room.trim(),
+      requester: '',
+      steps: '',
+      tried: '',
+      solution: '',
+      cause: '',
+      minutes: null,
+      ...(draft.source ? { source: draft.source } : {}),
+    };
     create.mutate(
-      {
-        ...form,
-        title: form.title.trim(),
-        requester: '',
-        steps: '',
-        tried: '',
-        solution: '',
-        cause: '',
-        minutes: null,
-        ...(draft.source ? { source: draft.source } : {}),
-      },
+      { ...input, clientId: sendingId('note', input) },
       {
         onSuccess: (view) => {
+          sendingDone('note');
           onOpenChange(false);
           void navigate(`/trabalho/chamados/${view.id}`);
         },
@@ -296,6 +355,14 @@ export function NewTicketDialog({
         {draft.source?.excerpt !== undefined && (
           <p className="text-sm text-muted">
             {t('A descrição vem do trecho que você selecionou, com a ligação para a anotação.')}
+          </p>
+        )}
+        {draft.cut && (
+          <p className="text-sm text-muted">
+            {t(
+              'O texto é longo: o chamado leva os primeiros {n} caracteres e a ligação com esta anotação.',
+              { n: TICKET_TEXT },
+            )}
           </p>
         )}
         <TextField
@@ -312,6 +379,16 @@ export function NewTicketDialog({
           maxLength={10_000}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
+        <TextField
+          label={t('Sala ou local')}
+          optional
+          list={roomsId}
+          autoComplete="off"
+          value={form.room}
+          maxLength={120}
+          onChange={(e) => setForm({ ...form, room: e.target.value })}
+        />
+        <RoomOptions id={roomsId} />
         <SelectField
           label={t('Tipo')}
           value={form.type}
@@ -367,6 +444,24 @@ export function NewTicketDialog({
   );
 }
 
+/** The line under a ticket's title: the room first, then what else matters in that list. */
+export function TicketFacts({
+  room,
+  facts,
+}: {
+  room: string;
+  facts: ReadonlyArray<string | false>;
+}) {
+  const rest = facts.filter(Boolean).join(' · ');
+  return (
+    <span className="break-words">
+      {room && <strong className="text-text">{room}</strong>}
+      {room && rest && ' · '}
+      {rest}
+    </span>
+  );
+}
+
 /** A status as text, with the dashed edge when it waits on someone else. */
 export function StatusBadge({ label, waiting }: { label: string; waiting: boolean }) {
   return (
@@ -374,4 +469,32 @@ export function StatusBadge({ label, waiting }: { label: string; waiting: boolea
       {label}
     </Badge>
   );
+}
+
+/**
+ * For a Strip in the simple pages: the action stays at the right on a phone too,
+ * so more rows fit, and a tap anywhere else opens the row (see ROW_LINK).
+ */
+export const COMPACT_ROW =
+  'relative grid-cols-[auto_minmax(0,1fr)_auto]! gap-y-0! hover:bg-raised *:last:col-start-3!';
+
+/** The link of a COMPACT_ROW: up to two lines of title, and the whole row as its touch area. */
+export const ROW_LINK =
+  "line-clamp-2 break-words text-text no-underline after:absolute after:inset-0 after:content-['']";
+
+/** Whether this device has a mouse or a trackpad: on a touch screen, focusing a field opens the keyboard. */
+export function hasFinePointer(): boolean {
+  return window.matchMedia?.('(pointer: fine)').matches ?? false;
+}
+
+/** Puts the cursor in a field when the page opens, only where that does not open a keyboard. */
+export function useFocusOnOpen(id: string): void {
+  useEffect(() => {
+    if (!hasFinePointer()) return;
+    // After the shell has moved the focus to the new page.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(id)?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
 }

@@ -160,6 +160,21 @@ Respondidas:
 
 ## Evolução
 
+### v14 · 23/12/2026
+Você achou o modo Trabalho complexo demais. Ele ficou com duas abas (ADR 0023):
+- **Criar chamado:** a sala, em texto livre, e o que aconteceu. Quem pediu e "é urgente" são opcionais, e o título sai do próprio texto. As salas já usadas viram sugestão.
+- **Criar chamado completo:** o segundo botão, na hora de criar. Abre prioridade, passos, solução e histórico, como antes.
+- **Anotações:** um campo aberto e as últimas notas embaixo. Pastas, arquivo e lixeira ficam em "Organizar em pastas".
+- **Resolver com um toque** na lista de abertos, com "Desfazer" por alguns segundos.
+- **Relatório do dia** no fim das duas abas, com o botão de copiar. Ele cumpre a ideia "Fechar o turno" da v13 sem pedir que você preencha nada.
+- **Chamado repetido não duplica:** cada um nasce com um id do aparelho, como as notas.
+
+Ideias para depois do uso real:
+- **Chamado sem o computador:** hoje só a anotação espera numa fila. Como o chamado já tem id próprio, ele pode usar a mesma fila.
+- **O que mais acontece em cada sala:** ao digitar a sala, mostrar os últimos chamados dela. Ajuda a ver um problema que se repete.
+
+Motivo: no corredor, com alguém esperando, cada campo a mais é um motivo para não registrar.
+
 ### v13 · 22/12/2026
 O MVP saiu do papel. O que mudou da ideia para o app:
 - **Aviso de dado sensível** ao escrever: o app mostra que o texto parece ter senha, CPF ou número de cartão, e a decisão é sua.

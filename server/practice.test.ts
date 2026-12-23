@@ -21,7 +21,7 @@ async function practiceApp(onboarding = SAMPLE_ONBOARDING) {
     app.call('POST', '/api/attempts', {
       sessionId: extra.sessionId ?? null,
       exerciseId,
-      activityId: extra.activityId ?? 'amostra-sql-select',
+      activityId: extra.activityId ?? 'sql-select-where',
       topic: 'sql',
       exerciseType: 'multiple-choice',
       difficulty: 1,
@@ -45,7 +45,7 @@ describe('Sala de edição', () => {
 
     const room = (await call('GET', '/api/edit-room')).json as EditRoomView;
     expect(room.pending.map((p) => [p.exercise.id, p.wrongs])).toEqual([['sql-select-tudo', 2]]);
-    expect(room.pending[0]!.activityId).toBe('amostra-sql-select');
+    expect(room.pending[0]!.activityId).toBe('sql-select-where');
 
     const cards = (await call('GET', '/api/cards')).json as CardsOverview;
     const mistakes = cards.cards.filter((card) => card.origin === 'mistake');
@@ -101,7 +101,7 @@ describe('nivelamento', () => {
     expect((await call('GET', '/api/placement/nada')).status).toBe(404);
   });
 
-  it('saves the level from the content’s difficulties and offers the episodes below it', async () => {
+  it('saves the level from the content’s difficulties and offers the lessons below it', async () => {
     const { call } = await practiceApp();
     const bank = ((await call('GET', '/api/placement/sql')).json as PlacementBank).bank;
     const steps = bank.slice(0, 5).map((e) => ({ id: e.id, correct: e.difficulty <= 2 }));
@@ -112,9 +112,10 @@ describe('nivelamento', () => {
     expect(outcome).toMatchObject({ topic: 'sql', correct: right.length, total: 5 });
     expect(outcome.level).toBeGreaterThanOrEqual(1);
     if (outcome.level >= 2) {
-      expect(outcome.skippable).toEqual([
-        { id: 'amostra-sql-select', title: 'SELECT e WHERE, o primeiro filtro' },
-      ]);
+      expect(outcome.skippable[0]).toEqual({
+        id: 'sql-select-where',
+        title: 'Buscar só o que interessa com SELECT e WHERE',
+      });
     }
     const topics = (await call('GET', '/api/placement')).json as PlacementTopic[];
     expect(topics.find((t) => t.topic === 'sql')!.last).toMatchObject({ level: outcome.level });
@@ -140,7 +141,7 @@ describe('nivelamento', () => {
 describe('desplugada', () => {
   it('serves the same set all day, graded on the spot, the answered ones first', async () => {
     const { call, answer } = await practiceApp();
-    await answer('git-add-arquivo', false, { activityId: 'amostra-git-commits' });
+    await answer('git-add-arquivo', false, { activityId: 'git-primeiros-commits' });
     const first = (await call('GET', '/api/unplugged')).json as UnpluggedSet;
     const again = (await call('GET', '/api/unplugged')).json as UnpluggedSet;
     expect(first).toEqual(again);
@@ -172,8 +173,10 @@ describe('desplugada', () => {
     expect(backup.tables.attempt.map((a) => a.unplugged)).toEqual([1]);
   });
 
-  it('is empty for a person whose theme has no episodes', async () => {
+  it('never asks for sound, which the person may not have', async () => {
     const { call } = await practiceApp({ ...SAMPLE_ONBOARDING, profile: THEME_PROFILE });
-    expect(((await call('GET', '/api/unplugged')).json as UnpluggedSet).exercises).toEqual([]);
+    const { exercises } = (await call('GET', '/api/unplugged')).json as UnpluggedSet;
+    expect(exercises.length).toBeGreaterThan(0);
+    expect(exercises.some((e) => e.type === 'dictation')).toBe(false);
   });
 });

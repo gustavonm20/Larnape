@@ -138,7 +138,7 @@ function AppearanceSection({ settings }: { settings: Settings }) {
       />
       <Switch
         label={t('Sons')}
-        description={t('Tons curtos e originais para acerto, erro, fim de cena e ofensiva.')}
+        description={t('Tons curtos e originais para acerto, erro, fim de lição e ofensiva.')}
         checked={settings.sound}
         onCheckedChange={(sound) => set({ sound })}
       />
@@ -184,7 +184,7 @@ function ProfileSection({ saved }: { saved: Profile }) {
       id="perfil"
       title={t('Perfil')}
       description={t(
-        'As mesmas perguntas do onboarding. Mudar a situação, o objetivo, os interesses ou as datas muda o seu roteiro.',
+        'As mesmas perguntas do começo. Mudar a situação, o objetivo, os interesses ou as datas muda o seu plano.',
       )}
     >
       <form
@@ -369,7 +369,7 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
           <legend className="font-bold">{t('Ritmo semanal')}</legend>
           <p className="text-sm text-muted">
             {t(
-              'O Diretor usa o ritmo para escolher o episódio do dia. O inglês aparece em pelo menos 3 episódios por semana, qualquer que seja o ritmo.',
+              'O ritmo ajuda o app a sugerir o tema do dia. Você sempre pode escolher outro. O inglês é sugerido pelo menos 3 dias por semana.',
             )}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -408,15 +408,6 @@ function StudySection({ current, profile }: { current: Settings; profile: Profil
         <ExamPeriodsEditor
           periods={draft.examPeriods}
           onChange={(examPeriods) => onChange({ examPeriods })}
-        />
-
-        <Switch
-          label={t('Próxima cena automática')}
-          description={t(
-            'Ao fim de cada cena, a próxima começa depois de uma contagem de 10 s que você pode cancelar.',
-          )}
-          checked={draft.autoplayNext}
-          onCheckedChange={(autoplayNext) => onChange({ autoplayNext })}
         />
 
         {save.isSuccess && (
@@ -636,7 +627,7 @@ function RemovePersonSection({ person }: { person: ActivePerson }) {
       id="remover"
       title={t('Remover pessoa')}
       description={t(
-        'Apaga {name} deste Larnape: perfil, roteiro, marcos e configurações. As outras pessoas continuam como estão.',
+        'Apaga {name} deste Larnape: perfil, plano, marcos e configurações. As outras pessoas continuam como estão.',
         { name: person.name },
       )}
     >
